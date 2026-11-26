@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this engine, Material Card ABI, or verification suite in research or software, please cite it using the metadata below."
 title: "From Atoms to Acoustics: Real-Time 3D Multi-Domain Matter via Distilled Material Cards"
 type: software
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-11-26"
 license: "AGPL-3.0-or-later"
 repository-code: "https://github.com/j-hoeppner/atoms-to-acoustics"

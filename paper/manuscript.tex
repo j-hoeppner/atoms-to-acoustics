@@ -182,7 +182,9 @@ Table~\ref{tab:physics_gates} summarizes the verified headless physics, FEM, aco
 \centering
 \caption{End-to-end verified quantitative gates from the 42/42 CTest suite on RTX~3070~Ti (all Vulkan validation gates: 0 errors, 0 warnings).}
 \label{tab:physics_gates}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllr@{}}
 \toprule
 \textbf{Benchmark Gate} & \textbf{Solver / Domain} & \textbf{Measured} & \textbf{Reference / Target} & \textbf{Error / Cost} \\
@@ -211,7 +213,8 @@ Sim-to-Physical STL Export & \texttt{verify\_physical} (SN / FEM) & $5{,}556$ tr
 1:1 Printable Craft SVGs & \texttt{verify\_physical} (mm XML) & Bell $436\times 684$, Blade $402\times 187\,\mathrm{mm}$ & 50\,mm cal. bar & Valid XML (4 / 5 paths) \\
 Noisy Acoustic Match ($-45\,\mathrm{dB}$) & 65k FFT + Blackman $Q^{-1}$ & Intact 5/5 ($100.0/100$), Crack $140.83$\,ct & $<3.0$\,ct, $\pm 15\%$ $Q^{-1}$ & $\le 0.071$\,ct, $0.1\%$ $Q^{-1}$, $0.015$\,ct crack \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \subsection{FP16 Residual MLP Ablation \& Live GPU Overhead}
@@ -224,7 +227,9 @@ On the live RTX~3070~Ti ($N = 16{,}384$ 3D particles), CPU$\leftrightarrow$GPU F
 \centering
 \caption{Offline FP16-QAT ablation (Analytic Backbone $\to$ +1.52\,KB FP16 MLP) and live RTX~3070~Ti GPU execution cost ($N=16{,}384$ 3D particles, 0 NaNs).}
 \label{tab:mlp_ablation}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 \textbf{Alloy} & \textbf{Phase MAE} & \textbf{Yield $r_y$ MAE} & \textbf{Total MAE (Red.)} & \textbf{GPU Parity ($\mu / \varepsilon_p$)} & \textbf{OFF / ON ($\mu\mathrm{s}$)} & \textbf{$\Delta\mu\mathrm{s}$ (ns/pt)} \\
@@ -233,7 +238,8 @@ On the live RTX~3070~Ti ($N = 16{,}384$ 3D particles), CPU$\leftrightarrow$GPU F
 \texttt{cu\_sn\_bronze} & $0.1205 \to 0.0151$ & $0.4253 \to 0.0431$ & $0.2683 \to 0.0199$ (\textbf{$-92.6\%$}) & $1.93\text{e-}3 / 8.24\text{e-}8$ & $109.03 / 120.48$ & $+11.46$ ($+0.70$) \\
 \texttt{fe\_ti} (Tier-2) & $0.1367 \to 0.0277$ & $0.4240 \to 0.0679$ & $0.2666 \to 0.0295$ (\textbf{$-88.9\%$}) & $1.95\text{e-}3 / 8.66\text{e-}8$ & $109.26 / 119.02$ & $+9.76$ ($+0.60$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \begin{figure*}[t]
@@ -257,7 +263,9 @@ On 3D Axial vibration, Mode~B (351~DOFs) delivers \textbf{$84.6\times$--$118.1\t
 \centering
 \caption{Matched-scene Pareto frontier: Mode~A (Reference 3D Explicit SI MPM, $55{,}296$ particles on RTX~3070~Ti) vs.\ Mode~B (FP64 QM6/EAS-9 Hybrid) on $144\times 24\times 16\,\mathrm{mm}$ free-free 3D bars.}
 \label{tab:pareto}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lllrrrrrrr@{}}
 \toprule
 \textbf{Alloy} & \textbf{Case} & \textbf{Solver Mode} & \textbf{Pts/DOFs} & \textbf{Wall (ms)} & \textbf{Speedup} & \textbf{$f_1$ (Hz)} & \textbf{Freq Err} & \textbf{Disp Err} & \textbf{Stress Err} \\
@@ -277,7 +285,8 @@ On 3D Axial vibration, Mode~B (351~DOFs) delivers \textbf{$84.6\times$--$118.1\t
 \texttt{fe\_ti} & 3D Flexural & Mode~A (MPM Ref) & 55,296 & 1160.49 & $1.0\times$ & 6235.9 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
 \texttt{fe\_ti} & 3D Flexural & Mode~B (Coarse / Fine) & 351 / 1200 & 8.94 / 40.41 & \textbf{129.8$\times$} / 28.7$\times$ & 6319.5 / 6258.1 & 1.34\% / \textbf{0.36\%} & 2.20\% / 3.27\% & 11.49\% / 10.69\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \begin{figure*}[t]
@@ -320,7 +329,9 @@ To validate our offline Tier-2 \texttt{.tdb}-free atomistic compiler end-to-end 
 \centering
 \caption{Live Google Colab NVIDIA Tesla~T4 GPU atomistic + Phonopy-QHA execution (\texttt{baker/colab\_live\_umlip.py}, \texttt{MACE-MPA-0} MIT \cite{batatia2022mace} + \texttt{Phonopy 4.11.0}, total wall-clock \textbf{66.5\,s}, archived in \texttt{paper/data/colab\_mace\_qha\_results.json}).}
 \label{tab:colab_umlip}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrrl@{}}
 \toprule
 \textbf{Crystal System} & \textbf{Lattice (\AA{})} & \textbf{$\rho$ ($\mathrm{kg/m^3}$)} & \textbf{$C_{11}/C_{12}/C_{44}$ (GPa)} & \textbf{$E$ (GPa)} & \textbf{$\nu$} & \textbf{$K/G$} & \textbf{Cleavage / QHA / Eigenstrain} \\
@@ -332,7 +343,8 @@ To validate our offline Tier-2 \texttt{.tdb}-free atomistic compiler end-to-end 
 \texttt{Fe2Ti\_C14} & $a=4.7991, c=7.7655$ & 6842.2 & $235.7/92.1/63.9$ & 183.30 & 0.2803 & 1.943 & Hex.\ Laves ($C_{33}=268.2\,\mathrm{GPa}$) \\
 \texttt{LiNiO2\_cathode} & $a=2.8982, c=14.3495$ & --- & $206.4/92.7/40.2$ & 112.90 & 0.3210 & 2.460 & $67\%$ delith.: \textbf{$\Delta V/V = -6.19\%$} ($C_{33}=196.8$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \paragraph{Expanded 19-Card Multi-Domain Library.}
@@ -353,7 +365,9 @@ To test whether our 3D QM6/EAS-9 modal solver and acoustic matcher generalize be
 \centering
 \caption{Real-world physical validation of four household kitchen objects captured with a consumer smartphone microphone (\texttt{apps/capture\_bridge}, 48\,kHz) and evaluated headlessly against 3D QM6/EAS-9 eigenmodes (\texttt{real\_lab}).}
 \label{tab:kitchen_validation}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllrrl@{}}
 \toprule
 \textbf{Physical Object} & \textbf{Mass \& Geometry (mm)} & \textbf{Mode} & \textbf{QM6 Pred.} & \textbf{Measured} & \textbf{Error} & \textbf{Damping / Asymmetry Finding} \\
@@ -363,7 +377,8 @@ Stainless Knife (304/316) & $110\,\mathrm{g}$ ($L250, W14, t3.98$; $\sim 22\%$ n
 Stainless Bowl (304/316) & $175\,\mathrm{g}$ ($R90, H74, t0.65$) & $m=3$ & $416.33\,\mathrm{Hz}$ & $417.74\,\mathrm{Hz}$ & \textbf{$+5.9$\,ct} ($+0.34\%$) & $59.3\,\mathrm{dB}$ SNR; spun-rim doublet $13.1$\,ct ($3.15\,\mathrm{Hz}$) \\
 Stoneware Mug w/ Handle & $326\,\mathrm{g}$ ($D88, H90, t4.8, t_b9.0$) & $m=2$ & $2372.08\,\mathrm{Hz}$ & $2368.67\,\mathrm{Hz}$ & \textbf{$-2.5$\,ct} ($-0.14\%$) & $68.9\,\mathrm{dB}$ SNR; \textbf{$108.5$\,ct} handle split ($+13.3\%$ mass) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 % =============================================================================
