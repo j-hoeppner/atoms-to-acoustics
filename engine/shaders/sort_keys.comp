@@ -1,0 +1,83 @@
+#version 450
+// 3D Particle Sort-Key Generator & (brick_id, body_id) Workgroup Run Descriptor Builder.
+//
+// 32-bit sort key layout:
+//   bits [31..16] : brick_id      (16b, 0..16383; 0xFFFF = invalid/overflow)
+//   bits [15.. 6] : body_id       (10b, 1..1023)
+//   bits [ 5.. 0] : cell_in_brick ( 6b, 0..63 = z*16 + y*4 + x)
+//
+// Passes (selected by push.passMode):
+//   SORT_PASS_BUILD_KEYS    (0): Compute 32-bit sortKeys[i] and sortIndices[i] = i (dispatch ceil(N/256)).
+//   (Host/GPU radix sorts (sortKeys, sortIndices) ascending by sortKeys.)
+//   SORT_PASS_BUILD_RUNS    (1): Detect contiguous (brick_id, body_id) runs -> BrickRun descriptors.
+//   SORT_PASS_FINALIZE_ARGS (2): Write indirect dispatch args for g2p2g.comp (dispatch 1 WG).
+#include "common_3d.glsl"
+
+layout(local_size_x = WG_PARTICLES, local_size_y = 1, local_size_z = 1) in;
+
+void main() {
+    uint gid = gl_GlobalInvocationID.x;
+    uint nParts = U.domain.w;
+
+    if (push.passMode == SORT_PASS_BUILD_KEYS) {
+        if (gid == 0u) {
+            counters.runCount          = 0u;
+            counters.g2p2gDispatchArgs = uvec4(0u, 1u, 1u, 0u);
+        }
+        if (gid >= nParts) return;
+
+        uvec4 pm = px_m[gid];
+        uvec3 cell = pm.xyz >> CELL_BITS;
+        uvec3 bCoord = cell >> BRICK_SHIFT;
+        uvec3 localCell = cell & uvec3(3u);
+
+        uint brickId = hashLookupBrick(morton3D_24(bCoord));
+        uint brickKey16 = (brickId == INVALID_BRICK) ? 0xFFFFu : (brickId & 0xFFFFu);
+        uint bodyId10 = bodyOf(pm.w) & 0x3FFu;
+        uint cellLin6 = ((localCell.z << 4u) | (localCell.y << 2u) | localCell.x) & 0x3Fu;
+
+        sortKeys[gid]    = (brickKey16 << 16u) | (bodyId10 << 6u) | cellLin6;
+        sortIndices[gid] = gid;
+        return;
+    }
+
+    if (push.passMode == SORT_PASS_BUILD_RUNS) {
+        if (gid >= nParts) return;
+
+        uint myGroup = sortKeys[gid] >> 6u;
+        uint brickId = myGroup >> 10u;
+        if (brickId == 0xFFFFu) return;
+
+        bool isStart = (gid == 0u) || ((sortKeys[gid - 1u] >> 6u) != myGroup);
+        if (!isStart) return;
+
+        // Exponential probe to bracket run end quickly (typical run <= 512 particles),
+        // then binary search to find exact runEnd in O(log(runCount)).
+        uint lo = gid + 1u;
+        uint step = 16u;
+        uint hi = min(lo + step, nParts);
+        while (hi < nParts && (sortKeys[hi] >> 6u) == myGroup) {
+            lo = hi;
+            step <<= 2u;
+            hi = min(lo + step, nParts);
+        }
+        while (lo < hi) {
+            uint mid = lo + ((hi - lo) >> 1u);
+            if ((sortKeys[mid] >> 6u) == myGroup) {
+                lo = mid + 1u;
+            } else {
+                hi = mid;
+            }
+        }
+
+        uint rCount = lo - gid;
+        uint rIdx = atomicAdd(counters.runCount, 1u);
+        brickRuns[rIdx] = BrickRun(brickId, myGroup & 0x3FFu, gid, rCount);
+        return;
+    }
+
+    // SORT_PASS_FINALIZE_ARGS
+    if (gid == 0u) {
+        counters.g2p2gDispatchArgs = uvec4(counters.runCount, 1u, 1u, 0u);
+    }
+}

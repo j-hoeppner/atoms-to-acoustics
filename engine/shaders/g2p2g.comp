@@ -1,0 +1,1012 @@
+#version 450
+// Fused 3D Sparse-Brick G2P2G Compute Shader (Vulkan 1.3).
+//
+// Features:
+//  - Specialization constant SLAB_2D (constant_id = 0):
+//      0 = full 3D (27-node stencil); 1 = thin-slab plane-strain (9-node stencil, Z-loop
+//      constant-folded to 1 iteration with zero branch overhead and native 3x3 H[2][2]).
+//  - 7x7x7 = 343-node SMEM halo (handles full [-1..5]^3 stencil for particles drifting <= 0.5 dx).
+//  - Workgroup processes ONE (brick_id, body_id) BrickRun, looping over [runStart, runEnd) in
+//    256-particle batches so dense 512-particle bricks never drop particles.
+//  - Portable fixed-point shared int SMEM accumulation with dynamic per-batch max scaling
+//    (overflow-proof, 23-bit precision across 15 decades; optional #ifdef USE_SHARED_FLOAT_ATOMIC).
+//  - Canonical tag-aware flush via atomicCompSwap on gacc[].tag0/tag1 with ZERO plain reads
+//    (Vulkan Memory Model clean!).
+//  - Full 3D constitutive evaluation (Hencky/J2 consistent radial return, 3D Drucker-Prager,
+//    Taylor-expanded Tait liquid) + decoupled exact exponential-integrator kinetics with
+//    portable FP16 SMEM residual MLP (16 -> 16 -> 16 -> 8).
+#extension GL_EXT_shader_atomic_float : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#include "common_3d.glsl"
+
+layout(constant_id = 0) const uint SLAB_2D = 0u;
+layout(local_size_x = WG_PARTICLES, local_size_y = 1, local_size_z = 1) in;
+
+// -----------------------------------------------------------------------------
+// 7x7x7 = 343-Node SMEM Halo + Optional Cooperative FP16 Kinetics MLP Cache
+// -----------------------------------------------------------------------------
+#ifdef USE_SHARED_FLOAT_ATOMIC
+shared float sMass[HALO_NODES];
+shared float sMomX[HALO_NODES];
+shared float sMomY[HALO_NODES];
+shared float sMomZ[HALO_NODES];
+shared float sVol[HALO_NODES];
+shared float sGradX[HALO_NODES];
+shared float sGradY[HALO_NODES];
+shared float sGradZ[HALO_NODES];
+shared float sHMass[HALO_NODES];
+shared float sTMass[HALO_NODES];
+shared float sKVol[HALO_NODES];
+#else
+shared int sMass[HALO_NODES];
+shared int sMomX[HALO_NODES];
+shared int sMomY[HALO_NODES];
+shared int sMomZ[HALO_NODES];
+shared int sVol[HALO_NODES];
+shared int sGradX[HALO_NODES];
+shared int sGradY[HALO_NODES];
+shared int sGradZ[HALO_NODES];
+shared int sHMass[HALO_NODES];
+shared int sTMass[HALO_NODES];
+shared int sKVol[HALO_NODES];
+
+shared uint sMaxMassBits;
+shared uint sMaxMomBits;
+shared uint sMaxVolBits;
+shared uint sMaxGradBits;
+shared uint sMaxHMassBits;
+shared uint sMaxTMassBits;
+shared uint sMaxKVolBits;
+#endif
+
+// Cooperative SMEM cache for 16 -> 16 -> 16 -> 8 FP16 kinetics MLP (1.52 KB)
+shared uint sMlpWords[AMLP_TOTAL_WORDS];
+shared uint sMlpActive;
+
+// Evaluate cached FP16 SMEM residual MLP (16 -> 16 -> 16 -> 8)
+void evalKineticsMlpSmem(float xIn[16], out float yOut[8]) {
+    for (int o = 0; o < 8; ++o) yOut[o] = 0.0;
+    if (sMlpActive == 0u) return;
+
+    uint mlpFlags = sMlpWords[6];
+    float h0[16];
+    for (int i = 0; i < 16; ++i) {
+        float mean  = uintBitsToFloat(sMlpWords[AMLP_HEADER_WORDS + uint(i)]);
+        float scale = uintBitsToFloat(sMlpWords[AMLP_HEADER_WORDS + 16u + uint(i)]);
+        h0[i] = (abs(scale) > 1e-12) ? clamp((xIn[i] - mean) / scale, -8.0, 8.0) : 0.0;
+    }
+
+    uint wBase = AMLP_WEIGHT_OFFSET;
+    uint bBase = wBase + 128u;
+    float h1[16];
+    for (int row = 0; row < 16; ++row) {
+        uint rowOff = wBase + uint(row) * 8u;
+        float acc = 0.0;
+        for (int k = 0; k < 8; ++k) {
+            vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + uint(k)]);
+            acc += w2.x * h0[2 * k] + w2.y * h0[2 * k + 1];
+        }
+        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + uint(row >> 1)]);
+        float bias = ((row & 1) == 0) ? b2.x : b2.y;
+        h1[row] = mlpActivate(acc + bias, mlpFlags);
+    }
+
+    wBase = bBase + 8u;
+    bBase = wBase + 128u;
+    float h2[16];
+    for (int row = 0; row < 16; ++row) {
+        uint rowOff = wBase + uint(row) * 8u;
+        float acc = 0.0;
+        for (int k = 0; k < 8; ++k) {
+            vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + uint(k)]);
+            acc += w2.x * h1[2 * k] + w2.y * h1[2 * k + 1];
+        }
+        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + uint(row >> 1)]);
+        float bias = ((row & 1) == 0) ? b2.x : b2.y;
+        h2[row] = mlpActivate(acc + bias, mlpFlags);
+    }
+
+    wBase = bBase + 8u;
+    bBase = wBase + 64u;
+    for (int row = 0; row < 8; ++row) {
+        uint rowOff = wBase + uint(row) * 8u;
+        float acc = 0.0;
+        for (int k = 0; k < 8; ++k) {
+            vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + uint(k)]);
+            acc += w2.x * h2[2 * k] + w2.y * h2[2 * k + 1];
+        }
+        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + uint(row >> 1)]);
+        float bias = ((row & 1) == 0) ? b2.x : b2.y;
+        yOut[row] = acc + bias;
+    }
+}
+
+uint haloIndex(ivec3 h) {
+    return uint((h.z * HALO_DIM + h.y) * HALO_DIM + h.x);
+}
+
+ivec3 wrapPeriodicDiff(ivec3 d, bool periodicXY) {
+    if (periodicXY) {
+        int nx = int(U.domain.x);
+        int ny = int(U.domain.y);
+        if (d.x >  (nx >> 1)) d.x -= nx;
+        if (d.x < -(nx >> 1)) d.x += nx;
+        if (d.y >  (ny >> 1)) d.y -= ny;
+        if (d.y < -(ny >> 1)) d.y += ny;
+    }
+    return d;
+}
+
+// Unconditionally stable analytic ALUT + JMAK + Koistinen-Marburger steel kinetics step
+// (used when kineticsOn is enabled on transforming alloys without an active residual MLP).
+// Phase slots: f_1 = austenite, f_2 = martensite, f_3 = ferrite + pearlite.
+void stepAnalyticSteelKinetics(inout MicroState ms, MaterialGpu3D M, bool matHasLut, float T_K, float dtKin) {
+    float xC = clamp(ms.x_alloy, 0.0, 2.0);
+    float fAust = clamp(ms.f_1, 0.0, 1.0);
+    float fMart = clamp(ms.f_2, 0.0, 1.0);
+    float fPearl = clamp(ms.f_3, 0.0, 1.0);
+    float fSum = fAust + fMart + fPearl;
+    if (fSum > 1e-6) {
+        fAust /= fSum;
+        fMart /= fSum;
+        fPearl /= fSum;
+    } else {
+        fPearl = 1.0;
+    }
+
+    const float A1_K = 1000.15;
+    float Ms_K = max(812.15 - 423.0 * xC, 250.0);
+
+    // Equilibrium phase targets from hardware ALUT Layer 2: (f_aust_eq, f_ferr_pearl_eq, f_cem_eq, dG)
+    float fAustEq = (T_K >= A1_K) ? 1.0 : 0.0;
+    if (matHasLut) {
+        vec4 lut2 = sampleThermoLut(T_K, xC, float(M.meta.y) + 2.0);
+        fAustEq = clamp(lut2.x, 0.0, 1.0);
+    }
+
+    if (T_K >= A1_K && fAustEq > fAust + 1e-4) {
+        // Re-austenitization above A1 on heating (unconditionally stable exponential relaxation)
+        float tauInvA = 1.0 / 0.5;
+        float fNewAust = expIntegrate(fAust, fAustEq, tauInvA, dtKin);
+        float remOld = max(fMart + fPearl, 1e-6);
+        float remNew = max(1.0 - fNewAust, 0.0);
+        float ratio = remNew / remOld;
+        fAust = fNewAust;
+        fMart = clamp(fMart * ratio, 0.0, 1.0);
+        fPearl = max(1.0 - fAust - fMart, 0.0);
+    } else if (fAust > 1e-6) {
+        // 1. Diffusional JMAK pearlite/ferrite transformation (TTT C-curve centered at T_nose = 823.15 K,
+        //    Avrami exponent n = 2.5 from cards/fe_c/card.json giving true incubation delay on rapid quench)
+        if (T_K > Ms_K && T_K < A1_K - 2.0) {
+            const float T_NOSE = 823.15;
+            const float TAU_NOSE = 0.85;
+            const float JMAK_N = 2.5;
+            const float Q_OVER_R = 135000.0 / 8.3144626;
+            float dT_nose = A1_K - T_NOSE;
+            float B_nuc = Q_OVER_R * (dT_nose * dT_nose * dT_nose) / (3.0 * T_NOSE - A1_K);
+            float dT_und = max(A1_K - T_K, 2.0);
+            float arg = Q_OVER_R * (1.0 / T_K - 1.0 / T_NOSE)
+                      + B_nuc * (1.0 / (T_K * dT_und * dT_und) - 1.0 / (T_NOSE * dT_nose * dT_nose));
+            float tauInvBase = (arg < 30.0) ? (exp(-max(arg, -10.0)) / TAU_NOSE) : 0.0;
+            // Scheil-JMAK instantaneous hazard rate: n * u^((n-1)/n) / tau, with nucleation seed u0 = 1e-4
+            float uProg = max(-log(max(1.0 - fPearl, 1e-4)), 1e-4);
+            float tauInvP = JMAK_N * pow(uProg, (JMAK_N - 1.0) / JMAK_N) * tauInvBase;
+            float fAustNext = expIntegrate(fAust, 0.0, tauInvP, dtKin);
+            float dPearl = max(fAust - fAustNext, 0.0);
+            fAust = fAustNext;
+            fPearl = clamp(fPearl + dPearl, 0.0, 1.0);
+        }
+
+        // 2. Athermal Koistinen-Marburger martensitic transformation below Ms(x_C)
+        if (T_K < Ms_K) {
+            float kmFrac = 1.0 - exp(-0.011 * max(Ms_K - T_K, 0.0));
+            float pool = fAust + fMart;
+            float targetMart = max(fMart, pool * kmFrac);
+            // Rapid shear transformation relaxation (exact exponential integrator, unconditionally stable)
+            float fMartNext = expIntegrate(fMart, targetMart, 200.0, dtKin);
+            float dMart = max(fMartNext - fMart, 0.0);
+            dMart = min(dMart, fAust);
+            fMart += dMart;
+            fAust = max(fAust - dMart, 0.0);
+        }
+    }
+
+    float normSum = max(fAust + fMart + fPearl, 1e-6);
+    ms.f_1 = fAust / normSum;
+    ms.f_2 = fMart / normSum;
+    ms.f_3 = max(1.0 - ms.f_1 - ms.f_2, 0.0);
+}
+
+void main() {
+    uint runIdx = gl_WorkGroupID.x;
+    if (runIdx >= counters.runCount) return;
+
+    uint lid = gl_LocalInvocationID.x;
+    BrickRun run = brickRuns[runIdx];
+    uint brickId = run.brick_id;
+    uint bodyId  = run.body_id;
+    uint runEnd  = run.runStart + run.runCount;
+    if (brickId == INVALID_BRICK || run.runCount == 0u) return;
+
+    ivec3 brickOrigin = ivec3(activeBricks[brickId].xyz) * int(BRICK_DIM);
+    float dt    = U.step.x;
+    float dx    = U.grid.x;
+    float invDx = U.grid.y;
+    bool skipG2P      = (push.flags & 1u) != 0u;
+    bool skipP2G      = (push.flags & 2u) != 0u;
+    bool thermalOn    = (U.counts.w & FLAG_ENABLE_THERMAL) != 0u;
+    bool kineticsOn   = (U.counts.w & FLAG_ENABLE_KINETICS) != 0u;
+    bool fbarOn       = (U.counts.w & FLAG_ENABLE_FBAR) != 0u;
+    bool periodicXY   = (U.counts.w & FLAG_PERIODIC_XY) != 0u;
+    bool trackPeak    = (U.counts.w & FLAG_TRACK_PEAK_STRESS) != 0u;
+    bool useThermoLut = (U.counts.w & FLAG_USE_THERMO_LUT) != 0u;
+
+    // Cooperatively load material's FP16 kinetics MLP into SMEM once per workgroup
+    if (lid == 0u) sMlpActive = 0u;
+    barrier();
+    if (kineticsOn && !skipP2G) {
+        uint firstPIdx = sortIndices[run.runStart];
+        MaterialGpu3D firstM = mats[matOf(px_m[firstPIdx].w)];
+        bool hasMlp = (firstM.meta.w & CARD_FLAG_HAS_MLP) != 0u;
+        uint mlpOff = firstM.meta.z;
+        if (hasMlp && mlpWords.length() >= mlpOff + AMLP_TOTAL_WORDS) {
+            for (uint w = lid; w < AMLP_TOTAL_WORDS; w += WG_PARTICLES) {
+                sMlpWords[w] = mlpWords[mlpOff + w];
+            }
+            barrier();
+            if (lid == 0u) {
+                bool valid = (sMlpWords[0] == AMLP_MAGIC) && ((sMlpWords[6] & AMLP_FLAG_RESIDUAL_ENABLED) != 0u);
+                sMlpActive = valid ? 1u : 0u;
+            }
+        }
+    }
+    barrier();
+
+    float vol0 = (SLAB_2D != 0u)
+        ? (dx * dx * dx / max(U.gravityDir.w, 4.0))
+        : (dx * dx * dx / max(U.gravityDir.w, 8.0));
+
+    // Loop over [runStart, runEnd) in 256-particle batches (never drops particles in 512-pt bricks!)
+    for (uint batchBase = run.runStart; batchBase < runEnd; batchBase += WG_PARTICLES) {
+        // 1. Clear 343-node SMEM halo (not needed in G2P-only closeout mode)
+        if (!skipP2G) {
+            for (uint h = lid; h < HALO_NODES; h += WG_PARTICLES) {
+#ifdef USE_SHARED_FLOAT_ATOMIC
+                sMass[h]  = 0.0; sMomX[h] = 0.0; sMomY[h] = 0.0; sMomZ[h] = 0.0;
+                sVol[h]   = 0.0; sGradX[h]= 0.0; sGradY[h]= 0.0; sGradZ[h]= 0.0;
+                if (thermalOn) {
+                    sHMass[h] = 0.0; sTMass[h] = 0.0; sKVol[h] = 0.0;
+                }
+#else
+                sMass[h]  = 0; sMomX[h] = 0; sMomY[h] = 0; sMomZ[h] = 0;
+                sVol[h]   = 0; sGradX[h]= 0; sGradY[h]= 0; sGradZ[h]= 0;
+                if (thermalOn) {
+                    sHMass[h] = 0; sTMass[h] = 0; sKVol[h] = 0;
+                }
+#endif
+            }
+#ifndef USE_SHARED_FLOAT_ATOMIC
+            if (lid == 0u) {
+                sMaxMassBits  = 0u;
+                sMaxMomBits   = 0u;
+                sMaxVolBits   = 0u;
+                sMaxGradBits  = 0u;
+                sMaxHMassBits = 0u;
+                sMaxTMassBits = 0u;
+                sMaxKVolBits  = 0u;
+            }
+#endif
+            barrier();
+        }
+
+        // 2. Per-particle G2P + Advect + Constitutive + Kinetics (all threads uniform across barriers)
+        uint sIdx = batchBase + lid;
+        bool isActive = (sIdx < runEnd);
+
+        uvec3 xu = uvec3(0u);
+        ivec3 baseNew = ivec3(0);
+        ivec3 relBaseNew = ivec3(0);
+        vec3  fxNew = vec3(1.0);
+        vec3  v = vec3(0.0);
+        mat3  affine = mat3(0.0);
+        float mass = 0.0;
+        float pvol = 0.0;
+        float hMassVal = 0.0;
+        float tMassVal = 0.0;
+        float kVolVal  = 0.0;
+        float localDisp = 0.0;
+        float localBandStress = 0.0;
+        bool  inStressBand = false;
+
+        if (isActive) {
+            uint pIdx = sortIndices[sIdx];
+            uvec4 pm   = px_m[pIdx];
+            vec4  pvh  = pv_h[pIdx];
+            vec4  ph2s = ph2_s[pIdx];
+            uvec4 pzRaw = pz[pIdx];
+            uint  fiberTex = pc2_f[pIdx].y;
+
+            uint matId  = matOf(pm.w);
+            uint regime = regimeOf(pm.w);
+            uint seed   = seedOf(pm.w);
+            MaterialGpu3D M = mats[matId];
+            uint kind = M.meta.x;
+            bool isRigid = (regime & REGIME_RIGID) != 0u;
+            bool matHasLut = useThermoLut && ((M.meta.w & CARD_FLAG_HAS_LUT) != 0u);
+
+            xu = pm.xyz;
+            v  = pvh.xyz;
+            float hExcess = pvh.w;
+            mat3 H = loadH(pIdx);
+            mat3 C = loadC(pIdx);
+
+            // --- G2P Gather (skipped on substep 0 initial P2G and post-rebuild P2G) ---
+            if (!skipG2P) {
+                ivec3 baseOld;
+                vec3 fxOld;
+                gridCoords3D(xu, baseOld, fxOld);
+                ivec3 relBaseOld = wrapPeriodicDiff(baseOld - brickOrigin, periodicXY);
+
+                vec3 wOld[3] = vec3[3](
+                    0.5 * (1.5 - fxOld) * (1.5 - fxOld),
+                    0.75 - (fxOld - 1.0) * (fxOld - 1.0),
+                    0.5 * (fxOld - 0.5) * (fxOld - 0.5)
+                );
+
+                vec3 vNew = vec3(0.0);
+                mat3 cNew = mat3(0.0);
+                float dhCond = 0.0;
+
+                const int kzCount = (SLAB_2D != 0u) ? 1 : 3;
+                for (int kz = 0; kz < kzCount; ++kz) {
+                    float wz = (SLAB_2D != 0u) ? 1.0 : wOld[kz].z;
+                    int oz = (SLAB_2D != 0u) ? 0 : kz;
+                    for (int ky = 0; ky < 3; ++ky) {
+                        float wyz = wOld[ky].y * wz;
+                        for (int kx = 0; kx < 3; ++kx) {
+                            ivec3 off = ivec3(kx, ky, oz);
+                            ivec3 rel = relBaseOld + off;
+                            uint gNode;
+                            if (!resolveBrickNode(brickId, rel, gNode)) continue;
+
+                            float wt = wOld[kx].x * wyz;
+                            if (!isRigid) {
+                                GVel3D gvRec = gvel[gNode];
+                                vec3 gv = (gvRec.tag0 == bodyId) ? gvRec.v0 : gvRec.v1;
+                                vNew += wt * gv;
+
+                                vec3 dpos = vec3(off) - fxOld;
+                                if (SLAB_2D != 0u) dpos.z = 0.0;
+                                cNew += (4.0 * invDx * wt) * outerProduct(gv, dpos);
+                            }
+
+                            if (thermalOn) {
+                                dhCond += wt * gthermal[gNode].y;
+                            }
+                        }
+                    }
+                }
+
+                if (thermalOn) {
+                    hExcess += dhCond;
+                }
+
+                if (isRigid) {
+                    v = vec3(0.0);
+                    C = mat3(0.0);
+                    H = mat3(0.0);
+                } else {
+                    if (SLAB_2D != 0u) {
+                        vNew.z = 0.0;
+                        cNew[2] = vec3(0.0);
+                        cNew[0].z = 0.0;
+                        cNew[1].z = 0.0;
+                    }
+
+                    v = vNew;
+                    C = cNew;
+
+                    // Fixed-point advection (1 LSB = dx / 2^21 = 0.95 nm @ dx=2 mm)
+                    vec3 disp = v * dt;
+                    localDisp = length(disp);
+                    ivec3 dFix = ivec3(round(disp * (invDx * CELL_SCALE)));
+                    ivec3 xNext = ivec3(xu) + dFix;
+
+                    ivec3 loFix = ivec3(3u << CELL_BITS);
+                    ivec3 hiFix = ivec3((U.domain.xyz - uvec3(3u)) << CELL_BITS);
+                    if (periodicXY) {
+                        int spanX = int(U.domain.x << CELL_BITS);
+                        int spanY = int(U.domain.y << CELL_BITS);
+                        xNext.x = (xNext.x % spanX + spanX) % spanX;
+                        xNext.y = (xNext.y % spanY + spanY) % spanY;
+                        xNext.z = (SLAB_2D != 0u) ? int(xu.z) : clamp(xNext.z, loFix.z, hiFix.z);
+                    } else {
+                        xNext.x = clamp(xNext.x, loFix.x, hiFix.x);
+                        xNext.y = clamp(xNext.y, loFix.y, hiFix.y);
+                        xNext.z = (SLAB_2D != 0u) ? int(xu.z) : clamp(xNext.z, loFix.z, hiFix.z);
+                    }
+                    xu = uvec3(xNext);
+
+                    // Deformation Gradient Update: H <- H + dt * C * (I + H)
+                    H += dt * C * (mat3(1.0) + H);
+
+                    // Wave-speed arrival probe for headless CI validation
+                    if (U.step.w > 0.0 && positionMetres(xu).x > U.step.z && v.x > U.step.w) {
+                        atomicMin(counters.arrival, push.substep);
+                    }
+                }
+            }
+
+            // G2P-only closeout mode (used before brick rebuild & snapshot/stats readback)
+            if (skipP2G) {
+                if (thermalOn) {
+                    MicroState msClose = unpackPz(pzRaw);
+                    float cpEffClose = max(M.therm.x, 1.0);
+                    float T_close = U.contact.x + hExcess / cpEffClose;
+                    if (matHasLut) {
+                        vec4 lutInvClose = sampleThermoLutByH(hExcess, msClose.x_alloy, float(M.meta.y));
+                        if (lutInvClose.y > 1.0) T_close = lutInvClose.y;
+                    }
+                    msClose.T_cached_K = clamp(T_close, 1.0, 60000.0);
+                    pz[pIdx] = packPz(msClose);
+                }
+                px_m[pIdx] = uvec4(xu, packMeta(matId, rawBodyOf(pm.w), regime, seed));
+                pv_h[pIdx] = vec4(v, hExcess);
+                storeH(pIdx, H, ph2s);
+                ph2_s[pIdx] = ph2s;
+                storeC(pIdx, C, fiberTex);
+            } else {
+
+            // Compute new grid coordinates for F-bar lookup and P2G scatter
+            gridCoords3D(xu, baseNew, fxNew);
+            relBaseNew = wrapPeriodicDiff(baseNew - brickOrigin, periodicXY);
+
+            // --- Optional 3D F-bar Volumetric Averaging ---
+            float jOwn = jMinusOne3(H);
+            float jStress = jOwn;
+            float fbarShift = 0.0;
+            int group = isRigid ? -1 : fbarGroup3D(M, regime);
+            if (group >= 0 && fbarOn) {
+                vec3 wf[3] = vec3[3](
+                    0.5 * (1.5 - fxNew) * (1.5 - fxNew),
+                    0.75 - (fxNew - 1.0) * (fxNew - 1.0),
+                    0.5 * (fxNew - 0.5) * (fxNew - 0.5)
+                );
+                float num = 0.0, den = 0.0;
+                const int kzCount = (SLAB_2D != 0u) ? 1 : 3;
+                for (int kz = 0; kz < kzCount; ++kz) {
+                    float wz = (SLAB_2D != 0u) ? 1.0 : wf[kz].z;
+                    int oz = (SLAB_2D != 0u) ? 0 : kz;
+                    for (int ky = 0; ky < 3; ++ky) {
+                        float wyz = wf[ky].y * wz;
+                        for (int kx = 0; kx < 3; ++kx) {
+                            uint gNode;
+                            if (!resolveBrickNode(brickId, relBaseNew + ivec3(kx, ky, oz), gNode)) continue;
+                            vec4 a = gj[gNode];
+                            float sw = (group == 0) ? a.y : a.w;
+                            if (sw > 1e-12) {
+                                float wt = wf[kx].x * wyz;
+                                float jAvg = ((group == 0) ? a.x : a.z) / sw;
+                                num += wt * jAvg;
+                                den += wt;
+                            }
+                        }
+                    }
+                }
+                if (den > 1e-12) {
+                    jStress = num / den;
+                    // 3D volumetric F-bar shift: (Jbar / J)^(1/3) -> +1/3 * ln(Jbar / J)
+                    fbarShift = 0.3333333333 * log1pS((jStress - jOwn) / max(1.0 + jOwn, 1e-6));
+                }
+            }
+
+            // --- Microstructure Unpack & Temperature Reconstruction ---
+            MicroState ms = unpackPz(pzRaw);
+            float cpEff = max(M.therm.x, 1.0);
+            float T_K = U.contact.x + hExcess / cpEff;
+            if (matHasLut) {
+                vec4 lutInv = sampleThermoLutByH(hExcess, ms.x_alloy, float(M.meta.y));
+                if (lutInv.y > 1.0) T_K = lutInv.y;
+            }
+            float dTdt = (T_K - ms.T_cached_K) / max(dt, 1e-12);
+            ms.T_cached_K = clamp(T_K, 1.0, 60000.0);
+
+            // --- Full 3D Constitutive Evaluation ---
+            mat3 tau = mat3(0.0);
+            bool failed = (kind == KIND_SOLID) && ((regime & REGIME_FAILED) != 0u);
+
+            if (isRigid) {
+                v = vec3(0.0);
+                C = mat3(0.0);
+                H = mat3(0.0);
+                tau = mat3(0.0);
+                if (kineticsOn && kind == KIND_SOLID) {
+                    float dtKin = max(U.contact.z, dt);
+                    if (sMlpActive != 0u) {
+                        float mlpIn[16];
+                        mlpIn[0]  = T_K;
+                        mlpIn[1]  = dTdt;
+                        mlpIn[2]  = ms.x_alloy;
+                        mlpIn[3]  = ms.f_1;
+                        mlpIn[4]  = ms.f_2;
+                        mlpIn[5]  = ms.f_3;
+                        mlpIn[6]  = ms.ln_d_um;
+                        mlpIn[7]  = ms.ln_rho_disl;
+                        mlpIn[8]  = ph2s.y;
+                        mlpIn[9]  = log(1e-6);
+                        mlpIn[10] = 0.0;
+                        mlpIn[11] = 0.0;
+                        mlpIn[12] = 0.0;
+                        mlpIn[13] = 0.0;
+                        mlpIn[14] = 0.0;
+                        mlpIn[15] = ph2s.z;
+                        float mlpOut[8];
+                        evalKineticsMlpSmem(mlpIn, mlpOut);
+                        float f1Inf = clamp(0.5 + 0.5 * tanh(mlpOut[0]), 0.0, 1.0);
+                        float f2Inf = clamp(0.5 + 0.5 * tanh(mlpOut[1]), 0.0, 1.0);
+                        float dInf  = clamp(mlpOut[2], -4.0, 8.0);
+                        float t1    = softplus(mlpOut[3]);
+                        float t2    = softplus(mlpOut[4]);
+                        float t3    = softplus(mlpOut[5]);
+                        ms.f_1     = expIntegrate(ms.f_1, f1Inf, t1, dtKin);
+                        ms.f_2     = expIntegrate(ms.f_2, f2Inf, t2, dtKin);
+                        ms.f_3     = max(1.0 - ms.f_1 - ms.f_2, 0.0);
+                        ms.ln_d_um = expIntegrate(ms.ln_d_um, dInf, t3, dtKin);
+                    } else if (M.kinetics.x > 0.0) {
+                        stepAnalyticSteelKinetics(ms, M, matHasLut, T_K, dtKin);
+                    }
+                }
+            } else if (kind == KIND_FLUID) {
+                // Compressible Tait liquid: retain only isotropic volume F = J^(1/3) * I
+                float jm1 = clamp(jOwn, -0.5, 3.0);
+                float r = expm1S(log1pS(jm1) * 0.3333333333);
+                H = mat3(r);
+
+                float js = clamp(jStress, -0.5, 3.0);
+                float p, eDummy;
+                taitFluidEOS(js, M.phase.z, M.phase.y, M.elast.w, p, eDummy);
+                float J_s = max(1.0 + min(js, 0.0), 1e-6);
+                tau = mat3(-p * J_s) + M.phase.w * (1.0 + jm1) * (C + transpose(C));
+            } else if (kind == KIND_GRANULAR || failed) {
+                // 3D Drucker-Prager in principal log-strain space + volume correction in ph2_s.z
+                mat3 RmI, V;
+                vec3 eps;
+                henckyFromH3(H, RmI, V, eps);
+                float alpha = failed ? 0.4 : M.plast.w;
+                float vc = ph2s.z;
+                druckerPrager3D(eps, vc, M.elast.y, M.elast.z, alpha);
+                ph2s.z = vc;
+                H = hFromHencky3(RmI, V, eps);
+                tau = henckyTau3(M.elast.y, M.elast.z, RmI, V, eps);
+            } else {
+                // Intact 3D solid: cancellation-free Hencky + consistent J2 + Lode + kinetics
+                mat3 RmI, V;
+                vec3 eps;
+                henckyFromH3(H, RmI, V, eps);
+                eps += vec3(fbarShift);
+
+                // Keep fiber/texture axis in reference frame (n_0):
+                // RmI from henckyFromH3 is total polar rotation (R - I), not incremental spin,
+                // and (R n_0) . (R V[kMax]) == n_0 . V[kMax] is exact, drift-free, and frame-invariant.
+                vec3 fiberAxis;
+                float fiberStr;
+                unpackFiberTex(fiberTex, fiberAxis, fiberStr);
+
+                float lambda = M.elast.y;
+                float mu     = M.elast.z;
+                float yieldResidual = 0.0;
+
+                // Optional decoupled kinetics tick (exact exponential integrator + FP16 SMEM MLP)
+                if (kineticsOn) {
+                    float trE = eps.x + eps.y + eps.z;
+                    vec3 devE = eps - vec3(trE * 0.3333333333);
+                    float lode0 = lodeCos3(devE);
+                    float pHydro = -(lambda + 0.6666666667 * mu) * trE;
+                    float sigVM0 = 2.4494897428 * mu * length(devE);
+                    float epsDot = length(vec3(C[0][0], C[1][1], C[2][2]));
+                    int kMax = (eps.x >= eps.y && eps.x >= eps.z) ? 0 : ((eps.y >= eps.z) ? 1 : 2);
+                    vec3 eMaxDir = V[kMax];
+                    float alignSq = dot(fiberAxis, eMaxDir);
+                    alignSq *= alignSq;
+
+                    float mlpIn[16];
+                    mlpIn[0]  = T_K;
+                    mlpIn[1]  = dTdt;
+                    mlpIn[2]  = ms.x_alloy;
+                    mlpIn[3]  = ms.f_1;
+                    mlpIn[4]  = ms.f_2;
+                    mlpIn[5]  = ms.f_3;
+                    mlpIn[6]  = ms.ln_d_um;
+                    mlpIn[7]  = ms.ln_rho_disl;
+                    mlpIn[8]  = ph2s.y;
+                    mlpIn[9]  = log(max(epsDot, 1e-6));
+                    mlpIn[10] = pHydro * 1e-9; // Pa -> GPa (baker/schema.md §3.4)
+                    mlpIn[11] = sigVM0 * 1e-9; // Pa -> GPa (baker/schema.md §3.4)
+                    mlpIn[12] = lode0;
+                    mlpIn[13] = fiberStr;
+                    mlpIn[14] = alignSq;
+                    mlpIn[15] = ph2s.z;
+
+                    float mlpOut[8];
+                    evalKineticsMlpSmem(mlpIn, mlpOut);
+
+                    float dtKin = max(U.contact.z, dt);
+                    if (sMlpActive != 0u) {
+                        float f1Inf = clamp(0.5 + 0.5 * tanh(mlpOut[0]), 0.0, 1.0);
+                        float f2Inf = clamp(0.5 + 0.5 * tanh(mlpOut[1]), 0.0, 1.0);
+                        float dInf  = clamp(mlpOut[2], -4.0, 8.0);
+                        float t1    = softplus(mlpOut[3]);
+                        float t2    = softplus(mlpOut[4]);
+                        float t3    = softplus(mlpOut[5]);
+
+                        float f2Prev = ms.f_2;
+                        ms.f_1     = expIntegrate(ms.f_1, f1Inf, t1, dtKin);
+                        ms.f_2     = expIntegrate(ms.f_2, f2Inf, t2, dtKin);
+                        ms.f_3     = max(1.0 - ms.f_1 - ms.f_2, 0.0);
+                        ms.ln_d_um = expIntegrate(ms.ln_d_um, dInf, t3, dtKin);
+                        yieldResidual = clamp(mlpOut[6], -0.75, 3.0);
+
+                        // Martensitic Bain volumetric eigenstrain increment
+                        float dfMart = ms.f_2 - f2Prev;
+                        if (abs(dfMart) > 1e-8 && M.kinetics.x != 0.0) {
+                            eps -= vec3(0.3333333333 * M.kinetics.x * dfMart);
+                        }
+                    } else if (M.kinetics.x > 0.0) {
+                        float f2Prev = ms.f_2;
+                        stepAnalyticSteelKinetics(ms, M, matHasLut, T_K, dtKin);
+                        float dfMart = ms.f_2 - f2Prev;
+                        if (abs(dfMart) > 1e-8) {
+                            eps -= vec3(0.3333333333 * M.kinetics.x * dfMart);
+                        }
+                    }
+                }
+
+                // Optional Johnson-Cook strain-rate hardening & adiabatic thermal softening
+                if ((U.counts.w & FLAG_JOHNSON_COOK) != 0u) {
+                    mat3 Dsym = 0.5 * (C + transpose(C));
+                    float trD = Dsym[0][0] + Dsym[1][1] + Dsym[2][2];
+                    mat3 Ddev = Dsym - mat3(trD * 0.3333333333);
+                    float dFrob2 = dot(Ddev[0], Ddev[0]) + dot(Ddev[1], Ddev[1]) + dot(Ddev[2], Ddev[2]);
+                    float eqRate = sqrt(0.6666666667 * dFrob2);
+                    float rateMul = 1.0 + 0.025 * log(max(eqRate, 1.0));
+                    float tRef = U.contact.x;
+                    float tMelt = max(M.therm.w, tRef + 100.0);
+                    float tStar = clamp((ms.T_cached_K - tRef) / (tMelt - tRef), 0.0, 0.99);
+                    float thermMul = max(1.0 - pow(tStar, 1.09), 0.1);
+                    yieldResidual = (1.0 + yieldResidual) * (rateMul * thermMul) - 1.0;
+                }
+
+                // Exact 3D J2 radial return with consistent linear hardening factor 3*mu/(3*mu + H)
+                float sigmaVM, lode;
+                float dwPlast = j2RadialReturn3D(
+                    eps, ph2s.y, mu, M.plast.x, M.plast.y, yieldResidual, sigmaVM, lode
+                );
+
+                // Taylor-Quinney adiabatic plastic heating into specific enthalpy excess
+                if (dwPlast > 0.0 && M.kinetics.z > 0.0 && M.elast.x > 0.0) {
+                    hExcess += (M.kinetics.z * dwPlast) / M.elast.x;
+                    float T_post = U.contact.x + hExcess / cpEff;
+                    if (matHasLut) {
+                        vec4 lutInvPost = sampleThermoLutByH(hExcess, ms.x_alloy, float(M.meta.y));
+                        if (lutInvPost.y > 1.0) T_post = lutInvPost.y;
+                    }
+                    ms.T_cached_K = clamp(T_post, 1.0, 60000.0);
+                }
+
+                // Ductile fracture (elongation at break) and Griffith tensile cleavage (via Gc_J_m2)
+                float trFin = eps.x + eps.y + eps.z;
+                vec3 principalTau = 2.0 * mu * eps + vec3(lambda * trFin);
+                float maxPrincipal = max(principalTau.x, max(principalTau.y, principalTau.z));
+                bool ductileFail = (M.plast.z > 0.0) && (ph2s.y > M.plast.z);
+                float youngE = mu * (3.0 * lambda + 2.0 * mu) / max(lambda + mu, 1e-6);
+                float sigCrit = sqrt(2.0 * youngE * max(M.fracture.x, 0.0) / max(dx, 1e-6));
+                bool brittleFail = (M.fracture.x > 0.0) && (maxPrincipal > sigCrit);
+                if (ductileFail || brittleFail) {
+                    regime |= REGIME_FAILED;
+                    ph2s.z = 0.0; // reset volume correction slot cleanly on transition to debris
+                }
+
+                H = hFromHencky3(RmI, V, eps - vec3(fbarShift));
+                tau = henckyTau3(lambda, mu, RmI, V, eps);
+            }
+
+            if (group < 0) jStress = jMinusOne3(H);
+
+            // Peak vertical compression trace (before artificial bulk viscosity) for plate-impact CI
+            if (trackPeak && !isRigid && kind == KIND_SOLID) {
+                float yPos = positionMetres(xu).y;
+                if (yPos > U.visc.z && yPos < U.visc.w) {
+                    inStressBand = true;
+                    localBandStress = -tau[1][1] / max(1.0 + jStress, 1e-6);
+                }
+            }
+
+            // 3D von Neumann-Richtmyer artificial bulk viscosity (acts only in compression)
+            if (!isRigid) {
+                float dvol = C[0][0] + C[1][1] + C[2][2];
+                if (dvol < 0.0) {
+                    float J_v = max(1.0 + jStress, 1e-6);
+                    float q = (M.elast.x / J_v) * dx * (U.visc.x * dx * dvol * dvol - U.visc.y * M.cubic_c.w * dvol);
+                    tau -= mat3(q * J_v);
+                }
+            }
+
+            // Gravity & APIC affine momentum matrix
+            mass = M.elast.x * vol0;
+            if (!isRigid) {
+                v += dt * U.gravityDir.xyz;
+                if (SLAB_2D != 0u) v.z = 0.0;
+                affine = (-dt * vol0 * 4.0 * invDx * invDx) * tau + mass * C;
+            } else {
+                v = vec3(0.0);
+                affine = mat3(0.0);
+            }
+            pvol = vol0 * max(1.0 + jMinusOne3(H), 1e-6);
+
+            if (thermalOn) {
+                hMassVal = mass * hExcess;
+                tMassVal = mass * ms.T_cached_K;
+                kVolVal  = pvol * M.therm.y;
+            }
+
+            // Optional next-step F-bar scatter into gj[]
+            if (group >= 0 && fbarOn) {
+                float jm1Next = jMinusOne3(H + dt * C * (mat3(1.0) + H));
+                vec3 wf[3] = vec3[3](
+                    0.5 * (1.5 - fxNew) * (1.5 - fxNew),
+                    0.75 - (fxNew - 1.0) * (fxNew - 1.0),
+                    0.5 * (fxNew - 0.5) * (fxNew - 0.5)
+                );
+                const int kzCount = (SLAB_2D != 0u) ? 1 : 3;
+                for (int kz = 0; kz < kzCount; ++kz) {
+                    float wz = (SLAB_2D != 0u) ? 1.0 : wf[kz].z;
+                    int oz = (SLAB_2D != 0u) ? 0 : kz;
+                    for (int ky = 0; ky < 3; ++ky) {
+                        float wyz = wf[ky].y * wz;
+                        for (int kx = 0; kx < 3; ++kx) {
+                            uint gNode;
+                            if (!resolveBrickNode(brickId, relBaseNew + ivec3(kx, ky, oz), gNode)) continue;
+                            float wt = wf[kx].x * wyz;
+                            if (group == 0) {
+                                atomicAdd(gj[gNode].x, wt * jm1Next);
+                                atomicAdd(gj[gNode].y, wt);
+                            } else {
+                                atomicAdd(gj[gNode].z, wt * jm1Next);
+                                atomicAdd(gj[gNode].w, wt);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Persist updated particle SoA state (136 B, never touches x0_crack)
+            px_m[pIdx] = uvec4(xu, packMeta(matId, rawBodyOf(pm.w), regime, seed));
+            pv_h[pIdx] = vec4(v, hExcess);
+            storeH(pIdx, H, ph2s);
+            ph2_s[pIdx] = ph2s;
+            pz[pIdx] = packPz(ms);
+            storeC(pIdx, C, fiberTex);
+            } // !skipP2G
+        }
+
+        // Subgroup-reduced displacement & plate-impact stress trace updates
+        float sgDisp = subgroupMax(localDisp);
+        if (subgroupElect() && sgDisp > 0.0) {
+            atomicMax(counters.maxDispBits, floatBitsToUint(sgDisp));
+        }
+        if (skipP2G) continue;
+
+        if (trackPeak) {
+            float sgPeak = subgroupMax(inStressBand ? max(localBandStress, 0.0) : 0.0);
+            float sgSum  = subgroupAdd(inStressBand ? localBandStress : 0.0);
+            float sgCnt  = subgroupAdd(inStressBand ? 1.0 : 0.0);
+            if (subgroupElect()) {
+                if (sgPeak > 0.0) atomicMax(counters.peakCompressionBits, floatBitsToUint(sgPeak));
+                if (sgCnt > 0.0 && push.substep < TRACE_LEN) {
+                    atomicAdd(trace[push.substep].x, sgSum);
+                    atomicAdd(trace[push.substep].y, sgCnt);
+                }
+            }
+        }
+
+#ifndef USE_SHARED_FLOAT_ATOMIC
+        // 3a. Compute workgroup-max magnitudes for overflow-proof 23-bit fixed-point SMEM scaling
+        float maxMomLocal = 0.0;
+        float maxGradLocal = 0.0;
+        if (isActive) {
+            vec3 mv = abs(mass * v);
+            vec3 aNorm = (abs(affine[0]) + abs(affine[1]) + abs(affine[2])) * (1.5 * dx);
+            maxMomLocal  = max(mv.x + aNorm.x, max(mv.y + aNorm.y, mv.z + aNorm.z));
+            maxGradLocal = mass * invDx * 1.5;
+        }
+        float sgM = subgroupMax(mass);
+        float sgP = subgroupMax(maxMomLocal);
+        float sgV = subgroupMax(pvol);
+        float sgG = subgroupMax(maxGradLocal);
+        if (subgroupElect()) {
+            atomicMax(sMaxMassBits, floatBitsToUint(sgM));
+            atomicMax(sMaxMomBits,  floatBitsToUint(sgP));
+            atomicMax(sMaxVolBits,  floatBitsToUint(sgV));
+            atomicMax(sMaxGradBits, floatBitsToUint(sgG));
+        }
+        if (thermalOn) {
+            float sgHM = subgroupMax(abs(hMassVal));
+            float sgTM = subgroupMax(abs(tMassVal));
+            float sgKV = subgroupMax(abs(kVolVal));
+            if (subgroupElect()) {
+                atomicMax(sMaxHMassBits, floatBitsToUint(sgHM));
+                atomicMax(sMaxTMassBits, floatBitsToUint(sgTM));
+                atomicMax(sMaxKVolBits,  floatBitsToUint(sgKV));
+            }
+        }
+        barrier();
+
+        const float FIXED_MAX = 4194304.0; // 2^22 per particle -> 256 * 2^22 = 2^30 < INT_MAX
+        float scMass  = max(uintBitsToFloat(sMaxMassBits),  1e-30);
+        float scMom   = max(uintBitsToFloat(sMaxMomBits),   1e-30);
+        float scVol   = max(uintBitsToFloat(sMaxVolBits),   1e-30);
+        float scGrad  = max(uintBitsToFloat(sMaxGradBits),  1e-30);
+        float scHMass = max(uintBitsToFloat(sMaxHMassBits), 1e-30);
+        float scTMass = max(uintBitsToFloat(sMaxTMassBits), 1e-30);
+        float scKVol  = max(uintBitsToFloat(sMaxKVolBits),  1e-30);
+
+        float qMass  = FIXED_MAX / scMass;
+        float qMom   = FIXED_MAX / scMom;
+        float qVol   = FIXED_MAX / scVol;
+        float qGrad  = FIXED_MAX / scGrad;
+        float qHMass = FIXED_MAX / scHMass;
+        float qTMass = FIXED_MAX / scTMass;
+        float qKVol  = FIXED_MAX / scKVol;
+#endif
+
+        // 3b. P2G Scatter into 7x7x7 = 343-Node SMEM Halo
+        if (isActive) {
+            vec3 w[3] = vec3[3](
+                0.5 * (1.5 - fxNew) * (1.5 - fxNew),
+                0.75 - (fxNew - 1.0) * (fxNew - 1.0),
+                0.5 * (fxNew - 0.5) * (fxNew - 0.5)
+            );
+            vec3 dw[3] = vec3[3](
+                fxNew - 1.5,
+                -2.0 * (fxNew - 1.0),
+                fxNew - 0.5
+            );
+
+            const int kzCount = (SLAB_2D != 0u) ? 1 : 3;
+            for (int kz = 0; kz < kzCount; ++kz) {
+                float wz  = (SLAB_2D != 0u) ? 1.0 : w[kz].z;
+                float dwz = (SLAB_2D != 0u) ? 0.0 : dw[kz].z;
+                int oz = (SLAB_2D != 0u) ? 0 : kz;
+                for (int ky = 0; ky < 3; ++ky) {
+                    float wy = w[ky].y, dwy = dw[ky].y;
+                    for (int kx = 0; kx < 3; ++kx) {
+                        ivec3 off = ivec3(kx, ky, oz);
+                        ivec3 hCoord = relBaseNew + off + ivec3(1);
+                        if (any(lessThan(hCoord, ivec3(0))) || any(greaterThanEqual(hCoord, ivec3(HALO_DIM)))) {
+                            continue;
+                        }
+                        uint hIdx = haloIndex(hCoord);
+                        float wt = w[kx].x * wy * wz;
+                        vec3 dpos = (vec3(off) - fxNew) * dx;
+                        if (SLAB_2D != 0u) dpos.z = 0.0;
+
+                        vec3 mom  = wt * (mass * v + affine * dpos);
+                        vec3 grad = (mass * invDx) * vec3(dw[kx].x * wy * wz, w[kx].x * dwy * wz, w[kx].x * wy * dwz);
+
+#ifdef USE_SHARED_FLOAT_ATOMIC
+                        atomicAdd(sMass[hIdx],  wt * mass);
+                        atomicAdd(sMomX[hIdx],  mom.x);
+                        atomicAdd(sMomY[hIdx],  mom.y);
+                        atomicAdd(sMomZ[hIdx],  mom.z);
+                        atomicAdd(sVol[hIdx],   wt * pvol);
+                        atomicAdd(sGradX[hIdx], grad.x);
+                        atomicAdd(sGradY[hIdx], grad.y);
+                        atomicAdd(sGradZ[hIdx], grad.z);
+                        if (thermalOn) {
+                            atomicAdd(sHMass[hIdx], wt * hMassVal);
+                            atomicAdd(sTMass[hIdx], wt * tMassVal);
+                            atomicAdd(sKVol[hIdx],  wt * kVolVal);
+                        }
+#else
+                        atomicAdd(sMass[hIdx],  int(round(wt * mass * qMass)));
+                        atomicAdd(sMomX[hIdx],  int(round(mom.x * qMom)));
+                        atomicAdd(sMomY[hIdx],  int(round(mom.y * qMom)));
+                        atomicAdd(sMomZ[hIdx],  int(round(mom.z * qMom)));
+                        atomicAdd(sVol[hIdx],   int(round(wt * pvol * qVol)));
+                        atomicAdd(sGradX[hIdx], int(round(grad.x * qGrad)));
+                        atomicAdd(sGradY[hIdx], int(round(grad.y * qGrad)));
+                        atomicAdd(sGradZ[hIdx], int(round(grad.z * qGrad)));
+                        if (thermalOn) {
+                            atomicAdd(sHMass[hIdx], int(round(wt * hMassVal * qHMass)));
+                            atomicAdd(sTMass[hIdx], int(round(wt * tMassVal * qTMass)));
+                            atomicAdd(sKVol[hIdx],  int(round(wt * kVolVal  * qKVol)));
+                        }
+#endif
+                    }
+                }
+            }
+        }
+        barrier();
+
+        // 4. Flush Touched SMEM Halo Nodes to Global gacc[] via Canonical Tag-Aware atomicCompSwap
+        //    (ZERO plain reads of tag0/tag1 — Vulkan Memory Model clean!)
+#ifndef USE_SHARED_FLOAT_ATOMIC
+        float invQMass  = scMass  / FIXED_MAX;
+        float invQMom   = scMom   / FIXED_MAX;
+        float invQVol   = scVol   / FIXED_MAX;
+        float invQGrad  = scGrad  / FIXED_MAX;
+        float invQHMass = scHMass / FIXED_MAX;
+        float invQTMass = scTMass / FIXED_MAX;
+        float invQKVol  = scKVol  / FIXED_MAX;
+#endif
+        for (uint h = lid; h < HALO_NODES; h += WG_PARTICLES) {
+#ifdef USE_SHARED_FLOAT_ATOMIC
+            float fm = sMass[h];
+            float fv = sVol[h];
+            if (fm == 0.0 && fv == 0.0) continue;
+            vec3 fp = vec3(sMomX[h], sMomY[h], sMomZ[h]);
+            vec3 fg = vec3(sGradX[h], sGradY[h], sGradZ[h]);
+            float fh = thermalOn ? sHMass[h] : 0.0;
+            float ft = thermalOn ? sTMass[h] : 0.0;
+            float fk = thermalOn ? sKVol[h]  : 0.0;
+#else
+            int im = sMass[h];
+            int iv = sVol[h];
+            if (im == 0 && iv == 0) continue;
+            float fm = float(im) * invQMass;
+            float fv = float(iv) * invQVol;
+            vec3 fp = vec3(float(sMomX[h]), float(sMomY[h]), float(sMomZ[h])) * invQMom;
+            vec3 fg = vec3(float(sGradX[h]), float(sGradY[h]), float(sGradZ[h])) * invQGrad;
+            float fh = thermalOn ? (float(sHMass[h]) * invQHMass) : 0.0;
+            float ft = thermalOn ? (float(sTMass[h]) * invQTMass) : 0.0;
+            float fk = thermalOn ? (float(sKVol[h])  * invQKVol)  : 0.0;
+#endif
+            int hx = int(h % uint(HALO_DIM));
+            int hy = int((h / uint(HALO_DIM)) % uint(HALO_DIM));
+            int hz = int(h / uint(HALO_DIM * HALO_DIM));
+            ivec3 rel = ivec3(hx, hy, hz) - ivec3(1);
+
+            uint gNode;
+            if (!resolveBrickNode(brickId, rel, gNode)) continue;
+
+            // Canonical tag claim: strictly atomicCompSwap, ZERO plain reads!
+            uint slot = 0u;
+            uint t0 = atomicCompSwap(gacc[gNode].tag0, 0u, bodyId);
+            if (t0 != 0u && t0 != bodyId) {
+                uint t1 = atomicCompSwap(gacc[gNode].tag1, 0u, bodyId);
+                slot = 1u;
+                if (t1 != 0u && t1 != bodyId) {
+                    atomicAdd(counters.contactOverflow, 1u);
+                }
+            }
+
+            if (slot == 0u) {
+                atomicAdd(gacc[gNode].slot0_mv.x, fm);
+                atomicAdd(gacc[gNode].slot0_mv.y, fp.x);
+                atomicAdd(gacc[gNode].slot0_mv.z, fp.y);
+                atomicAdd(gacc[gNode].slot0_mv.w, fp.z);
+                atomicAdd(gacc[gNode].slot0_vg.x, fv);
+                atomicAdd(gacc[gNode].slot0_vg.y, fg.x);
+                atomicAdd(gacc[gNode].slot0_vg.z, fg.y);
+                atomicAdd(gacc[gNode].slot0_vg.w, fg.z);
+            } else {
+                atomicAdd(gacc[gNode].slot1_mv.x, fm);
+                atomicAdd(gacc[gNode].slot1_mv.y, fp.x);
+                atomicAdd(gacc[gNode].slot1_mv.z, fp.y);
+                atomicAdd(gacc[gNode].slot1_mv.w, fp.z);
+                atomicAdd(gacc[gNode].slot1_vg.x, fv);
+                atomicAdd(gacc[gNode].slot1_vg.y, fg.x);
+                atomicAdd(gacc[gNode].slot1_vg.z, fg.y);
+                atomicAdd(gacc[gNode].slot1_vg.w, fg.z);
+            }
+
+            if (thermalOn) {
+                atomicAdd(gacc[gNode].h_mass, fm != 0.0 ? fh : 0.0);
+                atomicAdd(gacc[gNode].kT_sum, fm != 0.0 ? ft : 0.0);
+                atomicAdd(gthermal[gNode].w,  fk);
+            }
+        }
+        barrier();
+    }
+}

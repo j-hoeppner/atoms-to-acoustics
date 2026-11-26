@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Alchemist 3D — Mobile Capture Companion</title>
+<style>
+:root {
+  --bg: #0c1017;
+  --bg-grad: radial-gradient(circle at top, #182233 0%, #0b0f16 62%);
+  --card: #141b26;
+  --card-2: #1a2333;
+  --border: #28354a;
+  --text: #eef3fa;
+  --muted: #93a6c2;
+  --amber: #f59e0b;
+  --amber-hi: #fbbf24;
+  --amber-bg: rgba(245, 158, 11, 0.14);
+  --sky: #38bdf8;
+  --sky-bg: rgba(56, 189, 248, 0.14);
+  --green: #34d399;
+  --green-bg: rgba(52, 211, 153, 0.14);
+  --red: #f87171;
+  --red-bg: rgba(248, 113, 113, 0.14);
+  --purple: #c084fc;
+  --radius: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-grad);
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+}
+.app {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 14px 12px 48px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+.brand p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.status-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.status-ok { color: var(--green); border-color: rgba(52, 211, 153, 0.45); background: var(--green-bg); }
+.status-ok .dot { background: var(--green); }
+.status-warn { color: var(--amber-hi); border-color: rgba(245, 158, 11, 0.45); background: var(--amber-bg); }
+.status-warn .dot { background: var(--amber); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: #191002;
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.step-head h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 750;
+}
+.step-sub {
+  margin: 1px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+button, .btn-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+button:active, .btn-label:active { transform: scale(0.985); }
+button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+.btn-amber {
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  border-color: var(--amber-hi);
+  color: #191002;
+}
+.btn-sky {
+  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  border-color: #7dd3fc;
+  color: #031524;
+}
+.btn-green {
+  background: linear-gradient(135deg, #059669, #34d399);
+  border-color: #6ee7b7;
+  color: #031f16;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+  min-height: 38px;
+  padding: 7px 11px;
+  font-size: 0.82rem;
+}
+.btn-big {
+  width: 100%;
+  min-height: 54px;
+  font-size: 1.02rem;
+  border-radius: 12px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.row-stretch > * { flex: 1 1 140px; }
+
+.chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.chip {
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #101622;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.chip.active {
+  background: var(--amber-bg);
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+.chip.active-sky {
+  background: var(--sky-bg);
+  border-color: var(--sky);
+  color: #bae6fd;
+}
+
+.thumb-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0 4px;
+}
+.thumb-item {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.thumb-item.active { border-color: var(--amber); }
+.thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(12, 16, 23, 0.82);
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+.caliper-wrap {
+  margin-top: 10px;
+  background: #0a0e15;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+}
+.caliper-canvas-box {
+  position: relative;
+  width: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #06090f;
+  touch-action: none;
+}
+#caliperCanvas {
+  width: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+.caliper-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.caliper-readout {
+  color: var(--amber-hi);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field.full { grid-column: 1 / -1; }
+.field label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+input[type="text"], input[type="number"], select, textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #0e141f;
+  color: var(--text);
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--amber);
+}
+.hidden { display: none !important; }
+
+.scale-box {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+.scale-est {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: #dbeafe;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.countdown-banner {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber);
+  color: var(--amber-hi);
+}
+.countdown-banner.recording {
+  background: var(--red-bg);
+  border-color: var(--red);
+  color: #fecaca;
+}
+.audio-preview {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 11px;
+  background: #0d131d;
+  border: 1px solid var(--border);
+}
+#waveCanvas {
+  width: 100%;
+  height: 66px;
+  display: block;
+  border-radius: 8px;
+  background: #070b12;
+  margin-bottom: 8px;
+}
+audio { width: 100%; height: 38px; }
+.note-muted { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.kpi {
+  background: #0e141f;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+.kpi-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.kpi-val { font-size: 1.2rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #222e42;
+  text-align: right;
+  white-space: nowrap;
+}
+th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+th:first-child, td:first-child { text-align: left; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.b-ok { background: var(--green-bg); color: var(--green); }
+.b-warn { background: var(--amber-bg); color: var(--amber-hi); }
+.b-bad { background: var(--red-bg); color: var(--red); }
+
+pre.console-out {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 9px;
+  background: #070a10;
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  overflow-x: auto;
+  max-height: 260px;
+}
+
+.gallery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cap-item {
+  display: flex;
+  gap: 11px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #0f1520;
+  border: 1px solid var(--border);
+  align-items: flex-start;
+}
+.cap-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #080c14;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.cap-thumb-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-align: center;
+}
+.cap-body { flex: 1; min-width: 0; }
+.cap-title { font-weight: 750; font-size: 0.94rem; }
+.cap-meta { font-size: 0.79rem; color: var(--muted); margin-top: 2px; }
+.cap-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cap-actions a {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.alert-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+.alert-err { background: var(--red-bg); border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; }
+.alert-warn { background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; }
+.alert-ok { background: var(--green-bg); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+
+@media (min-width: 640px) {
+  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Alchemist 3D &middot; Capture Companion</h1>
+      <p>Photo Caliper + Kitchen Scale + Lossless Tap Audio &rarr; 3D QM6 FEM Match</p>
+    </div>
+    <div id="statusPill" class="status-pill">
+      <span class="dot"></span>
+      <span id="statusText">Connecting...</span>
+    </div>
+  </header>
+
+  <!-- STEP 1: PHOTOS & 2-TAP CALIPER -->
+  <section class="card">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <div>
+        <h2>Photos &amp; 2-Tap Photo Caliper</h2>
+        <div class="step-sub">Place a coin or card next to the object, snap a photo, then tap 2 points for scale &amp; dimensions.</div>
+      </div>
+    </div>
+
+    <div class="row row-stretch">
+      <label class="btn-label btn-amber" for="cameraInput">&#128247; Take Photo</label>
+      <input id="cameraInput" class="hidden" type="file" accept="image/*" capture="environment" multiple>
+      <label class="btn-label" for="galleryInput">&#128444; Choose Photo</label>
+      <input id="galleryInput" class="hidden" type="file" accept="image/*" multiple>
+    </div>
+
+    <div id="thumbStrip" class="thumb-strip hidden"></div>
+
+    <div id="caliperSection" class="caliper-wrap hidden">
+      <div class="chip-bar" id="scalePresetBar">
+        <button type="button" class="chip active" data-scale-preset="2eur" data-mm="25.75">2&euro; Coin (25.75 mm)</button>
+        <button type="button" class="chip" data-scale-preset="1eur" data-mm="23.25">1&euro; Coin (23.25 mm)</button>
+        <button type="button" class="chip" data-scale-preset="card" data-mm="85.60">Credit Card (85.60 mm)</button>
+        <button type="button" class="chip" data-scale-preset="custom" data-mm="100">Custom mm</button>
+      </div>
+
+      <div id="customScaleRow" class="row hidden" style="margin-bottom:8px;">
+        <label for="customScaleMm" style="font-size:0.82rem;color:var(--muted);">Reference length (mm):</label>
+        <input id="customScaleMm" type="number" step="0.1" min="1" value="100" style="width:120px;min-height:38px;">
+      </div>
+
+      <div class="chip-bar" id="caliperModeBar"></div>
+
+      <div class="caliper-canvas-box">
+        <canvas id="caliperCanvas" width="720" height="480"></canvas>
+      </div>
+
+      <div class="caliper-hint">
+        <span id="caliperPrompt">Tap 2 opposite edges of the 2&euro; coin to set scale.</span>
+        <span id="caliperReadout" class="caliper-readout">Scale: not set</span>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" id="btnUndoPt" class="btn-ghost">Undo Point</button>
+        <button type="button" id="btnClearCaliper" class="btn-ghost">Clear Measurements</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: OBJECT, MATERIAL & KITCHEN-SCALE WALL ESTIMATOR -->
+  <section class="card">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <div>
+        <h2>Object, Material &amp; Kitchen-Scale Weight</h2>
+        <div class="step-sub">Pick a quick preset or dial in millimeters &amp; grams to estimate wall thickness.</div>
+      </div>
+    </div>
+
+    <div class="chip-bar" id="objectPresetBar">
+      <button type="button" class="chip active" data-preset="drinking_glass">Drinking Glass</button>
+      <button type="button" class="chip" data-preset="wine_glass">Wine Glass</button>
+      <button type="button" class="chip" data-preset="knife">Knife / Metal Bar</button>
+      <button type="button" class="chip" data-preset="fork">Fork (Bar approx)</button>
+      <button type="button" class="chip" data-preset="metal_bowl">Metal Bowl</button>
+      <button type="button" class="chip" data-preset="coffee_mug">Coffee Mug</button>
+      <button type="button" class="chip" data-preset="bell">Bell</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="field full">
+        <label for="objName">Object Name</label>
+        <input id="objName" type="text" value="Drinking Glass" placeholder="e.g. IKEA Pokal Glass">
+      </div>
+      <div class="field">
+        <label for="objShape">Shape</label>
+        <select id="objShape">
+          <option value="glass">Glass / Mug (glass)</option>
+          <option value="bar">Bar / Knife / Fork (bar)</option>
+          <option value="bowl">Bowl (bowl)</option>
+          <option value="bell">Bell (bell)</option>
+          <option value="profile">Custom Profile (profile)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="objMaterial">Material</label>
+        <select id="objMaterial">
+          <option value="glass">Soda-Lime Glass (2500 kg/m&sup3;)</option>
+          <option value="crystal">Lead / Barium Crystal (3100)</option>
+          <option value="borosilicate">Borosilicate / Pyrex (2230)</option>
+          <option value="stainless">Stainless Steel 304/316 (7900)</option>
+          <option value="steel">Carbon Steel (7850)</option>
+          <option value="aluminum">Aluminum 6061 (2700)</option>
+          <option value="copper">Copper (8960)</option>
+          <option value="brass">Brass Cu-30Zn (8500)</option>
+          <option value="bronze">Bell Bronze Cu-20Sn (8850)</option>
+          <option value="ceramic">Ceramic / Porcelain (2400)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Shape-specific dimension inputs -->
+    <div id="dimsGlass" class="form-grid" style="margin-top:10px;">
+      <div class="field">
+        <label for="dimD">Rim Diameter D (mm)</label>
+        <input id="dimD" type="number" step="0.1" min="5" value="75">
+      </div>
+      <div class="field">
+        <label for="dimH">Height H (mm)</label>
+        <input id="dimH" type="number" step="0.1" min="5" value="100">
+      </div>
+      <div class="field">
+        <label for="dimT">Wall Thickness t (mm)</label>
+        <input id="dimT" type="number" step="0.1" min="0.3" value="2.5">
+      </div>
+      <div class="field">
+        <label for="dimTb">Bottom Thickness tb (mm)</label>
+        <input id="dimTb" type="number" step="0.1" min="0.5" value="6.0">
+      </div>
+      <div class="field full">
+        <label for="dimTaper">Taper Ratio (base D / rim D, 1.0 = straight)</label>
+        <input id="dimTaper" type="number" step="0.01" min="0.3" max="1.4" value="1.0">
+      </div>
+    </div>
+
+    <div id="dimsBar" class="form-grid hidden" style="margin-top:10px;">
+      <div class="field">
+        <label for="dimL">Length L (mm)</label>
+        <input id="dimL" type="number" step="0.1" min="10" value="200">
+      </div>
+      <div class="field">
+        <label for="dimW">Width W (mm)</label>
+        <input id="dimW" type="number" step="0.1" min="2" value="24">
+      </div>
+      <div class="field full">
+        <label for="dimBarT">Thickness t (mm)</label>
+        <input id="dimBarT" type="number" step="0.1" min="0.2" value="2.0">
+      </div>
+    </div>
+
+    <div id="dimsBowl" class="form-grid hidden" style="margin-top:10px;">
+      <div class="field">
+        <label for="dimR">Rim Radius R (mm)</label>
+        <input id="dimR" type="number" step="0.1" min="10" value="80">
+      </div>
+      <div class="field">
+        <label for="dimBowlH">Height H (mm)</label>
+        <input id="dimBowlH" type="number" step="0.1" min="10" value="60">
+      </div>
+      <div class="field">
+        <label for="dimBowlT">Wall Thickness t (mm)</label>
+        <input id="dimBowlT" type="number" step="0.1" min="0.2" value="1.2">
+      </div>
+      <div class="field">
+        <label for="dimBowlStyle">Bowl Style</label>
+        <select id="dimBowlStyle">
+          <option value="spherical">Spherical / Curved Kitchen Bowl</option>
+          <option value="cylindrical">Cylindrical Singing Bowl</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="dimsBell" class="form-grid hidden" style="margin-top:10px;">
+      <div class="field">
+        <label for="dimBellD">Mouth Diameter D (mm)</label>
+        <input id="dimBellD" type="number" step="0.1" min="20" value="120">
+      </div>
+      <div class="field">
+        <label for="dimBellH">Height H (mm)</label>
+        <input id="dimBellH" type="number" step="0.1" min="20" value="95">
+      </div>
+      <div class="field full">
+        <label for="dimBellT">Soundbow Thickness t (mm)</label>
+        <input id="dimBellT" type="number" step="0.1" min="0.5" value="8.0">
+      </div>
+    </div>
+
+    <div id="dimsProfile" class="form-grid hidden" style="margin-top:10px;">
+      <div class="field full">
+        <label for="dimProfileStr">Profile Points (z0:r0:t0,z1:r1:t1,... in mm)</label>
+        <input id="dimProfileStr" type="text" value="0:24:5.0,25:38:2.2,65:41:2.0,105:35:1.8">
+      </div>
+      <div class="field">
+        <label for="dimProfTb">Base Thickness tb (mm, 0=open)</label>
+        <input id="dimProfTb" type="number" step="0.1" min="0" value="5.0">
+      </div>
+      <div class="field">
+        <label for="dimProfT">Default Wall t (mm)</label>
+        <input id="dimProfT" type="number" step="0.1" min="0.3" value="2.0">
+      </div>
+    </div>
+
+    <!-- Kitchen-Scale Wall Estimator -->
+    <div class="scale-box">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="weightG">Optional Kitchen-Scale Weight (grams) &mdash; Wall Thickness Estimator</label>
+          <input id="weightG" type="number" step="0.1" min="0" placeholder="e.g. 165 g (leave empty if unknown)">
+        </div>
+      </div>
+      <div id="weightEstRow" class="scale-est">
+        <span id="weightEstText">Enter weight in grams to estimate wall thickness from V = m / &rho;.</span>
+        <button type="button" id="btnApplyEstT" class="btn-ghost hidden" style="border-color:var(--sky);color:#bae6fd;">Apply Estimated t</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: TAP SOUND CAPTURE (PHONE MIC FIRST!) -->
+  <section class="card">
+    <div class="step-head">
+      <div class="step-num">3</div>
+      <div>
+        <h2>Tap Sound Capture &mdash; Phone Mic (48 kHz WAV)</h2>
+        <div class="step-sub">Hold object near your phone mic by its base/node and tap cleanly with a spoon or knuckle.</div>
+      </div>
+    </div>
+
+    <button type="button" id="btnPhoneMic" class="btn-amber btn-big">&#127908; Record on Phone Mic (2.5s &middot; 48 kHz WAV)</button>
+    <div id="countdownBanner" class="countdown-banner hidden">3...</div>
+    <div id="phoneMicHint" class="note-muted"></div>
+
+    <div style="margin-top:9px;">
+      <label class="btn-label btn-sky btn-big" for="phoneCaptureInput">&#128241; Native Phone Mic Recorder (works over HTTP &amp; HTTPS)</label>
+      <input id="phoneCaptureInput" class="hidden" type="file" accept="audio/*" capture="microphone">
+    </div>
+
+    <div class="row row-stretch" style="margin-top:9px;">
+      <label class="btn-label" for="audioFileInput">&#128194; Upload Voice Memo / Audio</label>
+      <input id="audioFileInput" class="hidden" type="file" accept="audio/*">
+      <button type="button" id="btnPcMic">&#128187; Record via PC Mic (2.5s)</button>
+    </div>
+
+    <div id="audioPreviewBox" class="audio-preview hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+        <strong id="audioBadge" style="font-size:0.84rem;color:var(--green);">Tap Ready</strong>
+        <button type="button" id="btnClearAudio" class="btn-ghost" style="min-height:30px;padding:4px 9px;">Clear Audio</button>
+      </div>
+      <canvas id="waveCanvas" width="680" height="66"></canvas>
+      <audio id="audioPlayer" controls></audio>
+    </div>
+  </section>
+
+  <!-- STEP 4: SAVE & RUN 3D QM6 MATCH -->
+  <section class="card">
+    <div class="step-head">
+      <div class="step-num">4</div>
+      <div>
+        <h2>Save &amp; Run 3D QM6 Match</h2>
+        <div class="step-sub">Uploads photos, measurements, weight &amp; tap WAV to your PC and runs real_lab.exe.</div>
+      </div>
+    </div>
+
+    <button type="button" id="btnAnalyze" class="btn-green btn-big">&#9889; Save &amp; Run 3D QM6 Match</button>
+    <div id="analyzeAlert" class="alert-box hidden"></div>
+
+    <div id="resultPanel" class="hidden" style="margin-top:12px;">
+      <a id="btnOpenReport" class="btn-label btn-sky btn-big hidden" target="_blank" rel="noopener">&#128202; Open Interactive Spectrum Report (report.html)</a>
+
+      <div id="resultKpis" class="kpi-grid"></div>
+      <div id="doubletBanner" class="alert-box hidden"></div>
+      <div id="resultTableWrap" class="table-wrap"></div>
+
+      <details style="margin-top:10px;">
+        <summary style="cursor:pointer;font-size:0.84rem;color:var(--muted);font-weight:650;">Show raw real_lab.exe output</summary>
+        <pre id="rawConsoleOut" class="console-out"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- RECENT CAPTURES GALLERY -->
+  <section class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:1.02rem;">Recent Captures</h2>
+      <button type="button" id="btnRefreshGallery" class="btn-ghost">Refresh</button>
+    </div>
+    <div id="galleryList" class="gallery-list">
+      <div class="note-muted">No captures saved yet.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MATERIAL_RHO = {
+    glass: 2500,
+    crystal: 3100,
+    borosilicate: 2230,
+    stainless: 7900,
+    steel: 7850,
+    aluminum: 2700,
+    copper: 8960,
+    brass: 8500,
+    bronze: 8850,
+    ceramic: 2400
+  };
+
+  const OBJECT_PRESETS = {
+    drinking_glass: { name: 'Drinking Glass', shape: 'glass', material: 'glass', d: 75, h: 100, t: 2.5, tb: 6.0, taper: 1.0 },
+    wine_glass:     { name: 'Wine Glass', shape: 'glass', material: 'crystal', d: 78, h: 115, t: 1.4, tb: 4.5, taper: 0.72 },
+    knife:          { name: 'Kitchen Knife', shape: 'bar', material: 'stainless', l: 200, w: 24, t: 2.0 },
+    fork:           { name: 'Metal Fork (Bar approx)', shape: 'bar', material: 'stainless', l: 195, w: 18, t: 2.2 },
+    metal_bowl:     { name: 'Metal Mixing Bowl', shape: 'bowl', material: 'stainless', r: 80, h: 60, t: 1.2, bowl_style: 'spherical' },
+    coffee_mug:     { name: 'Ceramic Coffee Mug', shape: 'glass', material: 'ceramic', d: 82, h: 95, t: 4.0, tb: 7.0, taper: 1.0 },
+    bell:           { name: 'Bronze Bell', shape: 'bell', material: 'bronze', d: 120, h: 95, t: 8.0 }
+  };
+
+  const CALIPER_TARGETS = {
+    glass: [
+      { id: 'scale', label: '1. Set Scale', color: '#f59e0b' },
+      { id: 'd', label: 'Measure Rim D', color: '#38bdf8' },
+      { id: 'h', label: 'Measure Height H', color: '#34d399' },
+      { id: 'base_d', label: 'Measure Base D (Taper)', color: '#c084fc' }
+    ],
+    bar: [
+      { id: 'scale', label: '1. Set Scale', color: '#f59e0b' },
+      { id: 'l', label: 'Measure Length L', color: '#38bdf8' },
+      { id: 'w', label: 'Measure Width W', color: '#34d399' },
+      { id: 'bar_t', label: 'Measure Thickness t', color: '#c084fc' }
+    ],
+    bowl: [
+      { id: 'scale', label: '1. Set Scale', color: '#f59e0b' },
+      { id: 'bowl_d', label: 'Measure Rim D (-> R)', color: '#38bdf8' },
+      { id: 'bowl_h', label: 'Measure Height H', color: '#34d399' }
+    ],
+    bell: [
+      { id: 'scale', label: '1. Set Scale', color: '#f59e0b' },
+      { id: 'bell_d', label: 'Measure Mouth D', color: '#38bdf8' },
+      { id: 'bell_h', label: 'Measure Height H', color: '#34d399' }
+    ],
+    profile: [
+      { id: 'scale', label: '1. Set Scale', color: '#f59e0b' },
+      { id: 'd', label: 'Measure Ref Width', color: '#38bdf8' },
+      { id: 'h', label: 'Measure Height', color: '#34d399' }
+    ]
+  };
+
+  const state = {
+    photos: [], // { dataUrl, img, filename }
+    activePhotoIdx: -1,
+    scalePreset: '2eur',
+    scaleMm: 25.75,
+    caliperMode: 'scale',
+    caliperLines: {}, // mode -> [p1, p2] in normalized [0..1] image coordinates
+    pxPerMm: null,
+    draggingLoupe: null,
+    estimatedTmm: null,
+    audio: null, // { mode, pcMicId, wavB64, filename, blobUrl, peakDbfs, durationS, pcmSamples }
+    phoneRecorder: null,
+    serverStatus: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---- Utilities ----
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function showAlert(el, kind, msg) {
+    if (!msg) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.className = 'alert-box ' + (kind === 'err' ? 'alert-err' : kind === 'ok' ? 'alert-ok' : 'alert-warn');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToUint8Array(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function encodeFloatToWav16(samples, sampleRate) {
+    const n = samples.length;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const view = new DataView(buf);
+    const writeStr = (off, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + n * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, n * 2, true);
+    let peak = 1e-5;
+    for (let i = 0; i < n; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      peak = Math.max(peak, Math.abs(s));
+      view.setInt16(44 + i * 2, Math.round(s * 32767), true);
+    }
+    return { buffer: buf, peakDbfs: 20 * Math.log10(peak), durationS: n / sampleRate };
+  }
+
+  function resampleLinear(input, srcRate, dstRate) {
+    if (srcRate === dstRate) return input;
+    const ratio = srcRate / dstRate;
+    const outLen = Math.max(1, Math.round(input.length / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const a = input[idx] || 0;
+      const b = input[Math.min(idx + 1, input.length - 1)] || 0;
+      out[i] = a + (b - a) * frac;
+    }
+    return out;
+  }
+
+  function extractPcmPreviewFromWavBytes(u8) {
+    if (u8.length < 44) return new Float32Array(0);
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    // Find "data" chunk
+    let off = 12;
+    while (off + 8 <= u8.length) {
+      const id = String.fromCharCode(u8[off], u8[off + 1], u8[off + 2], u8[off + 3]);
+      const sz = dv.getUint32(off + 4, true);
+      if (id === 'data') {
+        const count = Math.min(Math.floor(sz / 2), Math.floor((u8.length - off - 8) / 2));
+        const out = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          out[i] = dv.getInt16(off + 8 + i * 2, true) / 32768.0;
+        }
+        return out;
+      }
+      off += 8 + sz + (sz % 2);
+    }
+    return new Float32Array(0);
+  }
+
+  // ---- Server Status ----
+  async function loadStatus() {
+    try {
+      const resp = await fetch('/api/status');
+      const data = await resp.json();
+      state.serverStatus = data;
+      const pill = $('statusPill');
+      const protoTag = data.https_enabled ? 'HTTPS' : 'HTTP';
+      if (data.real_lab_found) {
+        pill.className = 'status-pill status-ok';
+        $('statusText').textContent = protoTag + ' \u00b7 3D QM6 Ready';
+      } else {
+        pill.className = 'status-pill status-warn';
+        $('statusText').textContent = protoTag + ' \u00b7 Capture Only';
+      }
+      if (!data.pc_mic_supported) {
+        $('btnPcMic').disabled = true;
+        $('btnPcMic').textContent = 'PC Mic Unavailable (Non-Windows)';
+      }
+    } catch (err) {
+      $('statusPill').className = 'status-pill status-warn';
+      $('statusText').textContent = 'Offline';
+    }
+  }
+
+  // ---- Step 1: Photos & 2-Tap Caliper ----
+  function compressPhotoFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const maxSide = 1600;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (Math.max(w, h) > maxSide) {
+            const k = maxSide / Math.max(w, h);
+            w = Math.round(w * k);
+            h = Math.round(h * k);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/jpeg', 0.86);
+          const resizedImg = new Image();
+          resizedImg.onload = () => resolve({ dataUrl, img: resizedImg, filename: file.name || 'photo.jpg' });
+          resizedImg.src = dataUrl;
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhotoFiles(fileList) {
+    for (const file of Array.from(fileList || [])) {
+      try {
+        const item = await compressPhotoFile(file);
+        state.photos.push(item);
+        if (state.activePhotoIdx < 0) state.activePhotoIdx = 0;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    if (state.photos.length > 0 && state.activePhotoIdx < 0) state.activePhotoIdx = 0;
+    renderThumbs();
+    drawCaliper();
+  }
+
+  function renderThumbs() {
+    const strip = $('thumbStrip');
+    const sec = $('caliperSection');
+    if (state.photos.length === 0) {
+      strip.classList.add('hidden');
+      sec.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
+    }
+    strip.classList.remove('hidden');
+    sec.classList.remove('hidden');
+    strip.innerHTML = '';
+    state.photos.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'thumb-item' + (idx === state.activePhotoIdx ? ' active' : '');
+      const im = document.createElement('img');
+      im.src = p.dataUrl;
+      im.alt = p.filename;
+      div.appendChild(im);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'thumb-del';
+      del.textContent = '\u00d7';
+      del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        state.photos.splice(idx, 1);
+        if (state.activePhotoIdx >= state.photos.length) state.activePhotoIdx = state.photos.length - 1;
+        state.caliperLines = {};
+        state.pxPerMm = null;
+        renderThumbs();
+        drawCaliper();
+      });
+      div.appendChild(del);
+
+      div.addEventListener('click', () => {
+        state.activePhotoIdx = idx;
+        renderThumbs();
+        drawCaliper();
+      });
+      strip.appendChild(div);
+    });
+  }
+
+  function getActiveTargets() {
+    return CALIPER_TARGETS[$('objShape').value] || CALIPER_TARGETS.glass;
+  }
+
+  function renderCaliperModes() {
+    const bar = $('caliperModeBar');
+    const targets = getActiveTargets();
+    if (!targets.some((t) => t.id === state.caliperMode)) {
+      state.caliperMode = 'scale';
+    }
+    bar.innerHTML = '';
+    targets.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (state.caliperMode === t.id ? (t.id === 'scale' ? ' active' : ' active-sky') : '');
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => {
+        state.caliperMode = t.id;
+        renderCaliperModes();
+        updateCaliperPrompt();
+      });
+      bar.appendChild(btn);
+    });
+    updateCaliperPrompt();
+  }
+
+  function updateCaliperPrompt() {
+    const target = getActiveTargets().find((t) => t.id === state.caliperMode);
+    const pts = state.caliperLines[state.caliperMode] || [];
+    if (state.caliperMode === 'scale') {
+      $('caliperPrompt').textContent = pts.length === 1
+        ? 'Tap the second edge of your ' + state.scaleMm + ' mm reference.'
+        : 'Tap 2 opposite edges of your ' + state.scaleMm + ' mm reference.';
+    } else if (!state.pxPerMm) {
+      $('caliperPrompt').textContent = 'Set Scale first (2 taps on coin/card), then tap 2 points for ' + (target ? target.label : 'object') + '.';
+    } else {
+      $('caliperPrompt').textContent = pts.length === 1
+        ? 'Tap second point for ' + (target ? target.label : 'measurement') + '.'
+        : 'Tap 2 points on photo for ' + (target ? target.label : 'measurement') + '.';
+    }
+    $('caliperReadout').textContent = state.pxPerMm
+      ? 'Scale: ' + state.pxPerMm.toFixed(2) + ' px/mm'
+      : 'Scale: not set';
+  }
+
+  function recomputeCaliperValues(changedMode) {
+    const photo = state.photos[state.activePhotoIdx];
+    if (!photo) return;
+    const iw = photo.img.naturalWidth || photo.img.width;
+    const ih = photo.img.naturalHeight || photo.img.height;
+    const distPx = (pts) => {
+      if (!pts || pts.length < 2) return 0;
+      return Math.hypot((pts[1].x - pts[0].x) * iw, (pts[1].y - pts[0].y) * ih);
+    };
+
+    const scalePts = state.caliperLines.scale;
+    const scalePx = distPx(scalePts);
+    state.pxPerMm = (scalePx > 3 && state.scaleMm > 0) ? (scalePx / state.scaleMm) : null;
+
+    if (!state.pxPerMm) {
+      updateCaliperPrompt();
+      return;
+    }
+
+    const applyMode = (mode) => {
+      const px = distPx(state.caliperLines[mode]);
+      if (px <= 2) return;
+      const mm = px / state.pxPerMm;
+      const r1 = Math.round(mm * 10) / 10;
+      if (mode === 'd') $('dimD').value = r1;
+      else if (mode === 'h') $('dimH').value = r1;
+      else if (mode === 'base_d') {
+        const rimD = parseFloat($('dimD').value) || 0;
+        if (rimD > 5) {
+          const ratio = Math.max(0.3, Math.min(1.4, mm / rimD));
+          $('dimTaper').value = ratio.toFixed(2);
+        }
+      } else if (mode === 'l') $('dimL').value = r1;
+      else if (mode === 'w') $('dimW').value = r1;
+      else if (mode === 'bar_t') $('dimBarT').value = r1;
+      else if (mode === 'bowl_d') $('dimR').value = Math.round((mm / 2) * 10) / 10;
+      else if (mode === 'bowl_h') $('dimBowlH').value = r1;
+      else if (mode === 'bell_d') $('dimBellD').value = r1;
+      else if (mode === 'bell_h') $('dimBellH').value = r1;
+    };
+
+    if (changedMode === 'scale') {
+      Object.keys(state.caliperLines).forEach((m) => {
+        if (m !== 'scale') applyMode(m);
+      });
+    } else if (changedMode) {
+      applyMode(changedMode);
+    }
+    updateCaliperPrompt();
+    updateWeightEstimator();
+  }
+
+  function drawCaliper() {
+    const canvas = $('caliperCanvas');
+    const ctx = canvas.getContext('2d');
+    const photo = state.photos[state.activePhotoIdx];
+    if (!photo) return;
+    const img = photo.img;
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+
+    const targetW = 720;
+    const targetH = Math.max(240, Math.min(680, Math.round((ih / iw) * targetW)));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const targets = getActiveTargets();
+    const colorMap = {};
+    targets.forEach((t) => { colorMap[t.id] = t.color; });
+
+    Object.entries(state.caliperLines).forEach(([mode, pts]) => {
+      if (!pts || pts.length === 0) return;
+      const color = colorMap[mode] || '#38bdf8';
+      const p0 = { x: pts[0].x * canvas.width, y: pts[0].y * canvas.height };
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+
+      if (pts.length === 2) {
+        const p1 = { x: pts[1].x * canvas.width, y: pts[1].y * canvas.height };
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        // Label badge at midpoint
+        const pxImg = Math.hypot((pts[1].x - pts[0].x) * iw, (pts[1].y - pts[0].y) * ih);
+        let txt = mode === 'scale'
+          ? state.scaleMm + ' mm (ref)'
+          : (state.pxPerMm ? (pxImg / state.pxPerMm).toFixed(1) + ' mm' : Math.round(pxImg) + ' px');
+        const mx = (p0.x + p1.x) / 2;
+        const my = (p0.y + p1.y) / 2;
+        ctx.font = 'bold 16px system-ui, sans-serif';
+        const tw = ctx.measureText(txt).width + 14;
+        ctx.fillStyle = 'rgba(10, 14, 21, 0.86)';
+        ctx.fillRect(mx - tw / 2, my - 24, tw, 24);
+        ctx.strokeRect(mx - tw / 2, my - 24, tw, 24);
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, mx, my - 12);
+      }
+
+      pts.forEach((pt) => {
+        const x = pt.x * canvas.width;
+        const y = pt.y * canvas.height;
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(10, 14, 21, 0.78)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+      });
+    });
+
+    // Draw precision magnifier loupe while touching
+    if (state.draggingLoupe) {
+      const lx = state.draggingLoupe.x * canvas.width;
+      const ly = state.draggingLoupe.y * canvas.height;
+      const r = 46;
+      const cx = Math.max(r + 8, Math.min(canvas.width - r - 8, lx));
+      const cy = ly > r * 2 + 20 ? ly - r - 28 : ly + r + 28;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      const srcR = r / 2.6;
+      const sx = state.draggingLoupe.x * iw - srcR * (iw / canvas.width);
+      const sy = state.draggingLoupe.y * ih - srcR * (ih / canvas.height);
+      const sw = srcR * 2 * (iw / canvas.width);
+      const sh = srcR * 2 * (ih / canvas.height);
+      ctx.drawImage(img, sx, sy, sw, sh, cx - r, cy - r, r * 2, r * 2);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
+      ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
+      ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+
+  function canvasEventToNorm(ev) {
+    const canvas = $('caliperCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+    return { x, y };
+  }
+
+  const caliperCanvas = $('caliperCanvas');
+  caliperCanvas.addEventListener('pointerdown', (ev) => {
+    if (state.activePhotoIdx < 0) return;
+    caliperCanvas.setPointerCapture(ev.pointerId);
+    state.draggingLoupe = canvasEventToNorm(ev);
+    drawCaliper();
+  });
+  caliperCanvas.addEventListener('pointermove', (ev) => {
+    if (!state.draggingLoupe) return;
+    state.draggingLoupe = canvasEventToNorm(ev);
+    drawCaliper();
+  });
+  caliperCanvas.addEventListener('pointerup', (ev) => {
+    if (!state.draggingLoupe) return;
+    const pt = canvasEventToNorm(ev);
+    state.draggingLoupe = null;
+    const mode = state.caliperMode;
+    let pts = state.caliperLines[mode] || [];
+    if (pts.length >= 2) pts = [];
+    pts.push(pt);
+    state.caliperLines[mode] = pts;
+    recomputeCaliperValues(mode);
+    // Auto-advance from scale -> first dimension once scale is locked!
+    if (mode === 'scale' && pts.length === 2 && state.pxPerMm) {
+      const targets = getActiveTargets();
+      if (targets.length > 1) {
+        state.caliperMode = targets[1].id;
+        renderCaliperModes();
+      }
+    }
+    drawCaliper();
+  });
+
+  $('btnUndoPt').addEventListener('click', () => {
+    const pts = state.caliperLines[state.caliperMode];
+    if (pts && pts.length > 0) {
+      pts.pop();
+      recomputeCaliperValues(state.caliperMode);
+      drawCaliper();
+    }
+  });
+  $('btnClearCaliper').addEventListener('click', () => {
+    state.caliperLines = {};
+    state.pxPerMm = null;
+    state.caliperMode = 'scale';
+    renderCaliperModes();
+    drawCaliper();
+  });
+
+  $('scalePresetBar').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-scale-preset]');
+    if (!btn) return;
+    state.scalePreset = btn.dataset.scalePreset;
+    Array.from($('scalePresetBar').children).forEach((c) => c.classList.toggle('active', c === btn));
+    if (state.scalePreset === 'custom') {
+      $('customScaleRow').classList.remove('hidden');
+      state.scaleMm = Math.max(1, parseFloat($('customScaleMm').value) || 100);
+    } else {
+      $('customScaleRow').classList.add('hidden');
+      state.scaleMm = parseFloat(btn.dataset.mm) || 25.75;
+    }
+    recomputeCaliperValues('scale');
+    drawCaliper();
+  });
+  $('customScaleMm').addEventListener('input', () => {
+    if (state.scalePreset === 'custom') {
+      state.scaleMm = Math.max(1, parseFloat($('customScaleMm').value) || 100);
+      recomputeCaliperValues('scale');
+      drawCaliper();
+    }
+  });
+
+  $('cameraInput').addEventListener('change', (ev) => {
+    handlePhotoFiles(ev.target.files);
+    ev.target.value = '';
+  });
+  $('galleryInput').addEventListener('change', (ev) => {
+    handlePhotoFiles(ev.target.files);
+    ev.target.value = '';
+  });
+
+  // ---- Step 2: Shape Switching, Presets & Kitchen-Scale Estimator ----
+  function syncShapePanels() {
+    const sh = $('objShape').value;
+    $('dimsGlass').classList.toggle('hidden', sh !== 'glass');
+    $('dimsBar').classList.toggle('hidden', sh !== 'bar');
+    $('dimsBowl').classList.toggle('hidden', sh !== 'bowl');
+    $('dimsBell').classList.toggle('hidden', sh !== 'bell');
+    $('dimsProfile').classList.toggle('hidden', sh !== 'profile');
+    renderCaliperModes();
+    updateWeightEstimator();
+    drawCaliper();
+  }
+
+  function applyObjectPreset(key) {
+    const p = OBJECT_PRESETS[key];
+    if (!p) return;
+    $('objName').value = p.name;
+    $('objShape').value = p.shape;
+    $('objMaterial').value = p.material;
+    if (p.shape === 'glass') {
+      $('dimD').value = p.d;
+      $('dimH').value = p.h;
+      $('dimT').value = p.t;
+      $('dimTb').value = p.tb;
+      $('dimTaper').value = p.taper;
+    } else if (p.shape === 'bar') {
+      $('dimL').value = p.l;
+      $('dimW').value = p.w;
+      $('dimBarT').value = p.t;
+    } else if (p.shape === 'bowl') {
+      $('dimR').value = p.r;
+      $('dimBowlH').value = p.h;
+      $('dimBowlT').value = p.t;
+      $('dimBowlStyle').value = p.bowl_style || 'spherical';
+    } else if (p.shape === 'bell') {
+      $('dimBellD').value = p.d;
+      $('dimBellH').value = p.h;
+      $('dimBellT').value = p.t;
+    }
+    Array.from($('objectPresetBar').children).forEach((c) => c.classList.toggle('active', c.dataset.preset === key));
+    syncShapePanels();
+  }
+
+  $('objectPresetBar').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-preset]');
+    if (btn) applyObjectPreset(btn.dataset.preset);
+  });
+  $('objShape').addEventListener('change', syncShapePanels);
+
+  function updateWeightEstimator() {
+    const weightG = parseFloat($('weightG').value);
+    const rho = MATERIAL_RHO[$('objMaterial').value] || 2500;
+    const shape = $('objShape').value;
+    const txtEl = $('weightEstText');
+    const applyBtn = $('btnApplyEstT');
+    state.estimatedTmm = null;
+    applyBtn.classList.add('hidden');
+
+    if (!(weightG > 0)) {
+      txtEl.textContent = 'Enter weight in grams to estimate wall thickness from V = m / \u03c1.';
+      return;
+    }
+    const volMm3 = (weightG / 1000.0) / rho * 1.0e9; // mm^3
+
+    if (shape === 'glass') {
+      const D = parseFloat($('dimD').value) || 0;
+      const H = parseFloat($('dimH').value) || 0;
+      const tb = parseFloat($('dimTb').value) || 0;
+      const taper = parseFloat($('dimTaper').value) || 1.0;
+      const Rrim = D / 2;
+      const Rbase = Rrim * taper;
+      const hSide = Math.max(5, H - tb);
+      const vBase = Math.PI * Rbase * Rbase * tb;
+      const vSide = volMm3 - vBase;
+      const slant = Math.hypot(hSide, Rrim - Rbase);
+      const areaSide = Math.PI * (Rrim + Rbase) * slant;
+      if (vSide <= 0) {
+        txtEl.textContent = 'Base alone (~' + Math.round(vBase * rho * 1e-6) + ' g) exceeds ' + weightG + ' g — reduce tb or check dimensions.';
+        return;
+      }
+      // Solve thin-to-moderate shell thickness with curvature correction
+      let tEst = vSide / areaSide;
+      const rAvg = 0.5 * (Rrim + Rbase);
+      if (tEst < rAvg * 0.5) {
+        const aMean = Math.PI * Math.max(1, 2 * rAvg - tEst) * slant;
+        tEst = vSide / aMean;
+      }
+      tEst = Math.max(0.3, Math.min(25, tEst));
+      state.estimatedTmm = Math.round(tEst * 100) / 100;
+      txtEl.textContent = 'Estimated wall thickness t \u2248 ' + state.estimatedTmm.toFixed(2) + ' mm (V = ' + (volMm3 / 1000).toFixed(1) + ' cm\u00b3, \u03c1=' + rho + ')';
+      applyBtn.classList.remove('hidden');
+    } else if (shape === 'bowl') {
+      const R = parseFloat($('dimR').value) || 0;
+      const H = parseFloat($('dimBowlH').value) || 0;
+      const style = $('dimBowlStyle').value;
+      let area = 0;
+      if (style === 'cylindrical') {
+        area = Math.PI * R * R + 2 * Math.PI * R * H;
+      } else {
+        // Spherical cap surface area: A = pi * (R^2 + H^2)
+        area = Math.PI * (R * R + H * H);
+      }
+      if (area > 10) {
+        const tEst = Math.max(0.2, Math.min(25, volMm3 / area));
+        state.estimatedTmm = Math.round(tEst * 100) / 100;
+        txtEl.textContent = 'Estimated bowl wall t \u2248 ' + state.estimatedTmm.toFixed(2) + ' mm (V = ' + (volMm3 / 1000).toFixed(1) + ' cm\u00b3)';
+        applyBtn.classList.remove('hidden');
+      }
+    } else if (shape === 'bar') {
+      const L = parseFloat($('dimL').value) || 0;
+      const W = parseFloat($('dimW').value) || 0;
+      if (L * W > 10) {
+        const tEst = Math.max(0.2, Math.min(40, volMm3 / (L * W)));
+        state.estimatedTmm = Math.round(tEst * 100) / 100;
+        txtEl.textContent = 'Estimated bar thickness t \u2248 ' + state.estimatedTmm.toFixed(2) + ' mm (V = ' + (volMm3 / 1000).toFixed(1) + ' cm\u00b3)';
+        applyBtn.classList.remove('hidden');
+      }
+    } else {
+      txtEl.textContent = 'Solid volume V = ' + (volMm3 / 1000).toFixed(1) + ' cm\u00b3 at \u03c1 = ' + rho + ' kg/m\u00b3.';
+    }
+  }
+
+  ['weightG', 'objMaterial', 'dimD', 'dimH', 'dimT', 'dimTb', 'dimTaper', 'dimL', 'dimW', 'dimBarT', 'dimR', 'dimBowlH', 'dimBowlT', 'dimBowlStyle'].forEach((id) => {
+    $(id).addEventListener('input', updateWeightEstimator);
+    $(id).addEventListener('change', updateWeightEstimator);
+  });
+
+  $('btnApplyEstT').addEventListener('click', () => {
+    if (!(state.estimatedTmm > 0)) return;
+    const sh = $('objShape').value;
+    if (sh === 'glass') $('dimT').value = state.estimatedTmm.toFixed(2);
+    else if (sh === 'bowl') $('dimBowlT').value = state.estimatedTmm.toFixed(2);
+    else if (sh === 'bar') $('dimBarT').value = state.estimatedTmm.toFixed(2);
+  });
+
+  // ---- Step 3: Tap Sound Capture (PC Mic, Phone WebAudio Mic, File Upload) ----
+  function drawWaveform(samples) {
+    const canvas = $('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#070b12';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#1f2b3f';
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    if (!samples || samples.length === 0) return;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
+    const step = Math.max(1, Math.floor(samples.length / w));
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const start = x * step;
+      let lo = 1, hi = -1;
+      for (let j = 0; j < step && start + j < samples.length; j++) {
+        const v = samples[start + j];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      const y1 = (1 - hi) * 0.5 * (h - 6) + 3;
+      const y2 = (1 - lo) * 0.5 * (h - 6) + 3;
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x, y2);
+    }
+    ctx.stroke();
+  }
+
+  function setCapturedAudio(info) {
+    if (state.audio && state.audio.blobUrl) {
+      URL.revokeObjectURL(state.audio.blobUrl);
+    }
+    state.audio = info;
+    if (!info) {
+      $('audioPreviewBox').classList.add('hidden');
+      $('audioPlayer').removeAttribute('src');
+      return;
+    }
+    $('audioPreviewBox').classList.remove('hidden');
+    const parts = [info.label || 'Audio Ready'];
+    if (typeof info.durationS === 'number') parts.push(info.durationS.toFixed(2) + 's');
+    if (typeof info.peakDbfs === 'number') parts.push('Peak ' + info.peakDbfs.toFixed(1) + ' dBFS');
+    $('audioBadge').textContent = parts.join(' \u00b7 ');
+    $('audioPlayer').src = info.blobUrl;
+    drawWaveform(info.pcmSamples);
+  }
+
+  $('btnClearAudio').addEventListener('click', () => setCapturedAudio(null));
+
+  function sleep(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  // Mode 1: PC Mic via /api/capture-pc-mic
+  $('btnPcMic').addEventListener('click', async () => {
+    const btn = $('btnPcMic');
+    const banner = $('countdownBanner');
+    btn.disabled = true;
+    showAlert($('analyzeAlert'), '', '');
+    try {
+      banner.className = 'countdown-banner';
+      banner.classList.remove('hidden');
+      for (let c = 3; c >= 1; c--) {
+        banner.textContent = 'Get ready to tap near PC mic... ' + c;
+        await sleep(650);
+      }
+      banner.className = 'countdown-banner recording';
+      banner.textContent = '\u25cf TAP NOW! Recording 2.5s @ 48 kHz on PC Mic...';
+
+      const resp = await fetch('/api/capture-pc-mic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ duration_sec: 2.5 })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || 'PC mic recording failed.');
+      }
+      const wavU8 = base64ToUint8Array(data.wav_b64);
+      const blob = new Blob([wavU8], { type: 'audio/wav' });
+      setCapturedAudio({
+        mode: 'pc_mic',
+        label: 'PC Mic 48 kHz WAV',
+        pcMicId: data.pc_mic_id,
+        wavB64: null,
+        filename: 'tap.wav',
+        blobUrl: URL.createObjectURL(blob),
+        peakDbfs: data.peak_dbfs,
+        durationS: data.duration_s,
+        pcmSamples: extractPcmPreviewFromWavBytes(wavU8)
+      });
+      banner.classList.add('hidden');
+    } catch (err) {
+      banner.classList.add('hidden');
+      showAlert($('analyzeAlert'), 'err', err.message || String(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Mode 1 (Primary): Phone WebAudio 48 kHz WAV recorder
+  function checkPhoneMicCapability() {
+    const ok = Boolean(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    const btn = $('btnPhoneMic');
+    const hint = $('phoneMicHint');
+    if (ok) {
+      btn.disabled = false;
+      hint.textContent = 'Live 48 kHz Phone Mic ready (raw WebAudio, zero AGC/echo processing). Tap above, or use Native Phone Mic below.';
+    } else {
+      btn.disabled = true;
+      hint.textContent = 'Live browser mic needs HTTPS or localhost (start server with auto-HTTPS / --https and accept the local cert once). Over plain HTTP, tap "Native Phone Mic Recorder" right below!';
+    }
+  }
+
+  $('btnPhoneMic').addEventListener('click', async () => {
+    const btn = $('btnPhoneMic');
+    const banner = $('countdownBanner');
+    btn.disabled = true;
+    showAlert($('analyzeAlert'), '', '');
+    let stream = null;
+    let ac = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      banner.className = 'countdown-banner';
+      banner.classList.remove('hidden');
+      for (let c = 3; c >= 1; c--) {
+        banner.textContent = 'Get ready to tap near phone mic... ' + c;
+        await sleep(600);
+      }
+      banner.className = 'countdown-banner recording';
+      banner.textContent = '\u25cf TAP NOW! Recording 2.5s on Phone Mic...';
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ac = new AudioCtx({ sampleRate: 48000 });
+      const src = ac.createMediaStreamSource(stream);
+      const proc = ac.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      let total = 0;
+      proc.onaudioprocess = (ev) => {
+        const ch = ev.inputBuffer.getChannelData(0);
+        chunks.push(new Float32Array(ch));
+        total += ch.length;
+      };
+      src.connect(proc);
+      proc.connect(ac.destination);
+      await sleep(2500);
+      proc.disconnect();
+      src.disconnect();
+
+      const merged = new Float32Array(total);
+      let off = 0;
+      for (const c of chunks) {
+        merged.set(c, off);
+        off += c.length;
+      }
+      const resampled = resampleLinear(merged, ac.sampleRate, 48000);
+      const enc = encodeFloatToWav16(resampled, 48000);
+      const blob = new Blob([enc.buffer], { type: 'audio/wav' });
+      setCapturedAudio({
+        mode: 'phone_mic',
+        label: 'Phone Mic 48 kHz WAV',
+        pcMicId: null,
+        wavB64: arrayBufferToBase64(enc.buffer),
+        filename: 'tap.wav',
+        blobUrl: URL.createObjectURL(blob),
+        peakDbfs: enc.peakDbfs,
+        durationS: enc.durationS,
+        pcmSamples: resampled
+      });
+      banner.classList.add('hidden');
+    } catch (err) {
+      banner.classList.add('hidden');
+      showAlert($('analyzeAlert'), 'err', 'Phone mic error: ' + (err.message || err));
+    } finally {
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      if (ac) ac.close().catch(() => {});
+      checkPhoneMicCapability();
+    }
+  });
+
+  // Mode 2 & 3: Native Phone Mic capture (<input capture="microphone">) + Audio / Voice Memo file upload
+  async function handleUploadedAudioFile(file, sourceLabel) {
+    if (!file) return;
+    showAlert($('analyzeAlert'), '', '');
+    try {
+      const rawBuf = await file.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ac = new AudioCtx();
+        try {
+          const decoded = await ac.decodeAudioData(rawBuf.slice(0));
+          const ch0 = decoded.getChannelData(0);
+          const mono = new Float32Array(ch0.length);
+          if (decoded.numberOfChannels > 1) {
+            const ch1 = decoded.getChannelData(1);
+            for (let i = 0; i < ch0.length; i++) mono[i] = 0.5 * (ch0[i] + ch1[i]);
+          } else {
+            mono.set(ch0);
+          }
+          // Trim to max 8s to keep uploads crisp
+          const maxN = Math.min(mono.length, Math.round(decoded.sampleRate * 8));
+          const resampled = resampleLinear(mono.subarray(0, maxN), decoded.sampleRate, 48000);
+          const enc = encodeFloatToWav16(resampled, 48000);
+          const blob = new Blob([enc.buffer], { type: 'audio/wav' });
+          setCapturedAudio({
+            mode: 'upload_wav',
+            label: sourceLabel + ' -> 48 kHz WAV',
+            pcMicId: null,
+            wavB64: arrayBufferToBase64(enc.buffer),
+            filename: 'tap.wav',
+            blobUrl: URL.createObjectURL(blob),
+            peakDbfs: enc.peakDbfs,
+            durationS: enc.durationS,
+            pcmSamples: resampled
+          });
+          return;
+        } catch (_decodeErr) {
+          // Fall through to raw upload
+        } finally {
+          ac.close().catch(() => {});
+        }
+      }
+      const blob = new Blob([rawBuf], { type: file.type || 'audio/wav' });
+      setCapturedAudio({
+        mode: 'upload_raw',
+        label: sourceLabel + ': ' + file.name,
+        pcMicId: null,
+        wavB64: arrayBufferToBase64(rawBuf),
+        filename: file.name || 'tap.wav',
+        blobUrl: URL.createObjectURL(blob),
+        peakDbfs: null,
+        durationS: null,
+        pcmSamples: new Float32Array(0)
+      });
+    } catch (err) {
+      showAlert($('analyzeAlert'), 'err', 'Audio load error: ' + (err.message || err));
+    }
+  }
+
+  $('phoneCaptureInput').addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    await handleUploadedAudioFile(file, 'Phone Mic');
+  });
+
+  $('audioFileInput').addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    await handleUploadedAudioFile(file, 'Uploaded');
+  });
+
+  // ---- Step 4: Save & Run 3D QM6 Match ----
+  function collectDimensions() {
+    const sh = $('objShape').value;
+    if (sh === 'glass') {
+      return {
+        d: parseFloat($('dimD').value),
+        h: parseFloat($('dimH').value),
+        t: parseFloat($('dimT').value),
+        tb: parseFloat($('dimTb').value),
+        taper: parseFloat($('dimTaper').value)
+      };
+    }
+    if (sh === 'bar') {
+      return {
+        l: parseFloat($('dimL').value),
+        w: parseFloat($('dimW').value),
+        t: parseFloat($('dimBarT').value)
+      };
+    }
+    if (sh === 'bowl') {
+      return {
+        r: parseFloat($('dimR').value),
+        h: parseFloat($('dimBowlH').value),
+        t: parseFloat($('dimBowlT').value),
+        bowl_style: $('dimBowlStyle').value
+      };
+    }
+    if (sh === 'bell') {
+      return {
+        d: parseFloat($('dimBellD').value),
+        h: parseFloat($('dimBellH').value),
+        t: parseFloat($('dimBellT').value)
+      };
+    }
+    return {
+      profile: $('dimProfileStr').value.trim(),
+      tb: parseFloat($('dimProfTb').value),
+      t: parseFloat($('dimProfT').value)
+    };
+  }
+
+  function renderAnalysisResult(data) {
+    const panel = $('resultPanel');
+    panel.classList.remove('hidden');
+
+    const repBtn = $('btnOpenReport');
+    if (data.report_url) {
+      repBtn.href = data.report_url;
+      repBtn.classList.remove('hidden');
+    } else {
+      repBtn.classList.add('hidden');
+    }
+
+    const rl = data.real_lab || {};
+    const parsed = rl.parsed || {};
+    const sum = parsed.summary || {};
+    const mesh = parsed.mesh || {};
+
+    const kpis = [];
+    if (sum.fundamental_hz) {
+      kpis.push({ lbl: '3D QM6 Fundamental', val: sum.fundamental_hz.toFixed(1) + ' Hz', sub: sum.fundamental_note || '' });
+    }
+    if (typeof sum.match_score === 'number') {
+      kpis.push({ lbl: 'Acoustic Match', val: sum.match_score.toFixed(1) + ' / 100', sub: (sum.matched || 0) + '/' + (sum.total || 0) + ' partials' });
+    }
+    if (typeof sum.mean_abs_cent_error === 'number') {
+      kpis.push({ lbl: 'Mean |Error|', val: sum.mean_abs_cent_error.toFixed(1) + ' ct', sub: 'T60 ' + (sum.broadband_t60_s ? sum.broadband_t60_s.toFixed(2) + ' s' : '--') });
+    }
+    if (mesh.hexes) {
+      kpis.push({ lbl: '3D FEM Mesh', val: mesh.hexes + ' hexes', sub: (mesh.mass_g ? mesh.mass_g.toFixed(1) + ' g \u00b7 ' : '') + (mesh.solve_ms ? mesh.solve_ms.toFixed(0) + ' ms' : '') });
+    }
+    $('resultKpis').innerHTML = kpis.map((k) =>
+      '<div class="kpi"><div class="kpi-lbl">' + escapeHtml(k.lbl) + '</div>' +
+      '<div class="kpi-val">' + escapeHtml(k.val) + '</div>' +
+      '<div class="note-muted" style="margin-top:1px;">' + escapeHtml(k.sub) + '</div></div>'
+    ).join('');
+
+    const dbl = $('doubletBanner');
+    if (parsed.crack_detected && parsed.doublets && parsed.doublets.length > 0) {
+      const d0 = parsed.doublets[0];
+      showAlert(dbl, 'warn', 'Split Doublet / Asymmetry Detected near ' + d0.ref_hz.toFixed(1) + ' Hz: ' +
+        d0.lo_hz.toFixed(2) + ' Hz & ' + d0.hi_hz.toFixed(2) + ' Hz (\u0394 = ' + d0.split_cents.toFixed(1) + ' ct, beat ' + d0.beat_hz.toFixed(2) + ' Hz)');
+    } else if (parsed.comparison && parsed.comparison.length > 0) {
+      showAlert(dbl, 'ok', 'Intact Symmetry: No crack doublet split (>= 6 ct) detected.');
+    } else {
+      dbl.classList.add('hidden');
+    }
+
+    const wrap = $('resultTableWrap');
+    if (parsed.comparison && parsed.comparison.length > 0) {
+      const rows = parsed.comparison.map((r) => {
+        const absErr = r.cent_error !== null ? Math.abs(r.cent_error) : 999;
+        const bcls = absErr < 15 ? 'b-ok' : absErr < 45 ? 'b-warn' : 'b-bad';
+        const errHtml = r.cent_error !== null
+          ? '<span class="badge ' + bcls + '">' + (r.cent_error >= 0 ? '+' : '') + r.cent_error.toFixed(1) + ' ct</span>'
+          : '--';
+        return '<tr><td>' + escapeHtml(r.mode) + '</td><td>' + r.fem_hz.toFixed(1) + '</td><td>' +
+          (r.real_hz !== null ? r.real_hz.toFixed(1) : '--') + '</td><td>' + errHtml + '</td><td>' +
+          escapeHtml(r.pred_q_inv || '--') + '</td><td>' + escapeHtml(r.real_q_inv || '--') + '</td></tr>';
+      }).join('');
+      wrap.innerHTML = '<table><thead><tr><th>Mode</th><th>QM6 Hz</th><th>Real Hz</th><th>Err</th><th>Pred Q\u207b\u00b9</th><th>Real Q\u207b\u00b9</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    } else if (parsed.predicted && parsed.predicted.length > 0) {
+      const rows = parsed.predicted.map((r) =>
+        '<tr><td>' + escapeHtml(r.mode) + '</td><td>' + r.freq_hz.toFixed(1) + '</td><td>' +
+        escapeHtml(r.note) + '</td><td>' + escapeHtml(r.pred_q_inv) + '</td><td>' +
+        (r.t60_s !== null ? r.t60_s.toFixed(2) : '--') + '</td></tr>'
+      ).join('');
+      wrap.innerHTML = '<table><thead><tr><th>Mode</th><th>QM6 Hz</th><th>Note</th><th>Pred Q\u207b\u00b9</th><th>T60 (s)</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    } else {
+      wrap.innerHTML = '';
+    }
+
+    $('rawConsoleOut').textContent = (rl.stdout || '') + (rl.stderr ? '\n' + rl.stderr : '') || (rl.error || '(No console output)');
+  }
+
+  $('btnAnalyze').addEventListener('click', async () => {
+    const btn = $('btnAnalyze');
+    btn.disabled = true;
+    const origText = btn.textContent;
+    btn.textContent = 'Uploading & Running 3D QM6 Solver...';
+    showAlert($('analyzeAlert'), '', '');
+
+    try {
+      const wVal = parseFloat($('weightG').value);
+      const payload = {
+        name: $('objName').value.trim() || 'Captured Object',
+        shape: $('objShape').value,
+        material: $('objMaterial').value,
+        dimensions: collectDimensions(),
+        weight_g: Number.isFinite(wVal) && wVal > 0 ? wVal : null,
+        scale_ref: state.pxPerMm ? {
+          preset: state.scalePreset,
+          mm: state.scaleMm,
+          px_per_mm: Math.round(state.pxPerMm * 1000) / 1000
+        } : null,
+        photos: state.photos.map((p) => ({ filename: p.filename, data: p.dataUrl })),
+        pc_mic_id: state.audio && state.audio.pcMicId ? state.audio.pcMicId : null,
+        audio_b64: state.audio && state.audio.wavB64 ? state.audio.wavB64 : null,
+        audio_filename: state.audio ? state.audio.filename : null
+      };
+
+      const resp = await fetch('/api/save-and-analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || 'Save & analyze request failed.');
+      }
+
+      if (data.real_lab && data.real_lab.error) {
+        showAlert($('analyzeAlert'), data.real_lab.found ? 'err' : 'warn',
+          'Saved to captures/' + data.folder + ' \u2014 ' + data.real_lab.error);
+      } else {
+        showAlert($('analyzeAlert'), 'ok', 'Saved & analyzed cleanly in captures/' + data.folder + '!');
+      }
+      renderAnalysisResult(data);
+      loadGallery();
+    } catch (err) {
+      showAlert($('analyzeAlert'), 'err', err.message || String(err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  });
+
+  // ---- Recent Captures Gallery ----
+  async function loadGallery() {
+    const list = $('galleryList');
+    try {
+      const resp = await fetch('/api/captures');
+      const data = await resp.json();
+      const caps = data.captures || [];
+      if (caps.length === 0) {
+        list.innerHTML = '<div class="note-muted">No captures saved yet. Snap a photo or tap an object above!</div>';
+        return;
+      }
+      list.innerHTML = caps.map((c) => {
+        const thumb = c.photos && c.photos.length > 0
+          ? '<img class="cap-thumb" src="' + escapeHtml(c.photos[0]) + '" alt="' + escapeHtml(c.name) + '">'
+          : '<div class="cap-thumb cap-thumb-empty">No Photo</div>';
+        const d = c.dimensions || {};
+        const dimBits = Object.entries(d)
+          .filter(([k, v]) => v !== null && v !== '' && k !== 'bowl_style')
+          .slice(0, 4)
+          .map(([k, v]) => k + '=' + v)
+          .join(', ');
+        const sum = c.summary || {};
+        const scoreBit = typeof sum.match_score === 'number'
+          ? ' \u00b7 Score ' + sum.match_score.toFixed(0) + '/100 (' + (sum.mean_abs_cent_error || 0).toFixed(1) + ' ct)'
+          : (sum.fundamental_hz ? ' \u00b7 f0=' + sum.fundamental_hz.toFixed(0) + ' Hz' : '');
+        const weightBit = c.weight_g ? ' \u00b7 ' + c.weight_g + 'g' : '';
+        const actions = [];
+        if (c.report_url) {
+          actions.push('<a class="btn-sky" href="' + escapeHtml(c.report_url) + '" target="_blank" rel="noopener">Open Report</a>');
+        }
+        if (c.audio_url) {
+          actions.push('<a style="background:#1c273a;color:#e2e8f0;border:1px solid var(--border);" href="' + escapeHtml(c.audio_url) + '" target="_blank" rel="noopener">WAV</a>');
+        }
+        if (c.photos && c.photos.length > 0) {
+          actions.push('<a style="background:#1c273a;color:#e2e8f0;border:1px solid var(--border);" href="' + escapeHtml(c.photos[0]) + '" target="_blank" rel="noopener">Photo (' + c.photos.length + ')</a>');
+        }
+        return '<div class="cap-item">' + thumb + '<div class="cap-body">' +
+          '<div class="cap-title">' + escapeHtml(c.name) + '</div>' +
+          '<div class="cap-meta">' + escapeHtml((c.shape || '') + ' \u00b7 ' + (c.material || '')) +
+          (dimBits ? ' \u00b7 ' + escapeHtml(dimBits) : '') + escapeHtml(weightBit + scoreBit) + '</div>' +
+          '<div class="cap-actions">' + actions.join('') + '</div></div></div>';
+      }).join('');
+    } catch (_err) {
+      list.innerHTML = '<div class="note-muted">Could not load recent captures.</div>';
+    }
+  }
+
+  $('btnRefreshGallery').addEventListener('click', loadGallery);
+
+  // ---- Init ----
+  checkPhoneMicCapability();
+  syncShapePanels();
+  loadStatus();
+  loadGallery();
+})();
+</script>
+</body>
+</html>

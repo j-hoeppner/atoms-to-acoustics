@@ -1,0 +1,55 @@
+# Build output
+build/
+out/
+bin/
+obj/
+target/
+dist/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+
+# Compiled artifacts
+*.o
+*.obj
+*.lib
+*.a
+*.dll
+*.so
+*.dylib
+*.exe
+*.pdb
+*.ilk
+*.spv
+
+# Captures and profiles
+*.rdc
+*.tracy
+*.wpix
+captures/
+exports/
+last_capture.wav
+real_vs_sim.html
+
+# Python
+__pycache__/
+*.pyc
+
+# Local HTTPS certificates (phone capture companion)
+*.pem
+cert.pem
+key.pem
+
+# IDEs and editors
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.swp
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

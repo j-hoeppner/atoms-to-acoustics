@@ -1,0 +1,45 @@
+{
+  "abi_version": 1,
+  "card_id": "water",
+  "reference_composition_wt_pct": 0.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_melt_K": 273.15,
+      "T_boil_K": 373.15,
+      "L_fusion_J_kg": 333500.0,
+      "L_vap_J_kg": 2257000.0,
+      "c_p_293K_J_kgK": 4184.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.025
+    },
+    "acoustic_waves_fluid_3d": {
+      "c_sound_m_s": 1477.34,
+      "tait_B_Pa": 304700000.0,
+      "tait_n": 7.15,
+      "K_Pa": 2178605000.0,
+      "visc_eta_Pa_s": 0.001002,
+      "wave_speed_rel_tol": 0.01
+    },
+    "water_plate_impact_3d": {
+      "benchmark": "3D_Water_Tait_Plate_Impact_Gate2",
+      "acoustic_impedance_Pa_s_m": 1474680.8,
+      "v0_50_m_s_acoustic_P_Pa": 73734040.8,
+      "plateau_pressure_rel_tol": 0.02
+    },
+    "jet_erosion_3d": {
+      "benchmark": "3D_Water_Jet_Impingement_Gate3",
+      "v_jet_m_s": 25.0,
+      "stagnation_pressure_Pa": 311937.5,
+      "visc_eta_Pa_s": 0.001002
+    },
+    "quench_boiling_curve": {
+      "T_sat_K": 373.15,
+      "T_chf_nukiyama_K": 403.15,
+      "q_chf_nukiyama_W_m2": 1260000.0,
+      "T_leidenfrost_K": 563.15,
+      "h_film_boiling_W_m2K": 250.0,
+      "h_nucleate_peak_W_m2K": 42000.0
+    }
+  }
+}

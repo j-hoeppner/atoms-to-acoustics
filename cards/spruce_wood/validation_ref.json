@@ -1,0 +1,33 @@
+{
+  "abi_version": 1,
+  "card_id": "spruce_wood",
+  "reference_composition_wt_pct": 12.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_char_K": 563.0,
+      "T_tol_K": 10.0,
+      "c_p_293K_J_kgK": 1720.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.02
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 4944.13,
+      "cp_uniaxial_m_s": 6575.27,
+      "cs_shear_m_s": 2986.86,
+      "specific_acoustic_c0_over_rho": 10.987,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "orthotropic_wood_grain_3d": {
+      "sigma_parallel_Pa": 75000000.0,
+      "sigma_perp_Pa": 3500000.0,
+      "perp_to_parallel_ratio": 0.0467,
+      "Q_inv": 0.004,
+      "Gc_perp_J_m2": 180.0,
+      "Gc_parallel_J_m2": 6200.0,
+      "rel_tol": 0.15
+    }
+  }
+}

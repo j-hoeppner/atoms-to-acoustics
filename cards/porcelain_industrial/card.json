@@ -1,0 +1,108 @@
+{
+  "abi_version": 1,
+  "id": "porcelain_industrial",
+  "name": "Industrial Vitrified Porcelain (<0.5% Porosity, Bright Ring)",
+  "symbol": "Porcelain",
+  "kind": "solid",
+  "alloy_family": "Silicate-Ceramic",
+  "tier": 1,
+  "color": [
+    0.95,
+    0.96,
+    0.97
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "Silicate ceramic thermophysical & acoustic calibration (Porcelain)",
+    "umlip_model": "fp16_qat_brittle_ceramic_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-26T20:46:35Z",
+    "reference_composition_wt_pct": 0.3,
+    "composition_unit": "vol_pct_porosity"
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 2000.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 2.0,
+    "p_max_GPa": 20.0,
+    "eps_dot_max_s": 100000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 0.3,
+    "rho0_kg_m3": 2400.0,
+    "E_Pa": 70000000000.0,
+    "nu": 0.22,
+    "K_Pa": 41666666666.7,
+    "G_Pa": 28688524590.2,
+    "c_p_J_kgK": 840.0,
+    "k_W_mK": 1.5,
+    "alpha_th_1_K": 5.5e-06,
+    "porosity_pct": 0.3,
+    "T_fire_K": 1573.0,
+    "T_solidus_K": 1573.0,
+    "T_liquidus_K": 1733.0,
+    "L_fusion_J_kg": 280000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 1.5,
+    "specific_heat_J_kgK": 840.0,
+    "expansion_1_K": 5.5e-06,
+    "firing_temp_K": 1573.0,
+    "melting_point_K": 1573.0,
+    "latent_heat_fusion_J_kg": 280000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_brittle_ceramic_tait",
+    "tait_B_Pa": 10416666666.7,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 2160.0,
+    "eta_liq_Pa_s": 500.0
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "brittle_mohr_griffith_amlp",
+    "yield_strength_Pa": 75000000.0,
+    "flexural_cleavage_Pa": 75000000.0,
+    "hardening_H_Pa": 0.0,
+    "ultimate_strength_Pa": 75000000.0,
+    "elongation_at_break": 0.0012,
+    "taylor_quinney_chi": 0.15
+  },
+  "phase_kinetics": {
+    "T_fire_K": 1573.0,
+    "porosity_pct_ref": 0.3,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "molten_silicate",
+      "f_aust_eq": "softened_glassy_matrix",
+      "f_ferr_pearl_eq": "vitrified_ceramic_body",
+      "f_cem_intermet_eq": "mullite_quartz_and_pores"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 22.0,
+    "jc_damage": {
+      "D1": 0.001,
+      "D2": 0.02,
+      "D3": -3.0,
+      "D4": 0.0,
+      "D5": 0.2
+    },
+    "cleavage_gamma_s_J_m2": 1.76,
+    "internal_friction_Q_inv_solid": 0.0008
+  }
+}

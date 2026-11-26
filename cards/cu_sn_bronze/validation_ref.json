@@ -1,0 +1,73 @@
+{
+  "abi_version": 1,
+  "card_id": "cu_sn_bronze",
+  "reference_composition_wt_pct": 20.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_solidus_20wt_K": 1071.0,
+      "T_liquidus_20wt_K": 1163.0,
+      "T_eutectoid_K": 793.15,
+      "T_tol_K": 5.0,
+      "L_fusion_J_kg": 185000.0,
+      "solidification_shrinkage_vol_frac": 0.045,
+      "c_p_293K_J_kgK": 370.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.025
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 3411.51,
+      "cp_uniaxial_m_s": 4232.45,
+      "cs_shear_m_s": 2083.91,
+      "wave_speed_rel_tol": 0.01,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "composition_regimes_wt_pct_Sn": {
+      "ductile_alpha_10wt": {
+        "x_wt_pct": 10.0,
+        "f_delta_max": 0.05,
+        "Gc_J_m2": 45000.0
+      },
+      "resonant_bell_20wt": {
+        "x_wt_pct": 20.0,
+        "f_delta_min": 0.3,
+        "f_delta_max": 0.55,
+        "Q_inv": 0.00015,
+        "Gc_J_m2": 2500.0
+      },
+      "brittle_liberty_bell_25wt": {
+        "x_wt_pct": 25.0,
+        "f_delta_min": 0.55,
+        "Gc_J_m2": 350.0
+      }
+    },
+    "modal_acoustics_3d": {
+      "taylor_bell_perrin_1983": {
+        "D_m": 0.702,
+        "H_m": 0.566,
+        "E_Pa": 103000000000.0,
+        "nu": 0.34,
+        "rho_kg_m3": 8850.0,
+        "Q_inv": 0.00015,
+        "partials_Hz": {
+          "hum": 293.0,
+          "prime": 586.0,
+          "tierce": 693.0,
+          "quint": 883.0,
+          "nominal": 1172.0
+        },
+        "rel_tol": 0.03,
+        "asymmetric_crack_min_split_cents": 6.0
+      },
+      "singing_bowl_terwagne_2011": {
+        "R_m": 0.075,
+        "t_m": 0.0034,
+        "E_Pa": 77000000000.0,
+        "rho_kg_m3": 8850.0,
+        "f_2_0_Hz": 236.0,
+        "rel_tol": 0.03
+      }
+    }
+  }
+}

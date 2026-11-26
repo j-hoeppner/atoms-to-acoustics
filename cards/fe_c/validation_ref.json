@@ -1,0 +1,97 @@
+{
+  "abi_version": 1,
+  "card_id": "fe_c",
+  "reference_composition_wt_pct": 0.8,
+  "gates": {
+    "fe_c_thermodynamics_sanity": {
+      "T_eutectoid_K": 1000.15,
+      "T_eutectoid_tol_K": 5.0,
+      "T_curie_K": 1043.0,
+      "T_curie_tol_K": 5.0,
+      "T_melt_pure_Fe_K": 1811.0,
+      "T_melt_pure_Fe_tol_K": 10.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.025
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 5172.69,
+      "cp_uniaxial_m_s": 5921.42,
+      "cs_shear_m_s": 3220.37,
+      "wave_speed_rel_tol": 0.01,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02,
+      "min_cells_per_pulse": 50
+    },
+    "taylor_cylinder_3d": {
+      "benchmark": "Banerjee_2005_2012_OFHC_Cu_3D",
+      "L0_m": 0.0254,
+      "D0_m": 0.0076,
+      "v0_m_s": 190.0,
+      "taylor_quinney_chi": 0.9,
+      "expected_Lf_m": 0.0162,
+      "expected_Df_m": 0.0135,
+      "rel_tol": 0.05
+    },
+    "plate_impact_hel_3d": {
+      "fe_c_pearlite_yield_Pa": 550000000.0,
+      "fe_c_pearlite_HEL_Pa": 929761904.8,
+      "plateau_pressure_rel_tol": 0.01,
+      "hel_onset_rel_tol": 0.05
+    },
+    "stefan_chvorinov_3d": {
+      "stefan_1d_rel_tol": 0.03,
+      "cube_edge_m": 0.1,
+      "cube_modulus_cm": 1.67,
+      "mould_material": "dry_quartz_sand",
+      "solidification_time_min_s": 300.0,
+      "solidification_time_max_s": 540.0,
+      "scale_2x_time_ratio_min": 3.6,
+      "scale_2x_time_ratio_max": 4.0,
+      "al_to_steel_time_ratio_nominal": 1.4
+    },
+    "jominy_and_blade_sori_3d": {
+      "Ms_1080_K": 473.75,
+      "Ms_1045_K": 621.8,
+      "Ms_tol_K": 15.0,
+      "jominy_quenched_face_fM_min": 0.9,
+      "jominy_core_ferrite_pearlite_min": 0.7,
+      "blade_sori_positive_edge_convex": true,
+      "blade_edge_fM_min": 0.85,
+      "blade_spine_ferrite_pearlite_min": 0.65,
+      "temper_200C_reduces_hardness_monotonically": true,
+      "temper_200C_reduces_residual_stress_monotonically": true
+    },
+    "modal_acoustics_3d": {
+      "singing_bowl_terwagne_2011": {
+        "R_m": 0.075,
+        "t_m": 0.0034,
+        "E_Pa": 77000000000.0,
+        "f_2_0_Hz": 236.0,
+        "rel_tol": 0.03
+      },
+      "taylor_bell_perrin_1983": {
+        "D_m": 0.702,
+        "H_m": 0.566,
+        "E_Pa": 103000000000.0,
+        "rho_kg_m3": 8850.0,
+        "partials_Hz": {
+          "hum": 293.0,
+          "prime": 586.0,
+          "tierce": 693.0,
+          "quint": 883.0,
+          "nominal": 1172.0
+        },
+        "rel_tol": 0.03,
+        "asymmetric_crack_min_split_cents": 6.0
+      },
+      "steel_bar_flexural_ref": {
+        "L_m": 0.3,
+        "h_m": 0.006,
+        "b_m": 0.03,
+        "f1_cantilever_Hz": 55.71,
+        "rel_tol": 0.03
+      }
+    }
+  }
+}

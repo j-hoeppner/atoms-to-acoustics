@@ -1,0 +1,139 @@
+{
+  "abi_version": 1,
+  "id": "cu_sn_bronze",
+  "name": "Cu-Sn Bell Bronze (0-28 wt% Sn, ref Cu-20Sn)",
+  "symbol": "Cu-20Sn",
+  "kind": "solid",
+  "alloy_family": "Cu-Sn",
+  "tier": 1,
+  "color": [
+    0.8,
+    0.62,
+    0.3
+  ],
+  "provenance": {
+    "baker_version": "1.0.0",
+    "generator": "baker/card_pack.py --generate-cu-sn-bronze",
+    "tdb_source": "SGTE-Unary + Shim-1996 / Gierlotka-2007 Cu-Sn CALPHAD analytical calibration + Perrin (1983) Taylor bell",
+    "umlip_model": "baseline_analytical (upgradeable via baker/cu_sn_baker.ipynb with Orb-v3 / MACE-MPA-0)",
+    "notebook": "baker/cu_sn_baker.ipynb",
+    "generated_utc": "2026-11-26T09:50:18Z",
+    "reference_composition_wt_pct": 20.0
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 1600.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 28.0,
+    "p_max_GPa": 30.0,
+    "eps_dot_max_s": 100000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 20.0,
+    "rho0_kg_m3": 8850.0,
+    "E_Pa": 103000000000.0,
+    "nu": 0.34,
+    "K_Pa": 107291666666.7,
+    "G_Pa": 38432835820.9,
+    "c_p_J_kgK": 370.0,
+    "k_W_mK": 45.0,
+    "alpha_th_1_K": 1.8e-05,
+    "T_solidus_K": 1071.0,
+    "T_liquidus_K": 1163.0,
+    "L_fusion_J_kg": 185000.0,
+    "solidification_shrinkage_vol_frac": 0.045
+  },
+  "thermal": {
+    "conductivity_W_mK": 45.0,
+    "specific_heat_J_kgK": 370.0,
+    "expansion_1_K": 1.8e-05,
+    "melting_point_K": 1071.0,
+    "latent_heat_fusion_J_kg": 185000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_vrh_tait",
+    "cubic_Cij_alpha_GPa": {
+      "C11": 148.0,
+      "C12": 108.0,
+      "C44": 62.0,
+      "zener_A": 3.1
+    },
+    "cubic_Cij_delta_GPa": {
+      "C11": 172.0,
+      "C12": 98.0,
+      "C44": 48.0,
+      "zener_A": 1.297
+    },
+    "tait_B_Pa": 21500000000.0,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 8110.0,
+    "eta_liq_Pa_s": 0.0042
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "alpha_delta_composite_j2",
+    "yield_strength_Pa": 240000000.0,
+    "yield_alpha_10wt_Pa": 145000000.0,
+    "yield_bell_20wt_Pa": 240000000.0,
+    "yield_delta_25wt_Pa": 310000000.0,
+    "hardening_H_Pa": 850000000.0,
+    "ultimate_strength_Pa": 295000000.0,
+    "elongation_at_break": 0.025,
+    "elongation_alpha_10wt": 0.38,
+    "elongation_brittle_25wt": 0.004,
+    "taylor_quinney_chi": 0.9
+  },
+  "phase_kinetics": {
+    "T_peritectic_K": 1071.0,
+    "T_beta_eutectoid_K": 859.15,
+    "T_delta_eutectoid_K": 793.15,
+    "x_alpha_max_wt_pct": 13.5,
+    "x_alpha_scheil_eff_wt_pct": 10.5,
+    "x_delta_stoich_wt_pct": 32.6,
+    "solidification_shrinkage_vol_frac": 0.045,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "jmak_eutectoid_alpha_delta": {
+      "n": 2.4,
+      "T_nose_K": 710.0,
+      "tau_nose_s": 3.5,
+      "Q_J_mol": 128000.0
+    },
+    "phase_slot_map": {
+      "f_liq": "liquid_CuSn",
+      "f_aust_eq": "high_T_beta_gamma",
+      "f_ferr_pearl_eq": "ductile_alpha_CuSn",
+      "f_cem_intermet_eq": "brittle_delta_Cu41Sn11"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 2500.0,
+    "Gc_alpha_10wt_J_m2": 45000.0,
+    "Gc_bell_20wt_J_m2": 2500.0,
+    "Gc_brittle_25wt_J_m2": 350.0,
+    "jc_damage": {
+      "D1": 0.02,
+      "D2": 0.35,
+      "D3": -2.2,
+      "D4": 0.005,
+      "D5": 0.5
+    },
+    "cleavage_gamma_s_J_m2": 1.45,
+    "cleavage_gamma_s_delta_J_m2": 1.15,
+    "gsfe_gamma_usf_J_m2": 0.42,
+    "internal_friction_Q_inv_solid": 0.00015,
+    "internal_friction_Q_inv_alpha_10wt": 0.00045,
+    "internal_friction_Q_inv_bell_20wt": 0.00015
+  }
+}

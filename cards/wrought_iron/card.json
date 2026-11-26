@@ -1,0 +1,79 @@
+{
+  "abi_version": 1,
+  "id": "wrought_iron",
+  "name": "Wrought iron",
+  "symbol": "Fe (wrought)",
+  "kind": "solid",
+  "color": [0.50, 0.52, 0.56],
+  "density_kg_m3": 7700.0,
+  "youngs_modulus_Pa": 190000000000.0,
+  "poisson_ratio": 0.29,
+  "bulk_modulus_Pa": 150793650793.65,
+  "shear_modulus_Pa": 73643410852.71,
+  "elasticity": {
+    "youngs_modulus_Pa": 190000000000.0,
+    "poisson_ratio": 0.29,
+    "bulk_modulus_Pa": 150793650793.65,
+    "shear_modulus_Pa": 73643410852.71
+  },
+  "thermal": {
+    "conductivity_W_mK": 60.0,
+    "specific_heat_J_kgK": 460.0,
+    "specific_heat_near_melt_J_kgK": 820.0,
+    "thermal_diffusivity_m2_s": 1.69e-05,
+    "expansion_1_K": 1.2e-05,
+    "melting_point_K": 1811.15,
+    "latent_heat_fusion_J_kg": 247000.0,
+    "latent_heat_fusion_range_J_kg": [247000.0, 272000.0],
+    "latent_heat_K": 320.0
+  },
+  "plasticity": {
+    "yield_strength_Pa": 190000000.0,
+    "yield_strength_range_Pa": [160000000.0, 220000000.0],
+    "ultimate_strength_Pa": 348000000.0,
+    "ultimate_strength_range_Pa": [315000000.0, 380000000.0],
+    "elongation_at_break": 0.25,
+    "model": "piecewise_hot_flow_stress",
+    "reference_strain_rate_1_s": 0.05,
+    "min_flow_stress_Pa": 5000000.0,
+    "flow_stress_curve": [
+      { "temp_K": 293.15,  "temp_C": 20.0,   "flow_stress_Pa": 190000000.0 },
+      { "temp_K": 673.15,  "temp_C": 400.0,  "flow_stress_Pa": 190000000.0 },
+      { "temp_K": 1223.15, "temp_C": 950.0,  "flow_stress_Pa": 87000000.0 },
+      { "temp_K": 1373.15, "temp_C": 1100.0, "flow_stress_Pa": 49000000.0 },
+      { "temp_K": 1473.15, "temp_C": 1200.0, "flow_stress_Pa": 35000000.0 }
+    ]
+  },
+  "anisotropy": {
+    "transverse_tensile_ratio": 0.90,
+    "notes": "Rolled/forged wrought iron carries entrained slag stringers; transverse tensile strength is ~10% below longitudinal (Kirkaldy 1858-1861)."
+  },
+  "acoustic": {
+    "internal_friction_Q_inv": 1.0e-04
+  },
+  "validity_bounds": {
+    "T_min_K": 250.0,
+    "T_max_K": 1811.15
+  },
+  "artifacts": {
+    "has_thermo_lut": false,
+    "has_kinetics_mlp": false
+  },
+  "provenance": {
+    "origin_git_tag": "archive/materials-levels-e4d1d0",
+    "origin_commit": "c6591e9",
+    "origin_files": [
+      "game/app/shaders/common.glsl",
+      "game/app/shaders/solid.glsl",
+      "game/app/shaders/g2p.comp",
+      "game/DESIGN.md"
+    ]
+  },
+  "notes": "Historical wrought iron (Schmiedeeisen) for bell-mould hoops, chills, water-hammer forging, and 19th-century riveted boiler plate. Density 7700 kg/m^3 accounts for slag inclusions; real fusion latent heat (247 kJ/kg, L_iron = 320 K over c ~ 820 J/(kg*K) near melting) replaces experiment 01's halved value. Hot flow stress follows low-carbon steel measurements from Kawulok et al. (2022) at 0.05/s.",
+  "sources": [
+    "Kawulok et al. (2022), hot flow stress of low-carbon steel at 950/1100/1200 C (0.05/s); game/recherche/schmieden.md",
+    "D. Kirkaldy (1858-1861) and W. Fairbairn (1860), wrought iron boiler plate tensile tests (315-380 MPa, mean 348 MPa); game/DESIGN.md section 9",
+    "Handbook wrought iron values: rho = 7700 kg/m^3, E = 190 GPa, nu = 0.29, k = 60 W/(m*K), c_p = 460 J/(kg*K), alpha = 1.2e-5 /K; Forbes 1860s bar conductivity",
+    "Latent heat of fusion of iron: 247-272 kJ/kg (game/recherche/guss.md; L_iron = 320 K near T_m)"
+  ]
+}

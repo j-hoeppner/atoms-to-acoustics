@@ -1,0 +1,19 @@
+section,alloy,case,mode,count,wall_ms_or_us_off,speedup_or_us_on,delta_us,overhead_pct,freq_hz,freq_err_pct,disp_mm,disp_err_pct,stress_mpa,stress_err_pct,max_micro_err,max_ep_err
+mlp_gpu,fe_c,AMLP,AMLP_16x16x16x8,16384,130.86,129.49,-1.37,-1.05,0,0,0,0,0,0,1.90e-03,8.48e-08
+mlp_gpu,cu_sn_bronze,AMLP,AMLP_16x16x16x8,16384,109.03,120.48,11.46,10.51,0,0,0,0,0,0,1.93e-03,8.24e-08
+mlp_gpu,fe_ti,AMLP,AMLP_16x16x16x8,16384,109.26,119.02,9.76,8.94,0,0,0,0,0,0,1.95e-03,8.66e-08
+pareto,fe_c,3D Axial,Mode A (3D MPM Ref),55296,618.83,1.0,0,0,17936.1,0.00,0.0044,0.00,20.29,0.00,0,0
+pareto,fe_c,3D Axial,Mode B (QM6/EAS-9),351,7.32,84.6,0,0,17998.8,0.35,0.0044,0.29,19.82,2.30,0,0
+pareto,fe_c,3D Flexural,Mode A (3D MPM Ref),55296,1209.41,1.0,0,0,5647.2,0.00,0.0197,0.00,30.56,0.00,0,0
+pareto,fe_c,3D Flexural,Mode B (QM6/EAS-9 Coarse),351,8.60,140.7,0,0,5722.0,1.32,0.0202,2.32,26.92,11.91,0,0
+pareto,fe_c,3D Flexural,Mode B (QM6/EAS-9 Fine),1200,41.89,28.9,0,0,5666.0,0.33,0.0204,3.40,27.05,11.49,0,0
+pareto,cu_sn_bronze,3D Axial,Mode A (3D MPM Ref),55296,689.24,1.0,0,0,11822.9,0.00,0.0067,0.00,15.02,0.00,0,0
+pareto,cu_sn_bronze,3D Axial,Mode B (QM6/EAS-9),351,5.84,118.1,0,0,11867.9,0.38,0.0067,0.35,14.69,2.18,0,0
+pareto,cu_sn_bronze,3D Flexural,Mode A (3D MPM Ref),55296,1262.25,1.0,0,0,3722.2,0.00,0.0299,0.00,21.81,0.00,0,0
+pareto,cu_sn_bronze,3D Flexural,Mode B (QM6/EAS-9 Coarse),351,8.73,144.6,0,0,3770.9,1.31,0.0306,2.35,21.06,3.41,0,0
+pareto,cu_sn_bronze,3D Flexural,Mode B (QM6/EAS-9 Fine),1200,40.54,31.1,0,0,3733.1,0.29,0.0309,3.45,20.85,4.37,0,0
+pareto,fe_ti,3D Axial,Mode A (3D MPM Ref),55296,613.81,1.0,0,0,19807.0,0.00,0.0040,0.00,18.60,0.00,0,0
+pareto,fe_ti,3D Axial,Mode B (QM6/EAS-9),351,5.96,103.0,0,0,19873.6,0.34,0.0040,0.22,18.14,2.46,0,0
+pareto,fe_ti,3D Flexural,Mode A (3D MPM Ref),55296,1160.49,1.0,0,0,6235.9,0.00,0.0179,0.00,27.42,0.00,0,0
+pareto,fe_ti,3D Flexural,Mode B (QM6/EAS-9 Coarse),351,8.94,129.8,0,0,6319.5,1.34,0.0183,2.20,24.27,11.49,0,0
+pareto,fe_ti,3D Flexural,Mode B (QM6/EAS-9 Fine),1200,40.41,28.7,0,0,6258.1,0.36,0.0185,3.27,24.49,10.69,0,0

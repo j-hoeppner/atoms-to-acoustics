@@ -1,0 +1,119 @@
+{
+  "abi_version": 1,
+  "id": "fe_ti",
+  "name": "Fe-Ti Intermetallic (B2 FeTi + C14 Fe2Ti Laves, 0-55 at% Ti)",
+  "symbol": "FeTi",
+  "kind": "solid",
+  "alloy_family": "Fe-Ti",
+  "tier": 2,
+  "color": [
+    0.64,
+    0.67,
+    0.72
+  ],
+  "provenance": {
+    "baker_version": "1.1.0",
+    "generator": "baker/card_pack.py --generate-feti",
+    "tdb_source": "none (Tier-2 .tdb-free CSP + QHA + SGTE unary liquid anchors)",
+    "umlip_model": "CSP-QHA-calibrated (upgradeable via baker/csp_alloy_baker.ipynb with Orb-v3 / MACE-MPA-0)",
+    "notebook": "baker/csp_alloy_baker.ipynb",
+    "generated_utc": "2026-11-26T13:47:43Z",
+    "reference_composition_wt_pct": 50.0,
+    "composition_unit": "at_pct_Ti"
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 2300.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 55.0,
+    "p_max_GPa": 50.0,
+    "eps_dot_max_s": 100000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_at_pct": 50.0,
+    "rho0_kg_m3": 6500.0,
+    "E_Pa": 212000000000.0,
+    "nu": 0.27,
+    "K_Pa": 153623188405.8,
+    "G_Pa": 83464566929.1,
+    "c_p_J_kgK": 475.0,
+    "k_W_mK": 19.5,
+    "alpha_th_1_K": 1.08e-05,
+    "T_solidus_K": 1590.15,
+    "T_liquidus_K": 1612.15,
+    "L_fusion_J_kg": 275000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 19.5,
+    "specific_heat_J_kgK": 475.0,
+    "expansion_1_K": 1.08e-05,
+    "melting_point_K": 1590.15,
+    "latent_heat_fusion_J_kg": 275000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_vrh_tait",
+    "cubic_Cij_alpha_GPa": {
+      "C11": 325.0,
+      "C12": 121.0,
+      "C44": 69.0,
+      "zener_A": 0.6765
+    },
+    "tait_B_Pa": 78000000000.0,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 5920.0,
+    "eta_liq_Pa_s": 0.005
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "b2_laves_rice_thomson_j2",
+    "yield_strength_Pa": 1230000000.0,
+    "yield_b2_feti_comp_Pa": 1230000000.0,
+    "yield_c14_laves_comp_Pa": 1820000000.0,
+    "hardening_H_Pa": 2400000000.0,
+    "ultimate_strength_Pa": 1380000000.0,
+    "elongation_at_break": 0.012,
+    "independent_slip_systems_b2": 3,
+    "taylor_quinney_chi": 0.9
+  },
+  "phase_kinetics": {
+    "T_eutectic_15at_K": 1562.15,
+    "T_laves_congruent_K": 1703.15,
+    "T_b2_form_K": 1590.15,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "liquid_FeTi",
+      "f_aust_eq": "ordered_B2_FeTi",
+      "f_ferr_pearl_eq": "disordered_BCC_alphaFe_betaTi",
+      "f_cem_intermet_eq": "brittle_C14_Fe2Ti_Laves"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 85.0,
+    "Gc_b2_feti_J_m2": 85.0,
+    "Gc_c14_laves_J_m2": 18.0,
+    "K_IC_laves_MPa_sqrt_m": 2.0,
+    "jc_damage": {
+      "D1": 0.005,
+      "D2": 0.12,
+      "D3": -2.8,
+      "D4": 0.002,
+      "D5": 0.4
+    },
+    "cleavage_gamma_s_J_m2": 2.1,
+    "gsfe_gamma_usf_J_m2": 1.45,
+    "rice_thomson_brittle_override": true,
+    "internal_friction_Q_inv_solid": 0.0003
+  }
+}

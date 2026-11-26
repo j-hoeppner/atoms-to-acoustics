@@ -1,0 +1,334 @@
+#version 450
+// Indirect 1-WG-per-Active-Brick 3D Sparse Grid Update (64 threads = 4x4x4 brick).
+//
+// Features:
+//  - Momentum -> velocity for 2 body slots per node.
+//  - 3D Bardenhagen-style 2-body acoustic impedance contact (persistent bodyWave[body],
+//    speculative B-spline CDF gap, strictly guarded against zero-div/NaN).
+//  - Conservative specific-enthalpy diffusion (harmonic face conductance, stability-clamped).
+//  - 3D domain walls with Coulomb friction + optional periodic XY + SLAB_2D specialization.
+//  - In-place gacc[] / gj[] zeroing (zero vkCmdFillBuffer!).
+//
+// Pass modes (push.passMode):
+//   GRID_PASS_SOLVE_AND_CLEAR (0): Single-dispatch solve (SMEM intra-brick gap/thermal) + in-place clear.
+//   GRID_PASS_SOLVE_NEIGHBOR  (1): Full 27-neighbor gapNear + cross-brick 6-neighbor thermal (read-only gacc).
+//   GRID_PASS_CLEAR_GACC_ONLY (2): Indirect active-brick in-place clear of gacc[] / gj[] / gthermal.w.
+#include "common_3d.glsl"
+
+layout(constant_id = 0) const uint SLAB_2D = 0u;
+layout(local_size_x = WG_BRICK, local_size_y = 1, local_size_z = 1) in;
+
+// Intra-brick SMEM cache for race-free single-pass SOLVE_AND_CLEAR
+shared vec4  sFillTag[BRICK_NODES]; // x = vol0, y = vol1, z = float(tag0), w = float(tag1)
+shared vec4  sTherm[BRICK_NODES];   // x = mTot, y = T_node, z = k_node, w = vTot
+
+vec3 applyWall(vec3 v, vec3 n, float mu) {
+    float vn = dot(v, n);
+    if (vn >= 0.0) return v;
+    vec3 vt = v - vn * n;
+    float t = length(vt);
+    float keep = (t > 1e-12) ? (max(t + mu * vn, 0.0) / t) : 0.0;
+    return vt * keep;
+}
+
+vec3 applyWalls3D(vec3 v, ivec3 cell) {
+    float mu = U.grid.w;
+    bool periodicXY = (U.counts.w & FLAG_PERIODIC_XY) != 0u;
+    ivec3 dom = ivec3(U.domain.xyz);
+
+    if (!periodicXY) {
+        if (cell.x < 4)         v = applyWall(v, vec3( 1.0,  0.0,  0.0), mu);
+        if (cell.x > dom.x - 4) v = applyWall(v, vec3(-1.0,  0.0,  0.0), mu);
+        if (cell.y < 4)         v = applyWall(v, vec3( 0.0,  1.0,  0.0), mu);
+        if (cell.y > dom.y - 4) v = applyWall(v, vec3( 0.0, -1.0,  0.0), mu);
+    }
+    if (SLAB_2D == 0u) {
+        if (cell.z < 4)         v = applyWall(v, vec3( 0.0,  0.0,  1.0), mu);
+        if (cell.z > dom.z - 4) v = applyWall(v, vec3( 0.0,  0.0, -1.0), mu);
+    } else {
+        v.z = 0.0;
+    }
+    return v;
+}
+
+vec3 limitSpeed(vec3 v) {
+    float sp = length(v);
+    float vmax = U.step.y;
+    return (vmax > 0.0 && sp > vmax) ? (v * (vmax / sp)) : v;
+}
+
+// Inverse of cumulative quadratic B-spline F(s) on [-1.5, 1.5]
+float cdfInv(float f) {
+    f = clamp(f, 0.0, 1.0);
+    if (f < 1.0 / 6.0) return pow(max(6.0 * f, 0.0), 1.0 / 3.0) - 1.5;
+    if (f > 5.0 / 6.0) return 1.5 - pow(max(6.0 * (1.0 - f), 0.0), 1.0 / 3.0);
+    float s = (f - 0.5) / 0.75;
+    for (int k = 0; k < 3; ++k) {
+        float denom = max(0.75 - s * s, 1e-6);
+        s -= (0.5 + 0.75 * s - s * s * s * 0.3333333333 - f) / denom;
+    }
+    return s;
+}
+
+float gapNearSMEM(ivec3 loc, uvec2 pair, float invCellVol) {
+    float best = 0.0;
+    float gap = 1e9;
+    int dzMin = (SLAB_2D != 0u) ? 0 : -1;
+    int dzMax = (SLAB_2D != 0u) ? 0 :  1;
+    for (int dz = dzMin; dz <= dzMax; ++dz) {
+        int nz = loc.z + dz;
+        if (nz < 0 || nz >= 4) continue;
+        for (int dy = -1; dy <= 1; ++dy) {
+            int ny = loc.y + dy;
+            if (ny < 0 || ny >= 4) continue;
+            for (int dx = -1; dx <= 1; ++dx) {
+                int nx = loc.x + dx;
+                if (nx < 0 || nx >= 4) continue;
+                uint lIdx = uint((nz << 4) | (ny << 2) | nx);
+                vec4 ft = sFillTag[lIdx];
+                uint t0 = uint(ft.z + 0.5);
+                uint t1 = uint(ft.w + 0.5);
+                float fa, fb;
+                if (t0 == pair.x && t1 == pair.y)      { fa = ft.x * invCellVol; fb = ft.y * invCellVol; }
+                else if (t0 == pair.y && t1 == pair.x) { fa = ft.y * invCellVol; fb = ft.x * invCellVol; }
+                else continue;
+                float c = min(fa, fb);
+                if (c > best) {
+                    best = c;
+                    gap = cdfInv(1.0 - fb) - cdfInv(fa);
+                }
+            }
+        }
+    }
+    return gap;
+}
+
+float gapNearNeighborBricks(uint brickIdx, ivec3 loc, uvec2 pair, float invCellVol) {
+    float best = 0.0;
+    float gap = 1e9;
+    int dzMin = (SLAB_2D != 0u) ? 0 : -1;
+    int dzMax = (SLAB_2D != 0u) ? 0 :  1;
+    for (int dz = dzMin; dz <= dzMax; ++dz) {
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                uint nbNode;
+                if (!resolveBrickNode(brickIdx, loc + ivec3(dx, dy, dz), nbNode)) continue;
+                GNode3D o = gacc[nbNode];
+                float fa, fb;
+                if (o.tag0 == pair.x && o.tag1 == pair.y)      { fa = o.slot0_vg.x * invCellVol; fb = o.slot1_vg.x * invCellVol; }
+                else if (o.tag0 == pair.y && o.tag1 == pair.x) { fa = o.slot1_vg.x * invCellVol; fb = o.slot0_vg.x * invCellVol; }
+                else continue;
+                float c = min(fa, fb);
+                if (c > best) {
+                    best = c;
+                    gap = cdfInv(1.0 - fb) - cdfInv(fa);
+                }
+            }
+        }
+    }
+    return gap;
+}
+
+void clearNodeInPlace(uint gNode) {
+    gacc[gNode].slot0_mv = vec4(0.0);
+    gacc[gNode].slot0_vg = vec4(0.0);
+    gacc[gNode].slot1_mv = vec4(0.0);
+    gacc[gNode].slot1_vg = vec4(0.0);
+    gacc[gNode].tag0     = 0u;
+    gacc[gNode].tag1     = 0u;
+    gacc[gNode].h_mass   = 0.0;
+    gacc[gNode].kT_sum   = 0.0;
+    gj[gNode]            = vec4(0.0);
+    gthermal[gNode].w    = 0.0;
+}
+
+void main() {
+    uint brickIdx = gl_WorkGroupID.x;
+    if (brickIdx >= counters.activeBrickCount) return;
+
+    uint lid = gl_LocalInvocationID.x;
+    uint gNode = brickIdx * BRICK_NODES + lid;
+
+    if (push.passMode == GRID_PASS_CLEAR_GACC_ONLY) {
+        clearNodeInPlace(gNode);
+        if ((push.flags & 1u) != 0u) {
+            gvel[gNode] = GVel3D(vec3(0.0), 0u, vec3(0.0), 0u);
+            gthermal[gNode] = vec4(0.0);
+        }
+        return;
+    }
+
+    ivec3 loc = ivec3(int(lid & 3u), int((lid >> 2u) & 3u), int((lid >> 4u) & 3u));
+    ivec3 cell = ivec3(activeBricks[brickIdx].xyz) * int(BRICK_DIM) + loc;
+
+    GNode3D nd = gacc[gNode];
+    float m0 = nd.slot0_mv.x;
+    float m1 = nd.slot1_mv.x;
+    float vol0 = nd.slot0_vg.x;
+    float vol1 = nd.slot1_vg.x;
+
+    vec3 v0 = (m0 > 1e-20) ? (nd.slot0_mv.yzw / m0) : vec3(0.0);
+    vec3 v1 = (m1 > 1e-20) ? (nd.slot1_mv.yzw / m1) : vec3(0.0);
+
+    bool thermalOn = (U.counts.w & FLAG_ENABLE_THERMAL) != 0u;
+    float mTot = m0 + m1;
+    float vTot = vol0 + vol1;
+    float hNode = (mTot > 1e-20) ? (nd.h_mass / mTot) : 0.0;
+    float TNode = (mTot > 1e-20) ? (nd.kT_sum / mTot) : U.contact.x;
+    float kNode = (vTot > 1e-20) ? (gthermal[gNode].w / vTot) : 0.0;
+
+    if (push.passMode == GRID_PASS_SOLVE_AND_CLEAR) {
+        sFillTag[lid] = vec4(vol0, vol1, float(nd.tag0), float(nd.tag1));
+        sTherm[lid]   = vec4(mTot, TNode, kNode, vTot);
+        barrier();
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. 3D 2-Body Acoustic Impedance Contact (Zero-Div & NaN Guarded)
+    // -------------------------------------------------------------------------
+    float dx = max(U.grid.x, 1e-9);
+    float dt = max(U.step.x, 1e-12);
+    float cellVol = dx * dx * dx;
+    float invCellVol = 1.0 / cellVol;
+
+    if (m0 > 1e-20 && m1 > 1e-20 && nd.tag0 != 0u && nd.tag1 != 0u) {
+        vec3 g0 = nd.slot0_vg.yzw;
+        vec3 g1 = nd.slot1_vg.yzw;
+        float l0 = length(g0);
+        float l1 = length(g1);
+        vec3 nrm = ((l0 > 1e-20) ? (g0 / l0) : vec3(0.0)) - ((l1 > 1e-20) ? (g1 / l1) : vec3(0.0));
+        if (SLAB_2D != 0u) nrm.z = 0.0;
+
+        float nLen = length(nrm);
+        if (nLen > 1e-12) {
+            nrm /= nLen;
+            float closing = dot(v0 - v1, nrm);
+            uvec2 pair = uvec2(nd.tag0, nd.tag1);
+            float gap = (push.passMode == GRID_PASS_SOLVE_NEIGHBOR)
+                ? gapNearNeighborBricks(brickIdx, loc, pair, invCellVol)
+                : gapNearSMEM(loc, pair, invCellVol);
+
+            float excess = closing - max(gap, 0.0) * dx / dt;
+            if (excess > 0.0) {
+                float mred = (m0 * m1) / max(m0 + m1, 1e-30);
+                GVel3D prevVel = gvel[gNode];
+                float before = closing;
+                if (prevVel.tag0 == nd.tag0 && prevVel.tag1 == nd.tag1) {
+                    before = dot(prevVel.v0 - prevVel.v1, nrm);
+                } else if (prevVel.tag0 == nd.tag1 && prevVel.tag1 == nd.tag0) {
+                    before = dot(prevVel.v1 - prevVel.v0, nrm);
+                }
+
+                float rho0 = (vol0 > 1e-20) ? (m0 / vol0) : 0.0;
+                float rho1 = (vol1 > 1e-20) ? (m1 / vol1) : 0.0;
+                float z0 = rho0 * max(bodyWaveSpeed(nd.tag0), 0.0);
+                float z1 = rho1 * max(bodyWaveSpeed(nd.tag1), 0.0);
+                float zSum = z0 + z1;
+                float zEff = (zSum > 1e-12) ? ((z0 * z1) / zSum) : 0.0;
+
+                float a0 = (rho0 > 1e-12) ? (l0 / rho0) : 0.0;
+                float a1 = (rho1 > 1e-12) ? (l1 / rho1) : 0.0;
+                float area = min(a0, a1);
+
+                float imp;
+                if (zEff > 0.0 && area > 0.0) {
+                    float cap = mred * max(closing - before, 0.0)
+                              + zEff * min(max(before, 0.0), excess) * area * dt;
+                    imp = min(mred * excess, cap);
+                } else {
+                    imp = mred * excess;
+                }
+                v0 -= (imp / m0) * nrm;
+                v1 += (imp / m1) * nrm;
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Conservative Specific-Enthalpy Diffusion (6-Neighbor Face Fluxes)
+    // -------------------------------------------------------------------------
+    float dhCond = 0.0;
+    if (thermalOn && mTot > 1e-20 && kNode > 0.0) {
+        const ivec3 faceDirs[6] = ivec3[6](
+            ivec3( 1, 0, 0), ivec3(-1, 0, 0),
+            ivec3( 0, 1, 0), ivec3( 0,-1, 0),
+            ivec3( 0, 0, 1), ivec3( 0, 0,-1)
+        );
+        int nFaces = (SLAB_2D != 0u) ? 4 : 6;
+        float dQSum = 0.0;
+        // Conservative cp floor for explicit Fourier stability clamp (prevents overshoot on tiny free-surface mass)
+        float cpFloor = ((U.counts.w & FLAG_LEIDENFROST_QUENCH) != 0u) ? 450.0 : 250.0;
+        for (int f = 0; f < nFaces; ++f) {
+            ivec3 nLoc = loc + faceDirs[f];
+            float mNb = 0.0, TNb = TNode, kNb = 0.0;
+            if (push.passMode == GRID_PASS_SOLVE_NEIGHBOR) {
+                uint nbNode;
+                if (!resolveBrickNode(brickIdx, nLoc, nbNode)) continue;
+                GNode3D o = gacc[nbNode];
+                mNb = o.slot0_mv.x + o.slot1_mv.x;
+                float vNb = o.slot0_vg.x + o.slot1_vg.x;
+                if (mNb <= 1e-20 || vNb <= 1e-20) continue;
+                TNb = o.kT_sum / mNb;
+                kNb = gthermal[nbNode].w / vNb;
+            } else {
+                if (any(lessThan(nLoc, ivec3(0))) || any(greaterThanEqual(nLoc, ivec3(4)))) continue;
+                uint lNb = uint((nLoc.z << 4) | (nLoc.y << 2) | nLoc.x);
+                vec4 thNb = sTherm[lNb];
+                mNb = thNb.x;
+                if (mNb <= 1e-20) continue;
+                TNb = thNb.y;
+                kNb = thNb.z;
+            }
+
+            float kSum = kNode + kNb;
+            if (kSum <= 1e-20) continue;
+            // Harmonic-mean conductance across face (area dx^2 / length dx = dx)
+            float kFace = (2.0 * kNode * kNb) / kSum;
+            if ((U.counts.w & FLAG_LEIDENFROST_QUENCH) != 0u) {
+                float tHot  = max(TNode, TNb);
+                float tCold = min(TNode, TNb);
+                float kCold = (TNode <= TNb) ? kNode : kNb;
+                // Forced water-quench Nukiyama/Leidenfrost boiling curve across water-metal interface
+                // (kCold < 15.0 matches pure water k=0.598 plus the small quadratic B-spline steel tail)
+                if (tCold < 350.0 && tHot > 295.0 && kCold < 15.0) {
+                    float hBoil;
+                    if (tHot <= 373.15) {
+                        hBoil = 60000.0;
+                    } else if (tHot <= 403.15) {
+                        float s = (tHot - 373.15) / 30.0;
+                        hBoil = mix(60000.0, 120000.0, s);
+                    } else if (tHot < 563.15) {
+                        float s = (tHot - 403.15) / 160.0;
+                        hBoil = mix(120000.0, 80000.0, s);
+                    } else {
+                        hBoil = 80000.0;
+                    }
+                    kFace = hBoil * dx;
+                }
+            }
+            float dT = TNb - TNode;
+            float dQ = kFace * dx * dT * dt;
+            // Symmetric stability cap ensures exact conservation (dQ_AB = -dQ_BA) and zero oscillation
+            float maxDQ = 0.12 * min(mTot, mNb) * cpFloor * abs(dT);
+            dQ = clamp(dQ, -maxDQ, maxDQ);
+            dQSum += dQ;
+        }
+        dhCond = dQSum / mTot;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Domain Walls, Speed Clamp, Persist gvel & gthermal, In-Place Clear
+    // -------------------------------------------------------------------------
+    v0 = limitSpeed(applyWalls3D(v0, cell));
+    v1 = limitSpeed(applyWalls3D(v1, cell));
+
+    gvel[gNode] = GVel3D(v0, nd.tag0, v1, nd.tag1);
+    if (thermalOn) {
+        gthermal[gNode].xyz = vec3(hNode, dhCond, TNode);
+    }
+
+    if (push.passMode == GRID_PASS_SOLVE_AND_CLEAR) {
+        barrier();
+        clearNodeInPlace(gNode);
+    }
+}

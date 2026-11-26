@@ -1,0 +1,48 @@
+{
+  "abi_version": 1,
+  "card_id": "fe_ti",
+  "reference_composition_at_pct_Ti": 50.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_eutectic_15at_K": 1562.15,
+      "T_laves_congruent_K": 1703.15,
+      "T_b2_solidus_K": 1590.15,
+      "T_tol_K": 8.0,
+      "L_fusion_J_kg": 275000.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.025
+    },
+    "csp_elastic_validation": {
+      "C11_GPa": 325.0,
+      "C12_GPa": 121.0,
+      "C44_GPa": 69.0,
+      "E_VRH_GPa": 212.0,
+      "nu_VRH": 0.27,
+      "rho_kg_m3": 6500.0,
+      "rel_tol": 0.1
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 5710.99,
+      "cp_uniaxial_m_s": 6383.99,
+      "cs_shear_m_s": 3583.39,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "intermetallic_fracture_regimes": {
+      "b2_feti_50at_Ti": {
+        "x_at_pct": 50.0,
+        "f_b2_min": 0.95,
+        "yield_comp_Pa": 1230000000.0,
+        "Gc_J_m2": 85.0,
+        "slip_systems": 3
+      },
+      "c14_laves_33at_Ti": {
+        "x_at_pct": 33.33,
+        "f_laves_min": 0.95,
+        "Gc_J_m2": 18.0
+      }
+    }
+  }
+}

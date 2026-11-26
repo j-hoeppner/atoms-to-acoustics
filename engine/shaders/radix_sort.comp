@@ -1,0 +1,198 @@
+#version 450
+// Stable 8-Pass 4-Bit LSD GPU Radix Sort for 32-bit (sortKeys, sortIndices) pairs.
+//
+// Zero CPU readback, arbitrary N (not limited to powers of 2; handles 1..2M+ particles).
+// Ping-pongs between (keysA, valsA) and (keysB, valsB) across 8 passes (shifts 0,4,...,28);
+// since 8 is even, sorted output lands directly back in (keysA, valsA).
+//
+// Passes per 4-bit digit (selected by pc.passMode):
+//   0 = RADIX_PASS_HISTOGRAM   : Per-tile 16-bin histogram (dispatch ceil(N/256) WGs).
+//   1 = RADIX_PASS_SCAN_TILES  : Exclusive prefix sum across tiles per bin + digitTotals (dispatch 16 WGs).
+//   2 = RADIX_PASS_SCAN_GLOBAL : Exclusive prefix sum of 16 digitTotals -> globalOffsets (dispatch 1 WG).
+//   3 = RADIX_PASS_SCATTER     : Packed 16-bit dual-bin subgroup stable scatter (dispatch ceil(N/256) WGs).
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+
+#define RADIX_WG              256u
+#define RADIX_BINS            16u
+#define RADIX_MAX_SUBGROUPS   64u
+
+#define RADIX_PASS_HISTOGRAM   0u
+#define RADIX_PASS_SCAN_TILES  1u
+#define RADIX_PASS_SCAN_GLOBAL 2u
+#define RADIX_PASS_SCATTER     3u
+
+layout(local_size_x = RADIX_WG, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, set = 0, binding = 0) buffer KeysA_Buf    { uint keysA[]; };
+layout(std430, set = 0, binding = 1) buffer ValsA_Buf    { uint valsA[]; };
+layout(std430, set = 0, binding = 2) buffer KeysB_Buf    { uint keysB[]; };
+layout(std430, set = 0, binding = 3) buffer ValsB_Buf    { uint valsB[]; };
+layout(std430, set = 0, binding = 4) buffer TileHist_Buf { uint tileHist[]; };
+// globals[0..15] = digitTotals, globals[16..31] = globalOffsets
+layout(std430, set = 0, binding = 5) buffer Globals_Buf  { uint globals[]; };
+
+layout(push_constant) uniform RadixPush {
+    uint passMode;
+    uint count;
+    uint shift;
+    uint pingPong; // 0: A -> B, 1: B -> A
+} pc;
+
+shared uint sHist[RADIX_BINS];
+shared uint sScanSg[RADIX_MAX_SUBGROUPS];
+shared uint sChunkTotal;
+// 8 packed dual-bin 16-bit counters (bins 2*k in [15:0], 2*k+1 in [31:16]); max per WG is 256 < 65536.
+shared uint sScatterSg[8][RADIX_MAX_SUBGROUPS];
+
+void main() {
+    uint lid = gl_LocalInvocationID.x;
+    uint count = pc.count;
+    if (count == 0u) return;
+
+    uint numTiles = (count + RADIX_WG - 1u) >> 8u;
+
+    if (pc.passMode == RADIX_PASS_HISTOGRAM) {
+        uint tileIdx = gl_WorkGroupID.x;
+        if (tileIdx >= numTiles) return;
+
+        if (lid < RADIX_BINS) {
+            sHist[lid] = 0u;
+        }
+        barrier();
+
+        uint idx = (tileIdx << 8u) + lid;
+        if (idx < count) {
+            uint key = (pc.pingPong == 0u) ? keysA[idx] : keysB[idx];
+            uint digit = (key >> pc.shift) & 0xFu;
+            atomicAdd(sHist[digit], 1u);
+        }
+        barrier();
+
+        if (lid < RADIX_BINS) {
+            tileHist[lid * numTiles + tileIdx] = sHist[lid];
+        }
+        return;
+    }
+
+    if (pc.passMode == RADIX_PASS_SCAN_TILES) {
+        uint digit = gl_WorkGroupID.x;
+        if (digit >= RADIX_BINS) return;
+
+        uint sgId = gl_SubgroupID;
+        uint nSg = min(gl_NumSubgroups, RADIX_MAX_SUBGROUPS);
+        uint binBase = digit * numTiles;
+        uint running = 0u;
+
+        for (uint base = 0u; base < numTiles; base += RADIX_WG) {
+            uint t = base + lid;
+            uint val = (t < numTiles) ? tileHist[binBase + t] : 0u;
+
+            uint sgExc = subgroupExclusiveAdd(val);
+            uint sgTot = subgroupAdd(val);
+            if (subgroupElect() && sgId < RADIX_MAX_SUBGROUPS) {
+                sScanSg[sgId] = sgTot;
+            }
+            barrier();
+
+            if (lid == 0u) {
+                uint acc = 0u;
+                for (uint s = 0u; s < nSg; ++s) {
+                    uint tmp = sScanSg[s];
+                    sScanSg[s] = acc;
+                    acc += tmp;
+                }
+                sChunkTotal = acc;
+            }
+            barrier();
+
+            if (t < numTiles) {
+                tileHist[binBase + t] = running + sScanSg[sgId] + sgExc;
+            }
+            running += sChunkTotal;
+            barrier();
+        }
+
+        if (lid == 0u) {
+            globals[digit] = running;
+        }
+        return;
+    }
+
+    if (pc.passMode == RADIX_PASS_SCAN_GLOBAL) {
+        if (lid == 0u) {
+            uint acc = 0u;
+            for (uint d = 0u; d < RADIX_BINS; ++d) {
+                uint c = globals[d];
+                globals[RADIX_BINS + d] = acc;
+                acc += c;
+            }
+        }
+        return;
+    }
+
+    // RADIX_PASS_SCATTER
+    uint tileIdx = gl_WorkGroupID.x;
+    if (tileIdx >= numTiles) return;
+
+    uint idx = (tileIdx << 8u) + lid;
+    bool valid = (idx < count);
+    uint key = 0u;
+    uint val = 0u;
+    uint digit = 0u;
+    if (valid) {
+        if (pc.pingPong == 0u) {
+            key = keysA[idx];
+            val = valsA[idx];
+        } else {
+            key = keysB[idx];
+            val = valsB[idx];
+        }
+        digit = (key >> pc.shift) & 0xFu;
+    }
+
+    uint sgId = gl_SubgroupID;
+    uint nSg = min(gl_NumSubgroups, RADIX_MAX_SUBGROUPS);
+    uint myExc[8];
+
+    for (uint k = 0u; k < 8u; ++k) {
+        uint v = 0u;
+        if (valid) {
+            if (digit == (k << 1u)) {
+                v = 1u;
+            } else if (digit == ((k << 1u) | 1u)) {
+                v = 0x00010000u;
+            }
+        }
+        myExc[k] = subgroupExclusiveAdd(v);
+        uint sgTot = subgroupAdd(v);
+        if (subgroupElect() && sgId < RADIX_MAX_SUBGROUPS) {
+            sScatterSg[k][sgId] = sgTot;
+        }
+    }
+    barrier();
+
+    if (lid < 8u) {
+        uint acc = 0u;
+        for (uint s = 0u; s < nSg; ++s) {
+            uint tmp = sScatterSg[lid][s];
+            sScatterSg[lid][s] = acc;
+            acc += tmp;
+        }
+    }
+    barrier();
+
+    if (valid) {
+        uint k = digit >> 1u;
+        uint packed = myExc[k] + sScatterSg[k][sgId];
+        uint localRank = ((digit & 1u) == 0u) ? (packed & 0xFFFFu) : (packed >> 16u);
+        uint dst = globals[RADIX_BINS + digit] + tileHist[digit * numTiles + tileIdx] + localRank;
+        if (pc.pingPong == 0u) {
+            keysB[dst] = key;
+            valsB[dst] = val;
+        } else {
+            keysA[dst] = key;
+            valsA[dst] = val;
+        }
+    }
+}

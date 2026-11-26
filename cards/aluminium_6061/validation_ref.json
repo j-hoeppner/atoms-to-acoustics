@@ -1,0 +1,44 @@
+{
+  "abi_version": 1,
+  "card_id": "aluminium_6061",
+  "reference_composition_wt_pct": 1.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_solidus_K": 855.15,
+      "T_liquidus_K": 925.15,
+      "T_melt_tol_K": 5.0,
+      "L_fusion_J_kg": 397000.0,
+      "c_p_293K_J_kgK": 896.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.025
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 5051.59,
+      "cp_uniaxial_m_s": 6148.93,
+      "cs_shear_m_s": 3097.33,
+      "c_bulk_m_s": 5001.82,
+      "wave_speed_rel_tol": 0.01,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "plate_impact_hel_3d": {
+      "benchmark": "3D_Al6061_T6_Uniaxial_Strain_HEL",
+      "yield_strength_Pa": 276000000.0,
+      "hardening_H_Pa": 550000000.0,
+      "nu": 0.33,
+      "HEL_Pa": 543882352.9,
+      "HEL_u_p_m_s": 32.76,
+      "HEL_symmetric_flyer_v0_m_s": 65.52,
+      "hel_onset_rel_tol": 0.05,
+      "plateau_pressure_rel_tol": 0.01,
+      "legacy_02_si_mpm_error_pct": -14.1
+    },
+    "stefan_chvorinov_3d": {
+      "cube_edge_m": 0.1,
+      "mould_material": "dry_quartz_sand",
+      "al_to_steel_time_ratio_nominal": 1.4,
+      "al_to_steel_time_ratio_tol": 0.2
+    }
+  }
+}

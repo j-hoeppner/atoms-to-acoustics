@@ -1,0 +1,121 @@
+{
+  "abi_version": 1,
+  "id": "nmc811_cathode",
+  "name": "Li-ion Battery Cathode NMC811 (Li_x Ni0.8 Mn0.1 Co0.1 O2)",
+  "symbol": "NMC811",
+  "kind": "solid",
+  "alloy_family": "Li-NMC-Oxide",
+  "tier": 2,
+  "color": [
+    0.22,
+    0.25,
+    0.3
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "NMC811 chemo-mechanical & DSC thermal-runaway calibration (x_Li in [0.20, 1.00])",
+    "umlip_model": "fp16_qat_electrochem_cathode_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-26T20:46:35Z",
+    "reference_composition_wt_pct": 0.8,
+    "composition_unit": "x_Li_stoichiometry_SoC"
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 1200.0,
+    "x_min_wt_pct": 0.2,
+    "x_max_wt_pct": 1.0,
+    "p_max_GPa": 10.0,
+    "eps_dot_max_s": 100000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_Li": 0.8,
+    "rho0_kg_m3": 4750.0,
+    "E_Pa": 140000000000.0,
+    "nu": 0.25,
+    "K_Pa": 93333333333.3,
+    "G_Pa": 56000000000.0,
+    "c_p_J_kgK": 840.0,
+    "k_W_mK": 3.0,
+    "alpha_th_1_K": 1.35e-05,
+    "T_runaway_onset_K": 470.0,
+    "T_solidus_K": 1200.0,
+    "T_liquidus_K": 1350.0,
+    "L_fusion_J_kg": 0.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 3.0,
+    "specific_heat_J_kgK": 840.0,
+    "expansion_1_K": 1.35e-05,
+    "melting_point_K": 1200.0,
+    "latent_heat_fusion_J_kg": 0.0
+  },
+  "combustion": {
+    "ignition_temp_K": 470.0,
+    "heat_of_combustion_J_kg": 520000.0,
+    "burn_timescale_s": 12.0,
+    "glow_cap_K": 1150.0,
+    "ash_mass_fraction": 0.72,
+    "notes": "Exothermic layered R-3m -> spinel -> rock-salt + O2 release thermal runaway onset above ~470 K."
+  },
+  "elasticity_eos": {
+    "model": "hencky_layered_oxide_tait",
+    "tait_B_Pa": 23333333333.3,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 4200.0,
+    "eta_liq_Pa_s": 50.0
+  },
+  "anisotropy": {
+    "axis_semantics": "layered_R3m_c_axis_normal",
+    "mlp_input_index": 14,
+    "delithiation_eigenstrain_dV_V": -0.045,
+    "c_axis_delamination_ratio": 0.58
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "chemo_mechanical_intergranular_amlp",
+    "yield_strength_Pa": 180000000.0,
+    "hardening_H_Pa": 0.0,
+    "ultimate_strength_Pa": 180000000.0,
+    "elongation_at_break": 0.0018,
+    "taylor_quinney_chi": 0.2
+  },
+  "phase_kinetics": {
+    "x_Li_min": 0.2,
+    "x_Li_max": 1.0,
+    "x_Li_H2_H3_transition": 0.35,
+    "T_runaway_onset_K": 470.0,
+    "bain_eigenstrain_vol_frac": -0.045,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "none_solid_oxide",
+      "f_aust_eq": "layered_R3m_H1_H2",
+      "f_ferr_pearl_eq": "delithiated_H3_c_collapsed",
+      "f_cem_intermet_eq": "decomposed_spinel_rocksalt_runaway"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 12.0,
+    "jc_damage": {
+      "D1": 0.001,
+      "D2": 0.02,
+      "D3": -2.8,
+      "D4": 0.0,
+      "D5": 0.3
+    },
+    "cleavage_gamma_s_J_m2": 1.1,
+    "internal_friction_Q_inv_solid": 0.0015
+  }
+}

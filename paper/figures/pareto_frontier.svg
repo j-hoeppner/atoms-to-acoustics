@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 425" width="980" height="425" role="img" aria-label="Mode A vs Mode B Error-Speedup Pareto Frontier">
+  <title>Mode A vs Mode B Error-Speedup Pareto Frontier</title>
+  <defs>
+    <style><![CDATA[
+      .bg { fill: #ffffff; }
+      .panel-bg { fill: #fbfcfd; stroke: #d8dee6; stroke-width: 1; }
+      .title { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #1a2433; }
+      .subtitle { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 11px; fill: #4a5568; }
+      .axis-label { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #2d3748; }
+      .tick { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 10px; fill: #4a5568; }
+      .val { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 9.5px; font-weight: 600; fill: #1a2433; }
+      .badge { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 9.5px; font-weight: 700; }
+      .legend { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 10px; fill: #2d3748; }
+      .grid { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 3,3; }
+      .axis { stroke: #4a5568; stroke-width: 1.25; }
+    ]]></style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="980" height="425" />
+  <text x="490.00" y="24.00" class="title" text-anchor="middle">Regime-Adaptive 211 GPa Pareto Frontier: Reference 3D SI MPM (Mode A) vs. QM6/EAS-9 Hybrid (Mode B)</text>
+  <text x="490.00" y="40.00" class="subtitle" text-anchor="middle">Matched 144 x 24 x 16 mm 3D free-free bars across Fe-C, Cu-Sn Bronze, and Tier-2 CSP Fe-Ti (RTX 3070 Ti)</text>
+  <rect class="panel-bg" x="18" y="54" width="492" height="354" rx="6" />
+  <text x="32.00" y="76.00" class="axis-label" text-anchor="start">(a) Speedup vs. Modal Frequency Error (Top-Left is Ideal)</text>
+  <rect x="74.00" y="106.00" width="416.00" height="96.20" fill="#e6f4ea" fill-opacity="0.45" />
+  <text x="484.00" y="120.00" class="badge" text-anchor="end" fill="#1b5e43">Interactive Hybrid Regime (&gt;25x speedup, &lt;1.5% err)</text>
+  <line x1="74.00" y1="106.00" x2="74.00" y2="346.00" class="grid" />
+  <text x="74.00" y="361.00" class="tick" text-anchor="middle">0.0%</text>
+  <line x1="178.00" y1="106.00" x2="178.00" y2="346.00" class="grid" />
+  <text x="178.00" y="361.00" class="tick" text-anchor="middle">0.4%</text>
+  <line x1="282.00" y1="106.00" x2="282.00" y2="346.00" class="grid" />
+  <text x="282.00" y="361.00" class="tick" text-anchor="middle">0.8%</text>
+  <line x1="386.00" y1="106.00" x2="386.00" y2="346.00" class="grid" />
+  <text x="386.00" y="361.00" class="tick" text-anchor="middle">1.2%</text>
+  <line x1="490.00" y1="106.00" x2="490.00" y2="346.00" class="grid" />
+  <text x="490.00" y="361.00" class="tick" text-anchor="middle">1.6%</text>
+  <line x1="74.00" y1="336.68" x2="490.00" y2="336.68" class="grid" />
+  <text x="67.00" y="340.18" class="tick" text-anchor="end">1x</text>
+  <line x1="74.00" y1="240.48" x2="490.00" y2="240.48" class="grid" />
+  <text x="67.00" y="243.98" class="tick" text-anchor="end">10x</text>
+  <line x1="74.00" y1="194.58" x2="490.00" y2="194.58" class="grid" />
+  <text x="67.00" y="198.08" class="tick" text-anchor="end">30x</text>
+  <line x1="74.00" y1="144.28" x2="490.00" y2="144.28" class="grid" />
+  <text x="67.00" y="147.78" class="tick" text-anchor="end">100x</text>
+  <line x1="74.00" y1="115.32" x2="490.00" y2="115.32" class="grid" />
+  <text x="67.00" y="118.82" class="tick" text-anchor="end">200x</text>
+  <line x1="74.00" y1="106.00" x2="74.00" y2="346.00" class="axis" />
+  <line x1="74.00" y1="346.00" x2="490.00" y2="346.00" class="axis" />
+  <text x="282.00" y="379.00" class="axis-label" text-anchor="middle">Fundamental Frequency Error vs. Reference 3D MPM (%)</text>
+  <text x="34.00" y="226.00" class="axis-label" text-anchor="middle" transform="rotate(-90.0 34.00 226.00)">Wall-Clock Speedup (log scale)</text>
+  <rect x="69.00" y="331.68" width="10.00" height="10.00" fill="#334155" stroke="#ffffff" stroke-width="1.20" />
+  <text x="84.00" y="339.68" class="val" text-anchor="start">Mode A: 3D Explicit SI MPM Ref (55,296 pts, 1.0x)</text>
+  <polyline points="159.80,196.14 417.20,130.02" fill="none" stroke="#1f4e79" stroke-width="1.60" stroke-dasharray="4,3" />
+  <polyline points="149.40,193.08 414.60,128.87" fill="none" stroke="#c86d1f" stroke-width="1.60" stroke-dasharray="4,3" />
+  <polyline points="167.60,196.43 422.40,133.38" fill="none" stroke="#2b7a5b" stroke-width="1.60" stroke-dasharray="4,3" />
+  <circle cx="165.00" cy="151.27" r="5.50" fill="#1f4e79" stroke="#ffffff" stroke-width="1.40" />
+  <text x="174.00" y="163.27" class="val" text-anchor="start" fill="#1f4e79">Fe-C 84.6x (0.35%)</text>
+  <polygon points="417.20,123.52 423.40,130.02 417.20,136.52 411.00,130.02" fill="#1f4e79" stroke="#ffffff" stroke-width="1.30" />
+  <text x="409.20" y="134.02" class="val" text-anchor="end" fill="#1f4e79">Fe-C 140.7x (1.32%)</text>
+  <polygon points="159.80,189.94 165.60,200.94 154.00,200.94" fill="#1f4e79" stroke="#ffffff" stroke-width="1.30" />
+  <text x="169.80" y="200.14" class="val" text-anchor="start" fill="#1f4e79">Fe-C 28.9x (0.33%)</text>
+  <circle cx="172.80" cy="137.33" r="5.50" fill="#c86d1f" stroke="#ffffff" stroke-width="1.40" />
+  <text x="181.80" y="129.33" class="val" text-anchor="start" fill="#c86d1f">Cu-Sn 118.1x (0.38%)</text>
+  <polygon points="414.60,122.37 420.80,128.87 414.60,135.37 408.40,128.87" fill="#c86d1f" stroke="#ffffff" stroke-width="1.30" />
+  <text x="406.60" y="118.87" class="val" text-anchor="end" fill="#c86d1f">Cu-Sn 144.6x (1.31%)</text>
+  <polygon points="149.40,186.88 155.20,197.88 143.60,197.88" fill="#c86d1f" stroke="#ffffff" stroke-width="1.30" />
+  <text x="159.40" y="185.08" class="val" text-anchor="start" fill="#c86d1f">Cu-Sn 31.1x (0.29%)</text>
+  <circle cx="162.40" cy="143.05" r="5.50" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.40" />
+  <text x="171.40" y="145.05" class="val" text-anchor="start" fill="#2b7a5b">Fe-Ti 103.0x (0.34%)</text>
+  <polygon points="422.40,126.88 428.60,133.38 422.40,139.88 416.20,133.38" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.30" />
+  <text x="414.40" y="149.38" class="val" text-anchor="end" fill="#2b7a5b">Fe-Ti 129.8x (1.34%)</text>
+  <polygon points="167.60,190.23 173.40,201.23 161.80,201.23" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.30" />
+  <text x="177.60" y="211.43" class="val" text-anchor="start" fill="#2b7a5b">Fe-Ti 28.7x (0.36%)</text>
+  <circle cx="80.00" cy="391.00" r="4.20" fill="#475569" stroke="#ffffff" stroke-width="1.40" />
+  <text x="89.00" y="394.00" class="legend" text-anchor="start">3D Axial (351 DOFs)</text>
+  <polygon points="206.00,386.00 211.00,395.00 201.00,395.00" fill="#475569" stroke="#ffffff" stroke-width="1.30" />
+  <text x="217.00" y="394.00" class="legend" text-anchor="start">3D Flex Fine (1200)</text>
+  <polygon points="340.00,386.00 345.00,391.00 340.00,396.00 335.00,391.00" fill="#475569" stroke="#ffffff" stroke-width="1.30" />
+  <text x="351.00" y="394.00" class="legend" text-anchor="start">3D Flex Coarse (351)</text>
+  <rect class="panel-bg" x="522" y="54" width="440" height="354" rx="6" />
+  <text x="536.00" y="76.00" class="axis-label" text-anchor="start">(b) End-to-End Solve Time (ms, Log Scale)</text>
+  <line x1="586.00" y1="283.44" x2="944.00" y2="283.44" stroke="#dc2626" stroke-width="1.20" stroke-dasharray="5,3" />
+  <rect x="810.00" y="266.44" width="130.00" height="14.00" fill="#fff5f5" stroke="#fecaca" stroke-width="0.80" rx="4.00" />
+  <text x="875.00" y="276.44" class="badge" text-anchor="middle" fill="#b91c1c">16.67 ms (60 Hz budget)</text>
+  <line x1="586.00" y1="324.65" x2="944.00" y2="324.65" class="grid" />
+  <text x="579.00" y="328.15" class="tick" text-anchor="end">5</text>
+  <line x1="586.00" y1="300.93" x2="944.00" y2="300.93" class="grid" />
+  <text x="579.00" y="304.43" class="tick" text-anchor="end">10</text>
+  <line x1="586.00" y1="245.86" x2="944.00" y2="245.86" class="grid" />
+  <text x="579.00" y="249.36" class="tick" text-anchor="end">50</text>
+  <line x1="586.00" y1="222.14" x2="944.00" y2="222.14" class="grid" />
+  <text x="579.00" y="225.64" class="tick" text-anchor="end">100</text>
+  <line x1="586.00" y1="167.07" x2="944.00" y2="167.07" class="grid" />
+  <text x="579.00" y="170.57" class="tick" text-anchor="end">500</text>
+  <line x1="586.00" y1="143.35" x2="944.00" y2="143.35" class="grid" />
+  <text x="579.00" y="146.85" class="tick" text-anchor="end">1000</text>
+  <line x1="586.00" y1="112.00" x2="586.00" y2="356.00" class="axis" />
+  <line x1="586.00" y1="356.00" x2="944.00" y2="356.00" class="axis" />
+  <text x="538.00" y="234.00" class="axis-label" text-anchor="middle" transform="rotate(-90.0 538.00 234.00)">Wall-Clock Time (ms, log scale)</text>
+  <rect x="586.00" y="88.00" width="10.00" height="10.00" fill="#64748b" rx="1.50" />
+  <text x="600.00" y="96.50" class="legend" text-anchor="start">Mode A MPM Ref</text>
+  <rect x="702.00" y="88.00" width="10.00" height="10.00" fill="#93c5fd" rx="1.50" />
+  <text x="716.00" y="96.50" class="legend" text-anchor="start">Mode B Fine</text>
+  <rect x="818.00" y="88.00" width="10.00" height="10.00" fill="#1f4e79" rx="1.50" />
+  <text x="832.00" y="96.50" class="legend" text-anchor="start">Mode B Coarse</text>
+  <rect x="603.17" y="136.85" width="25.00" height="219.15" fill="#64748b" rx="2.20" />
+  <text x="615.67" y="132.35" class="val" text-anchor="middle">1209</text>
+  <rect x="633.17" y="251.91" width="25.00" height="104.09" fill="#93c5fd" rx="2.20" />
+  <text x="645.67" y="247.41" class="val" text-anchor="middle">41.9</text>
+  <rect x="663.17" y="306.09" width="25.00" height="49.91" fill="#1f4e79" rx="2.20" />
+  <text x="675.67" y="301.59" class="val" text-anchor="middle">8.6</text>
+  <rect x="619.67" y="105.85" width="52.00" height="14.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.85" rx="7.00" />
+  <text x="645.67" y="115.85" class="badge" text-anchor="middle" fill="#1b5e43">140.7x</text>
+  <text x="645.67" y="374.00" class="axis-label" text-anchor="middle">Fe-C Steel</text>
+  <text x="645.67" y="388.00" class="tick" text-anchor="middle">3D Flexural Bar</text>
+  <rect x="722.50" y="135.38" width="25.00" height="220.62" fill="#64748b" rx="2.20" />
+  <text x="735.00" y="130.88" class="val" text-anchor="middle">1262</text>
+  <rect x="752.50" y="253.04" width="25.00" height="102.96" fill="#93c5fd" rx="2.20" />
+  <text x="765.00" y="248.54" class="val" text-anchor="middle">40.5</text>
+  <rect x="782.50" y="305.58" width="25.00" height="50.42" fill="#c86d1f" rx="2.20" />
+  <text x="795.00" y="301.08" class="val" text-anchor="middle">8.7</text>
+  <rect x="739.00" y="104.38" width="52.00" height="14.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.85" rx="7.00" />
+  <text x="765.00" y="114.38" class="badge" text-anchor="middle" fill="#1b5e43">144.6x</text>
+  <text x="765.00" y="374.00" class="axis-label" text-anchor="middle">Cu-Sn Bronze</text>
+  <text x="765.00" y="388.00" class="tick" text-anchor="middle">3D Flexural Bar</text>
+  <rect x="841.83" y="138.26" width="25.00" height="217.74" fill="#64748b" rx="2.20" />
+  <text x="854.33" y="133.76" class="val" text-anchor="middle">1160</text>
+  <rect x="871.83" y="253.15" width="25.00" height="102.85" fill="#93c5fd" rx="2.20" />
+  <text x="884.33" y="248.65" class="val" text-anchor="middle">40.4</text>
+  <rect x="901.83" y="304.76" width="25.00" height="51.24" fill="#2b7a5b" rx="2.20" />
+  <text x="914.33" y="300.26" class="val" text-anchor="middle">8.9</text>
+  <rect x="858.33" y="107.26" width="52.00" height="14.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.85" rx="7.00" />
+  <text x="884.33" y="117.26" class="badge" text-anchor="middle" fill="#1b5e43">129.8x</text>
+  <text x="884.33" y="374.00" class="axis-label" text-anchor="middle">Fe-Ti (Tier-2)</text>
+  <text x="884.33" y="388.00" class="tick" text-anchor="middle">3D Flexural Bar</text>
+</svg>

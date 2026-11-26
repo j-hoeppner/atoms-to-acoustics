@@ -1,0 +1,32 @@
+{
+  "abi_version": 1,
+  "card_id": "soda_lime_glass",
+  "reference_composition_wt_pct": 0.2,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_g_K": 845.0,
+      "T_soft_K": 1000.0,
+      "T_tol_K": 10.0,
+      "c_p_293K_J_kgK": 840.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.02
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 5291.5,
+      "cp_uniaxial_m_s": 5653.96,
+      "cs_shear_m_s": 3387.54,
+      "specific_acoustic_c0_over_rho": 2.1166,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "brittle_glass_acoustics_3d": {
+      "T_g_K": 845.0,
+      "T_soft_K": 1000.0,
+      "Gc_J_m2": 8.0,
+      "Q_inv": 0.0006,
+      "rel_tol": 0.1
+    }
+  }
+}

@@ -1,0 +1,822 @@
+#version 450
+// 3D Sparse-Brick Mach-Adaptive Incompressible Pressure Projection (Vulkan 1.3).
+//
+// Operates directly on SimEngine's 4x4x4 sparse brick grid (Set 0 from common_3d.glsl:
+// activeBricks[], brickNeighbors[brick*27], brickRuns[], sortIndices[], px_m[], gacc[],
+// gvel[], counters, mats[], FrameUbo3D) with ZERO hash lookups inside the solver!
+//
+// Discrete MAC-adjoint formulation on collocated GVel3D storage:
+//   - Component gvel[i].v0.d sits on the +d face between cell i and cell i + e_d.
+//   - Divergence:  (D^- v)_i = sum_d (u_{i+1/2,d} - u_{i-1/2,d}) / dx
+//   - Gradient:    (G^+ phi)_i^d = (phi_{i+e_d} - phi_i) / dx
+//   - Scaled pressure impulse: phi_i = (dt / (rho0 * dx)) * p_i  [m/s]
+//   - Dimensionless SPD 7-point Poisson system:
+//         sum_f w_f * (phi_i - phi_{nb(f)}) = -dx * (D^- v)_i
+//     with Dirichlet p = 0 at free-surface air nodes (mass == 0) and
+//     Neumann w_f = 0, u_f = 0 at solid domain walls / rigid obstacles.
+//   - Mach-Adaptive Switching: per-brick Ma = max(|v|) / c_sound.
+//     Bricks with Ma < machThreshold are projected to divergence-free v*;
+//     bricks with Ma >= machThreshold are skipped completely so compressible
+//     Tait shock velocities remain bit-for-bit preserved!
+//
+// Multi-pass dispatch modes (selected via Push3D::passMode):
+//   PROJ_PASS_CLEAR_MASS     (0): Indirect (activeBrickCount x 64) clear mass/type/phi buffers.
+//   PROJ_PASS_SPLAT_MASS     (1): Indirect (runCount x 256) splat fluid mass & rigid wall mask.
+//   PROJ_PASS_CLASSIFY       (2): Indirect (activeBrickCount x 64) per-brick Mach + nodeType[].
+//   PROJ_PASS_BUILD_DIV      (3): Indirect (activeBrickCount x 64) divergence, RHS, diagInv, PCG init.
+//   PROJ_PASS_PCG_AP         (4): Indirect (activeBrickCount x 64) q = A*d & dAp = dot(d, q).
+//   PROJ_PASS_PCG_UPDATE_XR  (5): Indirect (activeBrickCount x 64) phi += a*d, r -= a*q, z = M^-1 r.
+//   PROJ_PASS_PCG_UPDATE_D   (6): Indirect (activeBrickCount x 64) d = z + beta * d.
+//   PROJ_PASS_RB_SOR         (7): Indirect (activeBrickCount x 64) optional Red-Black SOR sweep.
+//   PROJ_PASS_APPLY_GRAD_P   (8): Indirect (activeBrickCount x 64) v* = v - (dt/rho)*grad p (Ma < 0.1).
+//   PROJ_PASS_MEASURE_DIV    (9): Indirect (activeBrickCount x 64) post-projection div & max pressure.
+//   PROJ_PASS_RESET_INCOMP_H (10): Direct (ceil(N/256) x 256) reset H = 0 for Ma < 0.1 fluid particles.
+#extension GL_EXT_shader_atomic_float : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#include "common_3d.glsl"
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#define PROJ_PASS_CLEAR_MASS      0u
+#define PROJ_PASS_SPLAT_MASS      1u
+#define PROJ_PASS_CLASSIFY        2u
+#define PROJ_PASS_BUILD_DIV       3u
+#define PROJ_PASS_PCG_AP          4u
+#define PROJ_PASS_PCG_UPDATE_XR   5u
+#define PROJ_PASS_PCG_UPDATE_D    6u
+#define PROJ_PASS_RB_SOR          7u
+#define PROJ_PASS_APPLY_GRAD_P    8u
+#define PROJ_PASS_MEASURE_DIV     9u
+#define PROJ_PASS_RESET_INCOMP_H 10u
+#define PROJ_PASS_COARSE_SOLVE   11u
+
+#define COARSE_MAX_BRICKS        512u
+
+// Node classification tags stored in nodeType[]
+#define NODE_AIR          0u  // Free surface / empty air (Dirichlet p = 0)
+#define NODE_FLUID_INCOMP 1u  // Active fluid in Ma < machThreshold brick (projected)
+#define NODE_SOLID_WALL   2u  // Domain wall or rigid obstacle (Neumann dp/dn = 0)
+#define NODE_FLUID_COMP   3u  // Compressible fluid in Ma >= machThreshold brick (untouched)
+
+// ProjParamsUbo.flags bits
+#define PROJ_FLAG_USE_GACC_MASS   1u  // Read fluid mass from gacc[] instead of splatted projMass[]
+#define PROJ_FLAG_USE_GVEL_TAG    2u  // Fallback to gvel.tag0 != 0 when mass buffers are zero
+#define PROJ_FLAG_WARM_START      4u  // Keep existing phi[] as initial guess (SOR mode)
+
+layout(std140, set = 1, binding = 0) uniform ProjParamsUbo {
+    float dt;
+    float invDt;
+    float dx;
+    float invDx;
+
+    float rho0;
+    float cSound;
+    float machThreshold;
+    float fluidMassThresh;
+
+    float omegaSor;
+    uint  maxBricks;
+    uint  flags;
+    uint  pad0;
+} P;
+
+struct ProjStats {
+    float rz[2];             // Ping-pong dot(r, z) for race-free GPU PCG
+    float dAp[2];            // Ping-pong dot(d, A*d) for race-free GPU PCG
+
+    float r0Norm2;           // Initial ||r||^2
+    float rkNorm2;           // Final ||r||^2
+    float sumDiv2Before;     // sum (div v)^2 before projection [1/s^2]
+    float sumDiv2After;      // sum (div v*)^2 after projection [1/s^2]
+
+    uint  maxDivBeforeBits;  // floatBits(max |div v|) before projection [1/s]
+    uint  maxDivAfterBits;   // floatBits(max |div v*|) after projection [1/s]
+    uint  maxMachBits;       // floatBits(max Ma) across active bricks
+    uint  maxPressureBits;   // floatBits(max |p|) [Pa]
+
+    uint  incompBrickCount;  // Bricks projected (Ma < machThreshold)
+    uint  compBrickCount;    // Bricks skipped (Ma >= machThreshold)
+    uint  incompNodeCount;   // Active incompressible fluid nodes solved
+    uint  pad0;
+};
+
+layout(std430, set = 1, binding = 1)  buffer ProjMass_Buf      { float     projMass[]; };
+layout(std430, set = 1, binding = 2)  buffer ProjRigid_Buf     { uint      projRigid[]; };
+layout(std430, set = 1, binding = 3)  buffer ProjType_Buf      { uint      nodeType[]; };
+layout(std430, set = 1, binding = 4)  buffer ProjPhi_Buf       { float     phi[]; };
+layout(std430, set = 1, binding = 5)  buffer ProjRhsDiag_Buf   { vec2      rhsDiag[]; }; // x=rhs, y=diagInv
+layout(std430, set = 1, binding = 6)  buffer ProjR_Buf         { float     pcgR[]; };
+layout(std430, set = 1, binding = 7)  buffer ProjZ_Buf         { float     pcgZ[]; };
+layout(std430, set = 1, binding = 8)  buffer ProjD_Buf         { float     pcgD[]; };
+layout(std430, set = 1, binding = 9)  buffer ProjQ_Buf         { float     pcgQ[]; };
+layout(std430, set = 1, binding = 10) buffer ProjBrickMach_Buf { float     brickMach[]; };
+layout(std430, set = 1, binding = 11) buffer ProjStats_Buf     { ProjStats pstats; };
+// 2-level Galerkin Coarse-Brick preconditioner buffers (1 DOF per active 4x4x4 brick)
+// coarseMeta[b]: x = diagInv_c, y = r_c, z = c_sol, w = unused
+layout(std430, set = 1, binding = 12) buffer ProjCoarseMeta_Buf { vec4     coarseMeta[]; };
+// coarseOff[b * 6 + f]: coupling weight (number of shared fluid-fluid faces with +x,-x,+y,-y,+z,-z neighbor brick)
+layout(std430, set = 1, binding = 13) buffer ProjCoarseOff_Buf  { float    coarseOff[]; };
+
+// Shared workgroup reduction & 4x4x4 Brick-SSOR scratch (1.0 KB total SMEM -> 100% Ampere occupancy!)
+shared float sReduce[BRICK_NODES];
+shared float sR[BRICK_NODES];
+shared float sZ[BRICK_NODES];
+shared float sDiagInv[BRICK_NODES];
+
+// Helper: sum of 6 intra-brick neighbors in sZ[]
+float brickSmemNbSum(uint lid, ivec3 loc) {
+    float nb = 0.0;
+    if (loc.x > 0) nb += sZ[lid - 1u];
+    if (loc.x < 3) nb += sZ[lid + 1u];
+    if (loc.y > 0) nb += sZ[lid - 4u];
+    if (loc.y < 3) nb += sZ[lid + 4u];
+    if (loc.z > 0) nb += sZ[lid - 16u];
+    if (loc.z < 3) nb += sZ[lid + 16u];
+    return nb;
+}
+
+// Exact SPD 4x4x4 intra-brick Symmetric Red-Black Gauss-Seidel preconditioner: z = M_brick^{-1} * r.
+// 3 full symmetric sweeps (Red -> Black -> Red -> Black -> Red -> Black -> Red, omega = 1.0): strictly SPD, 1 KB SMEM!
+float applyBrickSsorPrecond(uint lid, ivec3 loc, float rVal, float diagInvVal, bool isFluid) {
+    const uint parity = uint(loc.x + loc.y + loc.z) & 1u;
+    const float r0 = isFluid ? rVal : 0.0;
+    const float di = isFluid ? diagInvVal : 0.0;
+    sR[lid]       = r0;
+    sDiagInv[lid] = di;
+    // Stage 1 (Red, z_B = 0)
+    sZ[lid] = (isFluid && parity == 0u) ? (r0 * di) : 0.0;
+    barrier();
+
+    // Stage 2 (Black)
+    if (isFluid && parity == 1u) {
+        sZ[lid] = (sR[lid] + brickSmemNbSum(lid, loc)) * sDiagInv[lid];
+    }
+    barrier();
+
+    // Stage 3 (Red)
+    if (isFluid && parity == 0u) {
+        sZ[lid] = (sR[lid] + brickSmemNbSum(lid, loc)) * sDiagInv[lid];
+    }
+    barrier();
+
+    // Stage 4 (Black)
+    if (isFluid && parity == 1u) {
+        sZ[lid] = (sR[lid] + brickSmemNbSum(lid, loc)) * sDiagInv[lid];
+    }
+    barrier();
+
+    // Stage 5 (Red)
+    if (isFluid && parity == 0u) {
+        sZ[lid] = (sR[lid] + brickSmemNbSum(lid, loc)) * sDiagInv[lid];
+    }
+    barrier();
+
+    // Stage 6 (Black)
+    if (isFluid && parity == 1u) {
+        sZ[lid] = (sR[lid] + brickSmemNbSum(lid, loc)) * sDiagInv[lid];
+    }
+    barrier();
+
+    // Stage 7 (Red)
+    float outZ;
+    if (isFluid && parity == 0u) {
+        outZ = (sR[lid] + brickSmemNbSum(lid, loc)) * sDiagInv[lid];
+    } else {
+        outZ = isFluid ? sZ[lid] : 0.0;
+    }
+    barrier();
+    return outZ;
+}
+
+bool isDomainWallCell(ivec3 cell) {
+    bool periodicXY = (U.counts.w & FLAG_PERIODIC_XY) != 0u;
+    ivec3 dom = ivec3(U.domain.xyz);
+    if (!periodicXY) {
+        if (cell.x < 4 || cell.x > dom.x - 4) return true;
+        if (cell.y < 4 || cell.y > dom.y - 4) return true;
+    }
+    if (cell.z < 4 || cell.z > dom.z - 4) return true;
+    return false;
+}
+
+// Fetch neighbor node index & classification via brickNeighbors[brick*27] (zero hashing!).
+void fetchNeighborInfo(uint brickIdx, ivec3 loc, ivec3 cell, ivec3 dir,
+                       out bool hasNode, out uint nbNode, out uint nbType) {
+    ivec3 nbCell = cell + dir;
+    if (isDomainWallCell(nbCell)) {
+        hasNode = resolveBrickNode(brickIdx, loc + dir, nbNode);
+        nbType = NODE_SOLID_WALL;
+        return;
+    }
+    hasNode = resolveBrickNode(brickIdx, loc + dir, nbNode);
+    if (!hasNode) {
+        nbType = NODE_AIR;
+        return;
+    }
+    nbType = nodeType[nbNode];
+}
+
+// Workgroup-wide float sum reduction across 64 threads (result valid in thread 0)
+float wgSum64(float val, uint lid) {
+    float sg = subgroupAdd(val);
+    if (subgroupElect()) {
+        sReduce[gl_SubgroupID] = sg;
+    }
+    barrier();
+    float total = 0.0;
+    if (lid == 0u) {
+        for (uint i = 0u; i < gl_NumSubgroups; ++i) {
+            total += sReduce[i];
+        }
+    }
+    barrier();
+    return total;
+}
+
+// Workgroup-wide float max reduction across 64 threads (result broadcast via sReduce[0])
+float wgMax64(float val, uint lid) {
+    float sg = subgroupMax(val);
+    if (subgroupElect()) {
+        sReduce[gl_SubgroupID] = sg;
+    }
+    barrier();
+    if (lid == 0u) {
+        float m = 0.0;
+        for (uint i = 0u; i < gl_NumSubgroups; ++i) {
+            m = max(m, sReduce[i]);
+        }
+        sReduce[0] = m;
+    }
+    barrier();
+    float res = sReduce[0];
+    barrier();
+    return res;
+}
+
+// Atomic float max for non-negative floats using uint bitcast (exact IEEE-754 monotonic order)
+#define ATOMIC_MAX_FLOAT_NONNEG(targetBits, val) \
+    do { float _v = (val); if (_v > 0.0) { atomicMax((targetBits), floatBitsToUint(_v)); } } while (false)
+
+void main() {
+    uint lid = gl_LocalInvocationID.x;
+
+    // -------------------------------------------------------------------------
+    // Pass 10: Reset H = 0 for Ma < machThreshold fluid particles (direct N/64)
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_RESET_INCOMP_H) {
+        uint pIdx = gl_GlobalInvocationID.x;
+        if (pIdx >= U.domain.w) return;
+        uvec4 pm = px_m[pIdx];
+        uint matId = matOf(pm.w);
+        uint regime = regimeOf(pm.w);
+        if ((regime & REGIME_RIGID) != 0u) return;
+        MaterialGpu3D M = mats[matId];
+        if (M.meta.x != KIND_FLUID) return;
+
+        uvec3 cell = pm.xyz >> CELL_BITS;
+        uvec3 bCoord = cell >> BRICK_SHIFT;
+        uint bIdx = hashLookupBrick(morton3D_24(bCoord));
+        if (bIdx == INVALID_BRICK || bIdx >= counters.activeBrickCount) return;
+
+        // Only clear elastic volume deformation H for incompressible bricks (Ma < threshold).
+        // Compressible high-Mach bricks (Ma >= threshold) keep their full Tait EOS H intact!
+        if (brickMach[bIdx] < P.machThreshold) {
+            ph0[pIdx] = vec4(0.0);
+            ph1[pIdx] = vec4(0.0);
+            vec4 ph2s = ph2_s[pIdx];
+            ph2s.x = 0.0;
+            ph2_s[pIdx] = ph2s;
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 1: Splat Fluid Particle Mass & Rigid Wall Mask (indirect runCount)
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_SPLAT_MASS) {
+        uint runIdx = gl_WorkGroupID.x;
+        if (runIdx >= counters.runCount) return;
+        BrickRun run = brickRuns[runIdx];
+        uint brickId = run.brick_id;
+        uint runEnd  = run.runStart + run.runCount;
+        if (brickId == INVALID_BRICK || run.runCount == 0u) return;
+
+        ivec3 brickOrigin = ivec3(activeBricks[brickId].xyz) * int(BRICK_DIM);
+        bool periodicXY = (U.counts.w & FLAG_PERIODIC_XY) != 0u;
+        float dx = max(P.dx, 1e-9);
+        float vol0 = (dx * dx * dx) / max(U.gravityDir.w, 8.0);
+
+        for (uint sIdx = run.runStart + lid; sIdx < runEnd; sIdx += BRICK_NODES) {
+            uint pIdx = sortIndices[sIdx];
+            uvec4 pm = px_m[pIdx];
+            uint matId = matOf(pm.w);
+            uint regime = regimeOf(pm.w);
+            MaterialGpu3D M = mats[matId];
+            bool isRigid = (regime & REGIME_RIGID) != 0u;
+            bool isFluid = (!isRigid) && (M.meta.x == KIND_FLUID);
+            if (!isRigid && !isFluid) continue;
+
+            ivec3 base;
+            vec3 fx;
+            gridCoords3D(pm.xyz, base, fx);
+            ivec3 relBase = base - brickOrigin;
+            if (periodicXY) {
+                int nx = int(U.domain.x);
+                int ny = int(U.domain.y);
+                if (relBase.x >  (nx >> 1)) relBase.x -= nx;
+                if (relBase.x < -(nx >> 1)) relBase.x += nx;
+                if (relBase.y >  (ny >> 1)) relBase.y -= ny;
+                if (relBase.y < -(ny >> 1)) relBase.y += ny;
+            }
+
+            vec3 w[3] = vec3[3](
+                0.5 * (1.5 - fx) * (1.5 - fx),
+                0.75 - (fx - 1.0) * (fx - 1.0),
+                0.5 * (fx - 0.5) * (fx - 0.5)
+            );
+            float pMass = M.elast.x * vol0;
+
+            for (int kz = 0; kz < 3; ++kz) {
+                for (int ky = 0; ky < 3; ++ky) {
+                    float wyz = w[ky].y * w[kz].z;
+                    for (int kx = 0; kx < 3; ++kx) {
+                        uint gNode;
+                        if (!resolveBrickNode(brickId, relBase + ivec3(kx, ky, kz), gNode)) continue;
+                        float wt = w[kx].x * wyz;
+                        if (isRigid && wt > 0.05) {
+                            projRigid[gNode] = 1u;
+                        } else if (isFluid) {
+                            atomicAdd(projMass[gNode], wt * pMass);
+                        }
+                    }
+                }
+            }
+        }
+        return;
+    }
+
+    // All remaining passes dispatch 1 workgroup (64 threads) per active 4x4x4 brick
+    uint brickIdx = gl_WorkGroupID.x;
+    if (brickIdx >= counters.activeBrickCount) return;
+
+    uint gNode = brickIdx * BRICK_NODES + lid;
+    ivec3 loc = ivec3(int(lid & 3u), int((lid >> 2u) & 3u), int((lid >> 4u) & 3u));
+    ivec3 cell = ivec3(activeBricks[brickIdx].xyz) * int(BRICK_DIM) + loc;
+
+    // -------------------------------------------------------------------------
+    // Pass 0: Clear Per-Node Projection Scratch on Active Bricks
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_CLEAR_MASS) {
+        projMass[gNode]  = 0.0;
+        projRigid[gNode] = 0u;
+        nodeType[gNode]  = NODE_AIR;
+        if ((P.flags & PROJ_FLAG_WARM_START) == 0u) {
+            phi[gNode] = 0.0;
+        }
+        rhsDiag[gNode] = vec2(0.0);
+        pcgR[gNode]    = 0.0;
+        pcgZ[gNode]    = 0.0;
+        pcgD[gNode]    = 0.0;
+        pcgQ[gNode]    = 0.0;
+        if (lid == 0u) {
+            brickMach[brickIdx] = 0.0;
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 2: Classify Nodes (AIR / FLUID_INCOMP / SOLID_WALL / FLUID_COMP)
+    //         and Compute Per-Brick Max Mach Number Ma = |v| / c_sound
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_CLASSIFY) {
+        GVel3D gv = gvel[gNode];
+        float mass = 0.0;
+        if ((P.flags & PROJ_FLAG_USE_GACC_MASS) != 0u) {
+            mass = gacc[gNode].slot0_mv.x + gacc[gNode].slot1_mv.x;
+        } else {
+            mass = projMass[gNode];
+        }
+        bool hasMass = (mass > P.fluidMassThresh);
+        if (!hasMass && (P.flags & PROJ_FLAG_USE_GVEL_TAG) != 0u) {
+            hasMass = (gv.tag0 != 0u || gv.tag1 != 0u);
+        }
+
+        bool isWall = isDomainWallCell(cell) || (projRigid[gNode] != 0u);
+        float speed = (!isWall && (hasMass || gv.tag0 != 0u)) ? length(gv.v0) : 0.0;
+        float localMa = speed / max(P.cSound, 1e-3);
+        float bMa = wgMax64(localMa, lid);
+
+        bool hasAnyFluid = wgMax64((!isWall && hasMass) ? 1.0 : 0.0, lid) > 0.5;
+        bool isCompBrick = (bMa >= P.machThreshold);
+
+        if (lid == 0u) {
+            brickMach[brickIdx] = bMa;
+            ATOMIC_MAX_FLOAT_NONNEG(pstats.maxMachBits, bMa);
+            if (hasAnyFluid) {
+                if (isCompBrick) {
+                    atomicAdd(pstats.compBrickCount, 1u);
+                } else {
+                    atomicAdd(pstats.incompBrickCount, 1u);
+                }
+            }
+        }
+
+        uint nType = NODE_AIR;
+        if (isWall) {
+            nType = NODE_SOLID_WALL;
+        } else if (hasMass) {
+            nType = isCompBrick ? NODE_FLUID_COMP : NODE_FLUID_INCOMP;
+        }
+        nodeType[gNode] = nType;
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 3: BUILD_DIV — Discrete 3D Divergence, Poisson Matrix Diagonal, PCG Init
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_BUILD_DIV) {
+        uint nType = nodeType[gNode];
+        float bVal = 0.0;
+        float diagInv = 0.0;
+        float divVal = 0.0;
+        float r0 = 0.0;
+        float z0 = 0.0;
+
+        if (nType == NODE_FLUID_INCOMP) {
+            vec3 vSelf = gvel[gNode].v0;
+            const ivec3 dirs[3] = ivec3[3](ivec3(1, 0, 0), ivec3(0, 1, 0), ivec3(0, 0, 1));
+            float diag = 0.0;
+            float divSum = 0.0;
+
+            for (int d = 0; d < 3; ++d) {
+                // +d face (stored at self gvel.v0[d])
+                bool hasP; uint nbP; uint typeP;
+                fetchNeighborInfo(brickIdx, loc, cell, dirs[d], hasP, nbP, typeP);
+                float uPlus = 0.0;
+                if (typeP == NODE_SOLID_WALL || typeP == NODE_FLUID_COMP) {
+                    // Solid wall (Neumann: u_f = 0, w_f = 0) or compressible interface
+                    uPlus = (typeP == NODE_FLUID_COMP) ? vSelf[d] : 0.0;
+                } else {
+                    // Fluid-fluid or fluid-air face: w_f = 1.0
+                    uPlus = vSelf[d];
+                    diag += 1.0;
+                }
+
+                // -d face (stored at -d neighbor gvel[nbM].v0[d])
+                bool hasM; uint nbM; uint typeM;
+                fetchNeighborInfo(brickIdx, loc, cell, -dirs[d], hasM, nbM, typeM);
+                float uMinus = 0.0;
+                if (typeM == NODE_SOLID_WALL || typeM == NODE_FLUID_COMP) {
+                    uMinus = (typeM == NODE_FLUID_COMP && hasM) ? gvel[nbM].v0[d] : 0.0;
+                } else {
+                    uMinus = hasM ? gvel[nbM].v0[d] : 0.0;
+                    diag += 1.0;
+                }
+
+                divSum += (uPlus - uMinus);
+            }
+
+            divVal = divSum * P.invDx;
+            bVal = -divSum; // -dx * (div v)
+            if (diag > 0.0) {
+                diagInv = 1.0 / diag;
+            }
+            r0 = bVal;
+        }
+
+        // Apply exact SPD 4x4x4 Brick-Local SSOR + fused zero-dispatch Coarse-Brick diagonal scaling
+        z0 = applyBrickSsorPrecond(lid, loc, r0, diagInv, (nType == NODE_FLUID_INCOMP));
+        float coarseRSum = wgSum64(r0, lid);
+
+        // Compute exact Galerkin coarse diagonal A_c,BB = count of fluid faces exiting this brick
+        float cDiagLocal = 0.0;
+        if (nType == NODE_FLUID_INCOMP) {
+            const ivec3 faceDirs[6] = ivec3[6](
+                ivec3( 1, 0, 0), ivec3(-1, 0, 0),
+                ivec3( 0, 1, 0), ivec3( 0,-1, 0),
+                ivec3( 0, 0, 1), ivec3( 0, 0,-1)
+            );
+            for (int f = 0; f < 6; ++f) {
+                ivec3 nLoc = loc + faceDirs[f];
+                bool crossesBrick = any(lessThan(nLoc, ivec3(0))) || any(greaterThanEqual(nLoc, ivec3(4)));
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, faceDirs[f], hasNb, nbNode, nbType);
+                if (nbType == NODE_SOLID_WALL || nbType == NODE_FLUID_COMP) continue;
+                if (nbType == NODE_AIR || (crossesBrick && nbType == NODE_FLUID_INCOMP)) {
+                    cDiagLocal += 1.0;
+                }
+            }
+        }
+        float cDiagTotal = wgSum64(cDiagLocal, lid);
+        if (lid == 0u) {
+            float cDiagInv = (cDiagTotal > 0.0) ? (0.35 / cDiagTotal) : 0.0;
+            float c0 = coarseRSum * cDiagInv;
+            coarseMeta[brickIdx] = vec4(cDiagInv, coarseRSum, c0, 0.0);
+            sReduce[0] = c0;
+        }
+        barrier();
+        float c0Broadcast = sReduce[0];
+        barrier();
+        if (nType == NODE_FLUID_INCOMP) {
+            z0 += c0Broadcast;
+        }
+
+        if ((P.flags & PROJ_FLAG_WARM_START) == 0u) {
+            phi[gNode] = 0.0;
+        }
+        rhsDiag[gNode] = vec2(bVal, diagInv);
+        pcgR[gNode]    = r0;
+        pcgZ[gNode]    = z0;
+        pcgD[gNode]    = z0;
+        pcgQ[gNode]    = 0.0;
+
+        float rzSum   = wgSum64(r0 * z0, lid);
+        float r2Sum   = wgSum64(r0 * r0, lid);
+        float div2Sum = wgSum64(divVal * divVal, lid);
+        float maxDiv  = wgMax64(abs(divVal), lid);
+        float cntIn   = wgSum64((nType == NODE_FLUID_INCOMP) ? 1.0 : 0.0, lid);
+
+        if (lid == 0u) {
+            if (rzSum != 0.0) atomicAdd(pstats.rz[0], rzSum);
+            if (r2Sum != 0.0) atomicAdd(pstats.r0Norm2, r2Sum);
+            if (div2Sum != 0.0) atomicAdd(pstats.sumDiv2Before, div2Sum);
+            ATOMIC_MAX_FLOAT_NONNEG(pstats.maxDivBeforeBits, maxDiv);
+            uint nIn = uint(cntIn + 0.5);
+            if (nIn > 0u) atomicAdd(pstats.incompNodeCount, nIn);
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 4: PCG_AP — Sparse 7-Point Matrix-Vector Product q = A * d
+    //         Intra-brick neighbors read from SMEM sZ[64] (0 global loads!),
+    //         cross-brick faces via brickNeighbors[brick*27] (0 hash lookups!).
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_PCG_AP) {
+        uint cur = push.substep & 1u;
+        uint nxt = 1u - cur;
+        if (brickIdx == 0u && lid == 0u) {
+            pstats.rz[nxt] = 0.0;
+        }
+
+        uint nType = nodeType[gNode];
+        bool isFluid = (nType == NODE_FLUID_INCOMP);
+        float dSelf = isFluid ? pcgD[gNode] : 0.0;
+        sZ[lid] = dSelf;
+        sR[lid] = float(nType);
+        barrier();
+
+        float qVal = 0.0;
+        if (isFluid) {
+            float acc = 0.0;
+            // +X / -X / +Y / -Y / +Z / -Z: fast SMEM for intra-brick, brickNeighbors for cross-brick
+            // +X
+            if (loc.x < 3) {
+                uint nt = uint(sR[lid + 1u] + 0.5);
+                if (nt != NODE_SOLID_WALL && nt != NODE_FLUID_COMP) acc += dSelf - sZ[lid + 1u];
+            } else {
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, ivec3(1, 0, 0), hasNb, nbNode, nbType);
+                if (nbType != NODE_SOLID_WALL && nbType != NODE_FLUID_COMP)
+                    acc += dSelf - ((nbType == NODE_FLUID_INCOMP && hasNb) ? pcgD[nbNode] : 0.0);
+            }
+            // -X
+            if (loc.x > 0) {
+                uint nt = uint(sR[lid - 1u] + 0.5);
+                if (nt != NODE_SOLID_WALL && nt != NODE_FLUID_COMP) acc += dSelf - sZ[lid - 1u];
+            } else {
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, ivec3(-1, 0, 0), hasNb, nbNode, nbType);
+                if (nbType != NODE_SOLID_WALL && nbType != NODE_FLUID_COMP)
+                    acc += dSelf - ((nbType == NODE_FLUID_INCOMP && hasNb) ? pcgD[nbNode] : 0.0);
+            }
+            // +Y
+            if (loc.y < 3) {
+                uint nt = uint(sR[lid + 4u] + 0.5);
+                if (nt != NODE_SOLID_WALL && nt != NODE_FLUID_COMP) acc += dSelf - sZ[lid + 4u];
+            } else {
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, ivec3(0, 1, 0), hasNb, nbNode, nbType);
+                if (nbType != NODE_SOLID_WALL && nbType != NODE_FLUID_COMP)
+                    acc += dSelf - ((nbType == NODE_FLUID_INCOMP && hasNb) ? pcgD[nbNode] : 0.0);
+            }
+            // -Y
+            if (loc.y > 0) {
+                uint nt = uint(sR[lid - 4u] + 0.5);
+                if (nt != NODE_SOLID_WALL && nt != NODE_FLUID_COMP) acc += dSelf - sZ[lid - 4u];
+            } else {
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, ivec3(0, -1, 0), hasNb, nbNode, nbType);
+                if (nbType != NODE_SOLID_WALL && nbType != NODE_FLUID_COMP)
+                    acc += dSelf - ((nbType == NODE_FLUID_INCOMP && hasNb) ? pcgD[nbNode] : 0.0);
+            }
+            // +Z
+            if (loc.z < 3) {
+                uint nt = uint(sR[lid + 16u] + 0.5);
+                if (nt != NODE_SOLID_WALL && nt != NODE_FLUID_COMP) acc += dSelf - sZ[lid + 16u];
+            } else {
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, ivec3(0, 0, 1), hasNb, nbNode, nbType);
+                if (nbType != NODE_SOLID_WALL && nbType != NODE_FLUID_COMP)
+                    acc += dSelf - ((nbType == NODE_FLUID_INCOMP && hasNb) ? pcgD[nbNode] : 0.0);
+            }
+            // -Z
+            if (loc.z > 0) {
+                uint nt = uint(sR[lid - 16u] + 0.5);
+                if (nt != NODE_SOLID_WALL && nt != NODE_FLUID_COMP) acc += dSelf - sZ[lid - 16u];
+            } else {
+                bool hasNb; uint nbNode; uint nbType;
+                fetchNeighborInfo(brickIdx, loc, cell, ivec3(0, 0, -1), hasNb, nbNode, nbType);
+                if (nbType != NODE_SOLID_WALL && nbType != NODE_FLUID_COMP)
+                    acc += dSelf - ((nbType == NODE_FLUID_INCOMP && hasNb) ? pcgD[nbNode] : 0.0);
+            }
+            qVal = acc;
+        }
+        pcgQ[gNode] = qVal;
+
+        float dApSum = wgSum64(dSelf * qVal, lid);
+        if (lid == 0u && dApSum != 0.0) {
+            atomicAdd(pstats.dAp[cur], dApSum);
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 5: PCG_UPDATE_XR — phi += alpha*d, r -= alpha*q, z = M^-1 r
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_PCG_UPDATE_XR) {
+        uint cur = push.substep & 1u;
+        uint nxt = 1u - cur;
+        if (brickIdx == 0u && lid == 0u) {
+            pstats.dAp[nxt] = 0.0;
+        }
+
+        float rzCur = pstats.rz[cur];
+        float dApCur = pstats.dAp[cur];
+        float alpha = (dApCur > 1e-30 * max(rzCur, 1e-30)) ? (rzCur / dApCur) : 0.0;
+
+        uint nType = nodeType[gNode];
+        bool isFluid = (nType == NODE_FLUID_INCOMP);
+        float rNew = 0.0;
+        float diagInvVal = 0.0;
+        if (isFluid) {
+            phi[gNode] += alpha * pcgD[gNode];
+            rNew = pcgR[gNode] - alpha * pcgQ[gNode];
+            diagInvVal = rhsDiag[gNode].y;
+            pcgR[gNode] = rNew;
+        }
+        float zNew = applyBrickSsorPrecond(lid, loc, rNew, diagInvVal, isFluid);
+        float coarseRSum = wgSum64(rNew, lid);
+        if (lid == 0u) {
+            float cVal = coarseRSum * coarseMeta[brickIdx].x;
+            sReduce[0] = cVal;
+        }
+        barrier();
+        float cBroadcast = sReduce[0];
+        barrier();
+        if (isFluid) {
+            zNew += cBroadcast;
+            pcgZ[gNode] = zNew;
+        }
+
+        float rzNextSum = wgSum64(rNew * zNew, lid);
+        if (lid == 0u && rzNextSum != 0.0) {
+            atomicAdd(pstats.rz[nxt], rzNextSum);
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 6: PCG_UPDATE_D — d = z + beta * d
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_PCG_UPDATE_D) {
+        uint cur = push.substep & 1u;
+        uint nxt = 1u - cur;
+        float rzCur = pstats.rz[cur];
+        float rzNxt = pstats.rz[nxt];
+        float beta = (rzCur > 1e-30) ? (rzNxt / rzCur) : 0.0;
+
+        if (nodeType[gNode] == NODE_FLUID_INCOMP) {
+            pcgD[gNode] = pcgZ[gNode] + beta * pcgD[gNode];
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 7: Optional Red-Black SOR Sweep (push.flags & 1u = color 0 or 1)
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_RB_SOR) {
+        uint color = push.flags & 1u;
+        uint parity = uint(cell.x + cell.y + cell.z) & 1u;
+        if (parity != color) return;
+        if (nodeType[gNode] != NODE_FLUID_INCOMP) return;
+
+        vec2 rd = rhsDiag[gNode];
+        if (rd.y <= 0.0) return;
+
+        const ivec3 faceDirs[6] = ivec3[6](
+            ivec3( 1, 0, 0), ivec3(-1, 0, 0),
+            ivec3( 0, 1, 0), ivec3( 0,-1, 0),
+            ivec3( 0, 0, 1), ivec3( 0, 0,-1)
+        );
+        float nbSum = 0.0;
+        for (int f = 0; f < 6; ++f) {
+            bool hasNb; uint nbNode; uint nbType;
+            fetchNeighborInfo(brickIdx, loc, cell, faceDirs[f], hasNb, nbNode, nbType);
+            if (nbType == NODE_FLUID_INCOMP && hasNb) {
+                nbSum += phi[nbNode];
+            }
+        }
+        float phiGS = (rd.x + nbSum) * rd.y;
+        float phiOld = phi[gNode];
+        phi[gNode] = phiOld + P.omegaSor * (phiGS - phiOld);
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 8: APPLY_GRAD_P — Project gvel: v* = v - (dt/rho)*grad p (Ma < 0.1)
+    //         Strictly skips compressible bricks (Ma >= 0.1)!
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_APPLY_GRAD_P) {
+        // Compressible brick guard: leave gvel bit-for-bit untouched!
+        if (brickMach[brickIdx] >= P.machThreshold) return;
+
+        uint nType = nodeType[gNode];
+        if (nType == NODE_FLUID_COMP) return;
+
+        float phiSelf = (nType == NODE_FLUID_INCOMP) ? phi[gNode] : 0.0;
+        vec3 v = gvel[gNode].v0;
+        bool modified = false;
+
+        const ivec3 dirs[3] = ivec3[3](ivec3(1, 0, 0), ivec3(0, 1, 0), ivec3(0, 0, 1));
+        for (int d = 0; d < 3; ++d) {
+            bool hasP; uint nbP; uint typeP;
+            fetchNeighborInfo(brickIdx, loc, cell, dirs[d], hasP, nbP, typeP);
+
+            // Only modify faces adjacent to at least one incompressible fluid node
+            if (nType != NODE_FLUID_INCOMP && typeP != NODE_FLUID_INCOMP) continue;
+            // Never alter faces bordering a compressible shock brick
+            if (typeP == NODE_FLUID_COMP) continue;
+
+            if (nType == NODE_SOLID_WALL || typeP == NODE_SOLID_WALL) {
+                // Solid-wall Neumann no-penetration constraint
+                v[d] = 0.0;
+                modified = true;
+            } else {
+                float phiP = (typeP == NODE_FLUID_INCOMP && hasP) ? phi[nbP] : 0.0;
+                v[d] -= (phiP - phiSelf);
+                modified = true;
+            }
+        }
+
+        if (modified) {
+            gvel[gNode].v0 = v;
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pass 9: MEASURE_DIV — Post-Projection Divergence & Peak Physical Pressure
+    // -------------------------------------------------------------------------
+    if (push.passMode == PROJ_PASS_MEASURE_DIV) {
+        uint nType = nodeType[gNode];
+        float divVal = 0.0;
+        float pAbsPa = 0.0;
+        float r2Val  = 0.0;
+
+        if (nType == NODE_FLUID_INCOMP) {
+            vec3 vSelf = gvel[gNode].v0;
+            const ivec3 dirs[3] = ivec3[3](ivec3(1, 0, 0), ivec3(0, 1, 0), ivec3(0, 0, 1));
+            float divSum = 0.0;
+            for (int d = 0; d < 3; ++d) {
+                bool hasP; uint nbP; uint typeP;
+                fetchNeighborInfo(brickIdx, loc, cell, dirs[d], hasP, nbP, typeP);
+                float uPlus = (typeP == NODE_SOLID_WALL) ? 0.0 : vSelf[d];
+
+                bool hasM; uint nbM; uint typeM;
+                fetchNeighborInfo(brickIdx, loc, cell, -dirs[d], hasM, nbM, typeM);
+                float uMinus = (typeM == NODE_SOLID_WALL) ? 0.0 : (hasM ? gvel[nbM].v0[d] : 0.0);
+
+                divSum += (uPlus - uMinus);
+            }
+            divVal = divSum * P.invDx;
+            pAbsPa = abs(phi[gNode]) * (P.rho0 * P.dx * P.invDt);
+            float rk = pcgR[gNode];
+            r2Val = rk * rk;
+        }
+
+        float div2Sum = wgSum64(divVal * divVal, lid);
+        float rk2Sum  = wgSum64(r2Val, lid);
+        float maxDiv  = wgMax64(abs(divVal), lid);
+        float maxP    = wgMax64(pAbsPa, lid);
+
+        if (lid == 0u) {
+            if (div2Sum != 0.0) atomicAdd(pstats.sumDiv2After, div2Sum);
+            if (rk2Sum  != 0.0) atomicAdd(pstats.rkNorm2, rk2Sum);
+            ATOMIC_MAX_FLOAT_NONNEG(pstats.maxDivAfterBits, maxDiv);
+            ATOMIC_MAX_FLOAT_NONNEG(pstats.maxPressureBits, maxP);
+        }
+        return;
+    }
+}

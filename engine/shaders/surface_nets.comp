@@ -1,0 +1,771 @@
+#version 450
+// Per-Body GPU Surface Nets Compute Pipeline on the 4x4x4 Sparse Brick Grid (Vulkan 1.3).
+//
+// Reads directly from SimEngine's unified Set 0 (common_3d.glsl: activeBricks[], brickNeighbors[],
+// brickRuns[], sortIndices[], particle SoA px_m/ph0/ph1/ph2_s/pz/pc2_f/x0_crack, FrameUbo3D)
+// and writes Surface Nets scratch & mesh output buffers in Set 1.
+//
+// Multi-pass dispatch modes (selected via Push3D::passMode):
+//   SN_PASS_CLEAR          (0): Indirect (activeBrickCount x 64) clear of per-node fields & cellToVert.
+//   SN_PASS_SPLAT          (1): Indirect (runCount x 256) per-body density + attribute splat with
+//                               7x7x7 SMEM halo and anisotropic crack-plane density suppression
+//                               (damage_D > crackThreshold along x0_crack normal).
+//   SN_PASS_VERTICES       (2): Indirect (activeBrickCount x 64) dual vertex placement at zero-crossing
+//                               edge centroid, validity-weighted trilinear attribute interpolation, and
+//                               central-difference outward normal estimation (from 7x7x7 SMEM phi cache).
+//   SN_PASS_QUADS          (3): Indirect (activeBrickCount x 64) +X/+Y/+Z crossing edge quad -> 2-tri
+//                               emission via brickNeighbors[brick*27] (zero hash lookups!), writing
+//                               VkDrawIndexedIndirectCommand & smoothDispatchArgs.
+//   SN_PASS_SMOOTH_COMPUTE (4): Indirect (ceil(vertCount/256) x 256) Taubin/Laplacian neighbor average
+//                               over 6-connected same-side dual vertices (preserves sharp crack fissures).
+//   SN_PASS_SMOOTH_APPLY   (5): Indirect (ceil(vertCount/256) x 256) apply smoothed position & refresh
+//                               smooth outward normal from phi_eff gradient.
+#extension GL_EXT_shader_atomic_float : require
+#include "common_3d.glsl"
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#define SN_PASS_CLEAR          0u
+#define SN_PASS_SPLAT          1u
+#define SN_PASS_VERTICES       2u
+#define SN_PASS_QUADS          3u
+#define SN_PASS_SMOOTH_COMPUTE 4u
+#define SN_PASS_SMOOTH_APPLY   5u
+
+#define INVALID_VERT           0xFFFFFFFFu
+
+// 64-byte std430 SurfaceVertex matching engine/include/engine/surface_nets.h
+struct SurfaceVertex {
+    vec4 pos_fiber;   // xyz = world position [m],     w = fiber_s [0..1]
+    vec4 normal_dmg;  // xyz = smooth outward normal,  w = damage_D [0..1]
+    vec4 attr0;       // x = T_K, y = f_mart, z = f_pearl, w = oxide_nm
+    vec4 attr1;       // xyz = X0 [m],                 w = f_aust
+};
+
+struct DrawIndexedIndirectCmd {
+    uint indexCount;
+    uint instanceCount;
+    uint firstIndex;
+    int  vertexOffset;
+    uint firstInstance;
+};
+
+struct SnCounters {
+    uint  vertCount;
+    uint  indexCount;
+    uint  vertOverflow;
+    uint  indexOverflow;
+    uvec4 smoothDispatchArgs;
+};
+
+layout(std140, set = 1, binding = 0) uniform SnParamsUbo {
+    uint  targetBodyId;
+    uint  maxVertices;
+    uint  maxIndices;
+    uint  maxBricks;
+    float phiIso;
+    float crackThreshold;
+    float crackCarveGain;
+    float densityScale;
+    uint  flags;
+    uint  pad0;
+    uint  pad1;
+    uint  pad2;
+} SN;
+
+// Per-brick-node scalar density & attribute accumulation buffers (indexed by brickIdx * 64 + lid)
+layout(std430, set = 1, binding = 1)  buffer SnNode0_Buf        { vec4  snNode0[]; };      // (phi, attrW, crackSup, dmgW)
+layout(std430, set = 1, binding = 2)  buffer SnNode1_Buf        { vec4  snNode1[]; };      // (T_K*w, f_mart*w, f_pearl*w, oxide_nm*w)
+layout(std430, set = 1, binding = 3)  buffer SnNode2_Buf        { vec4  snNode2[]; };      // (X0.x*w, X0.y*w, X0.z*w, fiber_s*w)
+layout(std430, set = 1, binding = 4)  buffer SnNode3_Buf        { float snNode3[]; };      // (f_aust*w)
+layout(std430, set = 1, binding = 5)  buffer CellToVert_Buf     { uint  cellToVert[]; };
+layout(std430, set = 1, binding = 6)  buffer VertCellRef_Buf    { uint  vertCellRef[]; };
+layout(std430, set = 1, binding = 7)  buffer SurfaceVerts_Buf   { SurfaceVertex vertices[]; };
+layout(std430, set = 1, binding = 8)  buffer SurfaceIndices_Buf { uint  indices[]; };
+layout(std430, set = 1, binding = 9)  buffer IndirectDraw_Buf   { DrawIndexedIndirectCmd indirectDraw; };
+layout(std430, set = 1, binding = 10) buffer SnCounters_Buf     { SnCounters snCounters; };
+layout(std430, set = 1, binding = 11) buffer SmoothScratch_Buf  { vec4  smoothScratch[]; };
+
+// Compact SMEM: 343 floats for 7x7x7 phi halo (1,372 B) + 9x343 ints for fast batch splat (12,348 B)
+// Total SMEM = 13,720 B (< 16 KB guaranteed minimum on all Vulkan 1.3 devices!)
+shared float sPhiHalo[HALO_NODES];
+shared int   sAcc0[HALO_NODES];
+shared int   sAcc1[HALO_NODES];
+shared int   sAcc2[HALO_NODES];
+shared int   sAcc3[HALO_NODES];
+shared int   sAcc4[HALO_NODES];
+shared int   sAcc5[HALO_NODES];
+shared int   sAcc6[HALO_NODES];
+shared int   sAcc7[HALO_NODES];
+shared int   sAcc8[HALO_NODES];
+shared uint  sMaxAbsX0Bits;
+
+uint haloIdx(ivec3 h) {
+    return uint((h.z * HALO_DIM + h.y) * HALO_DIM + h.x);
+}
+
+float evalPhiEff(uint gNode) {
+    vec4 n0 = snNode0[gNode];
+    return max(0.0, n0.x - n0.z);
+}
+
+float samplePhiBrick(uint brickIdx, ivec3 rel) {
+    uint nbNode;
+    if (!resolveBrickNode(brickIdx, rel, nbNode)) return 0.0;
+    return evalPhiEff(nbNode);
+}
+
+// Central-difference outward gradient (-grad phi_eff) at a cell corner using 7x7x7 SMEM halo.
+// rel is in [0..4]^3, so h = rel + 1 is in [1..5]^3 and h +/- 1 is strictly inside [0..6]^3.
+vec3 cornerOutwardGradSmem(ivec3 rel) {
+    ivec3 h = rel + ivec3(1);
+    float gx = sPhiHalo[haloIdx(h + ivec3(1, 0, 0))] - sPhiHalo[haloIdx(h - ivec3(1, 0, 0))];
+    float gy = sPhiHalo[haloIdx(h + ivec3(0, 1, 0))] - sPhiHalo[haloIdx(h - ivec3(0, 1, 0))];
+    float gz = sPhiHalo[haloIdx(h + ivec3(0, 0, 1))] - sPhiHalo[haloIdx(h - ivec3(0, 0, 1))];
+    return -0.5 * vec3(gx, gy, gz);
+}
+
+// Direct global central-difference outward gradient (used in Pass 3 normal refresh)
+vec3 cornerOutwardGradGlobal(uint brickIdx, ivec3 rel) {
+    float gx = samplePhiBrick(brickIdx, rel + ivec3(1, 0, 0)) - samplePhiBrick(brickIdx, rel - ivec3(1, 0, 0));
+    float gy = samplePhiBrick(brickIdx, rel + ivec3(0, 1, 0)) - samplePhiBrick(brickIdx, rel - ivec3(0, 1, 0));
+    float gz = samplePhiBrick(brickIdx, rel + ivec3(0, 0, 1)) - samplePhiBrick(brickIdx, rel - ivec3(0, 0, 1));
+    return -0.5 * vec3(gx, gy, gz);
+}
+
+vec3 safeNormalize(vec3 v, vec3 fallback) {
+    float l2 = dot(v, v);
+    if (l2 > 1e-24 && !isnan(l2) && !isinf(l2)) {
+        return v * inversesqrt(l2);
+    }
+    return fallback;
+}
+
+// ============================================================================
+// Pass 0: Indirect Active-Brick Clear
+// ============================================================================
+void runPassClear() {
+    uint brickIdx = gl_WorkGroupID.x;
+    uint nBricks = min(counters.activeBrickCount, SN.maxBricks);
+    if (brickIdx >= nBricks) return;
+
+    uint lid = gl_LocalInvocationID.x;
+    uint gNode = brickIdx * BRICK_NODES + lid;
+
+    snNode0[gNode]    = vec4(0.0);
+    snNode1[gNode]    = vec4(0.0);
+    snNode2[gNode]    = vec4(0.0);
+    snNode3[gNode]    = 0.0;
+    cellToVert[gNode] = INVALID_VERT;
+}
+
+// ============================================================================
+// Pass 1: Per-Body Density & Attribute Splat with Crack-Normal Suppression
+// ============================================================================
+void runPassSplat() {
+    uint runIdx = gl_WorkGroupID.x;
+    if (runIdx >= counters.runCount) return;
+
+    BrickRun run = brickRuns[runIdx];
+    uint brickIdx = run.brick_id;
+    uint nBricks = min(counters.activeBrickCount, SN.maxBricks);
+    if (brickIdx >= nBricks || run.runCount == 0u) return;
+
+    // In multi-body mode (U.contact.y == 0.0), skip non-matching body runs immediately.
+    bool singleField = (U.contact.y != 0.0);
+    if (SN.targetBodyId != 0u && !singleField && run.body_id != SN.targetBodyId) {
+        return;
+    }
+
+    uint lid = gl_LocalInvocationID.x;
+    ivec3 brickOrigin = ivec3(activeBricks[brickIdx].xyz) * int(BRICK_DIM);
+    uint runEnd = run.runStart + run.runCount;
+    float ppc = max(U.gravityDir.w, 1.0);
+    float baseOcc = SN.densityScale / ppc;
+
+    // Fixed-point SMEM scales (for 64-particle batches, max sum <= 64, well below INT32_MAX = 2.14e9)
+    const float S_UNIT = 1.0e7;   // phi, attrW, crack, dmg, f_mart, f_pearl, f_aust, fiber (64 * 1e7 = 6.4e8)
+    const float S_TEMP = 1.0e3;   // T_K [K] & oxide_nm [nm] (64 * 5000 * 1e3 = 3.2e8)
+
+    for (uint batchBase = run.runStart; batchBase < runEnd; batchBase += 64u) {
+        // Clear 9-channel SMEM halo
+        for (uint h = lid; h < HALO_NODES; h += 64u) {
+            sAcc0[h] = 0;
+            sAcc1[h] = 0;
+            sAcc2[h] = 0;
+            sAcc3[h] = 0;
+            sAcc4[h] = 0;
+            sAcc5[h] = 0;
+            sAcc6[h] = 0;
+            sAcc7[h] = 0;
+            sAcc8[h] = 0;
+        }
+        if (lid == 0u) {
+            sMaxAbsX0Bits = floatBitsToUint(1.0);
+        }
+        barrier();
+
+        uint sIdx = batchBase + lid;
+        bool activeP = (sIdx < runEnd);
+
+        ivec3 relBase = ivec3(0);
+        vec3  wX = vec3(0.0);
+        vec3  wY = vec3(0.0);
+        vec3  wZ = vec3(0.0);
+        vec3  fx = vec3(0.0);
+        float occP = 0.0;
+        float dmgD = 0.0;
+        float crackSev = 0.0;
+        vec3  crackNrm = vec3(1.0, 0.0, 0.0);
+        bool  hasCrackNrm = false;
+        vec3  x0Pos = vec3(0.0);
+        float fAust = 0.0;
+        float fiberS = 0.0;
+
+        if (activeP) {
+            uint pIdx = sortIndices[sIdx];
+            uvec4 pm = px_m[pIdx];
+            uint pBody = max(rawBodyOf(pm.w), 1u);
+            if (SN.targetBodyId != 0u && pBody != SN.targetBodyId) {
+                activeP = false;
+            } else {
+                ivec3 base;
+                gridCoords3D(pm.xyz, base, fx);
+                relBase = base - brickOrigin;
+
+                // Ensure particle stencil fits inside 7x7x7 SMEM halo [-1..5]^3
+                if (any(lessThan(relBase, ivec3(-1))) || any(greaterThan(relBase, ivec3(3)))) {
+                    activeP = false;
+                } else {
+                    vec3 d0 = 1.5 - fx;
+                    vec3 d1 = fx - 1.0;
+                    vec3 d2 = fx - 0.5;
+                    wX = vec3(0.5 * d0.x * d0.x, 0.75 - d1.x * d1.x, 0.5 * d2.x * d2.x);
+                    wY = vec3(0.5 * d0.y * d0.y, 0.75 - d1.y * d1.y, 0.5 * d2.y * d2.y);
+                    wZ = vec3(0.5 * d0.z * d0.z, 0.75 - d1.z * d1.z, 0.5 * d2.z * d2.z);
+
+                    // Deformation-aware particle occupancy (preserves volume under large strain)
+                    mat3 H = loadH(pIdx);
+                    float volRatio = clamp(1.0 + jMinusOne3(H), 0.35, 3.0);
+                    occP = baseOcc * volRatio;
+
+                    vec4 ph2s = ph2_s[pIdx];
+                    dmgD = clamp(ph2s.z, 0.0, 1.0);
+                    MicroState ms = unpackPz(pz[pIdx]);
+                    fAust = clamp(ms.f_1, 0.0, 1.0);
+                    float fMart  = clamp(ms.f_2, 0.0, 1.0);
+                    float fPearl = clamp(ms.f_3, 0.0, 1.0);
+                    float tK     = clamp(ms.T_cached_K, 0.0, 10000.0);
+                    float oxNm   = clamp(ms.oxide_nm, 0.0, 10000.0);
+
+                    vec3 fiberAxis;
+                    unpackFiberTex(pc2_f[pIdx].y, fiberAxis, fiberS);
+
+                    vec4 x0c = x0_crack[pIdx];
+                    x0Pos = x0c.xyz;
+                    uint crackWord = floatBitsToUint(x0c.w);
+                    uint crackAux = (crackWord >> 24u) & 0xFFu;
+                    float unusedAux;
+                    unpackFiberTex(crackWord, crackNrm, unusedAux);
+                    hasCrackNrm = (crackAux != 0u);
+
+                    // Track max |X0| in this batch for overflow-free Phase B X0 splat
+                    float maxX0 = max(max(abs(x0Pos.x), abs(x0Pos.y)), abs(x0Pos.z));
+                    if (!isnan(maxX0) && !isinf(maxX0)) {
+                        atomicMax(sMaxAbsX0Bits, floatBitsToUint(maxX0));
+                    }
+
+                    // Crack severity for damage_D > crackThreshold (default 0.65)
+                    if (dmgD > SN.crackThreshold) {
+                        crackSev = clamp((dmgD - SN.crackThreshold) / max(1.0 - SN.crackThreshold, 1e-4), 0.0, 1.0);
+                    }
+
+                    // Phase A: Splat 9 primary channels into SMEM halo
+                    // [0]=phi, [1]=attrW, [2]=crackSup, [3]=dmgW, [4]=T*w, [5]=fMart*w, [6]=fPearl*w, [7]=oxide*w, [8]=fiber*w
+                    for (int oz = 0; oz < 3; ++oz) {
+                        float wz = wZ[oz];
+                        for (int oy = 0; oy < 3; ++oy) {
+                            float wyz = wY[oy] * wz;
+                            for (int ox = 0; ox < 3; ++ox) {
+                                float w = wX[ox] * wyz;
+                                if (w <= 1e-9) continue;
+
+                                ivec3 h = relBase + ivec3(ox + 1, oy + 1, oz + 1);
+                                uint hIdx = haloIdx(h);
+
+                                float aw = occP * w;
+                                float phiAdd = aw * (1.0 - crackSev);
+                                float crackAdd = 0.0;
+                                if (crackSev > 0.0) {
+                                    // r = node_cell - particle_cell in grid cell units
+                                    vec3 r = vec3(float(ox), float(oy), float(oz)) - fx;
+                                    float cKernel = 0.5;
+                                    if (hasCrackNrm) {
+                                        float dPerp = abs(dot(r, crackNrm));
+                                        cKernel = exp(-2.5 * dPerp * dPerp);
+                                    }
+                                    crackAdd = aw * crackSev * SN.crackCarveGain * cKernel;
+                                }
+
+                                atomicAdd(sAcc0[hIdx], int(round(phiAdd * S_UNIT)));
+                                atomicAdd(sAcc1[hIdx], int(round(aw * S_UNIT)));
+                                if (crackAdd > 0.0) {
+                                    atomicAdd(sAcc2[hIdx], int(round(crackAdd * S_UNIT)));
+                                }
+                                if (dmgD > 0.0) {
+                                    atomicAdd(sAcc3[hIdx], int(round(aw * dmgD * S_UNIT)));
+                                }
+                                atomicAdd(sAcc4[hIdx], int(round(aw * tK * S_TEMP)));
+                                atomicAdd(sAcc5[hIdx], int(round(aw * fMart * S_UNIT)));
+                                atomicAdd(sAcc6[hIdx], int(round(aw * fPearl * S_UNIT)));
+                                if (oxNm > 0.0) {
+                                    atomicAdd(sAcc7[hIdx], int(round(aw * oxNm * S_TEMP)));
+                                }
+                                if (fiberS > 0.0) {
+                                    atomicAdd(sAcc8[hIdx], int(round(aw * fiberS * S_UNIT)));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        barrier();
+
+        // Flush Phase A SMEM halo to global snNode0/1/2.w via brickNeighbors[] (zero hash lookups!)
+        const float invUnit = 1.0 / S_UNIT;
+        const float invTemp = 1.0 / S_TEMP;
+        for (uint h = lid; h < HALO_NODES; h += 64u) {
+            int iW = sAcc1[h];
+            int iC = sAcc2[h];
+            if (iW == 0 && iC == 0) continue;
+
+            int hz = int(h / 49u);
+            int rem = int(h - uint(hz) * 49u);
+            int hy = rem / 7;
+            int hx = rem - hy * 7;
+            ivec3 rel = ivec3(hx - 1, hy - 1, hz - 1);
+
+            uint gNode;
+            if (!resolveBrickNode(brickIdx, rel, gNode)) continue;
+
+            if (sAcc0[h] != 0) atomicAdd(snNode0[gNode].x, float(sAcc0[h]) * invUnit);
+            if (iW != 0)       atomicAdd(snNode0[gNode].y, float(iW) * invUnit);
+            if (iC != 0)       atomicAdd(snNode0[gNode].z, float(iC) * invUnit);
+            if (sAcc3[h] != 0) atomicAdd(snNode0[gNode].w, float(sAcc3[h]) * invUnit);
+
+            if (sAcc4[h] != 0) atomicAdd(snNode1[gNode].x, float(sAcc4[h]) * invTemp);
+            if (sAcc5[h] != 0) atomicAdd(snNode1[gNode].y, float(sAcc5[h]) * invUnit);
+            if (sAcc6[h] != 0) atomicAdd(snNode1[gNode].z, float(sAcc6[h]) * invUnit);
+            if (sAcc7[h] != 0) atomicAdd(snNode1[gNode].w, float(sAcc7[h]) * invTemp);
+
+            if (sAcc8[h] != 0) atomicAdd(snNode2[gNode].w, float(sAcc8[h]) * invUnit);
+        }
+        barrier();
+
+        // Phase B: Reuse sAcc0..3 for X0.xyz * w and f_aust * w (keeps SMEM < 14 KB!)
+        for (uint h = lid; h < HALO_NODES; h += 64u) {
+            sAcc0[h] = 0;
+            sAcc1[h] = 0;
+            sAcc2[h] = 0;
+            sAcc3[h] = 0;
+        }
+        barrier();
+
+        float maxAbsX0 = max(uintBitsToFloat(sMaxAbsX0Bits), 1.0);
+        float scaleX0 = 1.0e7 / maxAbsX0;
+        float invScaleX0 = maxAbsX0 * 1.0e-7;
+
+        if (activeP) {
+            for (int oz = 0; oz < 3; ++oz) {
+                float wz = wZ[oz];
+                for (int oy = 0; oy < 3; ++oy) {
+                    float wyz = wY[oy] * wz;
+                    for (int ox = 0; ox < 3; ++ox) {
+                        float w = wX[ox] * wyz;
+                        if (w <= 1e-9) continue;
+
+                        ivec3 h = relBase + ivec3(ox + 1, oy + 1, oz + 1);
+                        uint hIdx = haloIdx(h);
+                        float aw = occP * w;
+
+                        atomicAdd(sAcc0[hIdx], int(round(aw * x0Pos.x * scaleX0)));
+                        atomicAdd(sAcc1[hIdx], int(round(aw * x0Pos.y * scaleX0)));
+                        atomicAdd(sAcc2[hIdx], int(round(aw * x0Pos.z * scaleX0)));
+                        if (fAust > 0.0) {
+                            atomicAdd(sAcc3[hIdx], int(round(aw * fAust * S_UNIT)));
+                        }
+                    }
+                }
+            }
+        }
+        barrier();
+
+        for (uint h = lid; h < HALO_NODES; h += 64u) {
+            if (sAcc0[h] == 0 && sAcc1[h] == 0 && sAcc2[h] == 0 && sAcc3[h] == 0) continue;
+
+            int hz = int(h / 49u);
+            int rem = int(h - uint(hz) * 49u);
+            int hy = rem / 7;
+            int hx = rem - hy * 7;
+            ivec3 rel = ivec3(hx - 1, hy - 1, hz - 1);
+
+            uint gNode;
+            if (!resolveBrickNode(brickIdx, rel, gNode)) continue;
+
+            if (sAcc0[h] != 0) atomicAdd(snNode2[gNode].x, float(sAcc0[h]) * invScaleX0);
+            if (sAcc1[h] != 0) atomicAdd(snNode2[gNode].y, float(sAcc1[h]) * invScaleX0);
+            if (sAcc2[h] != 0) atomicAdd(snNode2[gNode].z, float(sAcc2[h]) * invScaleX0);
+            if (sAcc3[h] != 0) atomicAdd(snNode3[gNode],   float(sAcc3[h]) * invUnit);
+        }
+        barrier();
+    }
+}
+
+// ============================================================================
+// Pass 2: Dual Vertex Placement + Attribute Interpolation + Smooth Normal
+// ============================================================================
+const ivec3 kCornerOff[8] = ivec3[8](
+    ivec3(0, 0, 0), ivec3(1, 0, 0), ivec3(0, 1, 0), ivec3(1, 1, 0),
+    ivec3(0, 0, 1), ivec3(1, 0, 1), ivec3(0, 1, 1), ivec3(1, 1, 1)
+);
+
+const uvec2 kCubeEdges[12] = uvec2[12](
+    uvec2(0u, 1u), uvec2(2u, 3u), uvec2(4u, 5u), uvec2(6u, 7u), // X edges
+    uvec2(0u, 2u), uvec2(1u, 3u), uvec2(4u, 6u), uvec2(5u, 7u), // Y edges
+    uvec2(0u, 4u), uvec2(1u, 5u), uvec2(2u, 6u), uvec2(3u, 7u)  // Z edges
+);
+
+void runPassVertices() {
+    uint brickIdx = gl_WorkGroupID.x;
+    uint nBricks = min(counters.activeBrickCount, SN.maxBricks);
+    if (brickIdx >= nBricks) return;
+
+    uint lid = gl_LocalInvocationID.x;
+
+    // Collaboratively load 7x7x7 = 343 phi_eff values into SMEM ([-1..5]^3 relative to brickOrigin)
+    for (uint h = lid; h < HALO_NODES; h += 64u) {
+        int hz = int(h / 49u);
+        int rem = int(h - uint(hz) * 49u);
+        int hy = rem / 7;
+        int hx = rem - hy * 7;
+        ivec3 rel = ivec3(hx - 1, hy - 1, hz - 1);
+        sPhiHalo[h] = samplePhiBrick(brickIdx, rel);
+    }
+    barrier();
+
+    ivec3 loc = ivec3(int(lid & 3u), int((lid >> 2u) & 3u), int((lid >> 4u) & 3u));
+    ivec3 brickOrigin = ivec3(activeBricks[brickIdx].xyz) * int(BRICK_DIM);
+    ivec3 cell = brickOrigin + loc;
+
+    float cPhi[8];
+    uint mask = 0u;
+    for (uint m = 0u; m < 8u; ++m) {
+        ivec3 h = loc + kCornerOff[m] + ivec3(1);
+        float p = sPhiHalo[haloIdx(h)];
+        cPhi[m] = p;
+        if (p >= SN.phiIso) {
+            mask |= (1u << m);
+        }
+    }
+
+    if (mask == 0u || mask == 255u) {
+        return;
+    }
+
+    // Surface Nets dual vertex = centroid of all zero-crossing edge intersections.
+    // Clamping t to [1e-3, 1 - 1e-3] keeps every vertex strictly inside its cell,
+    // guaranteeing zero coincident dual vertices and zero degenerate triangles.
+    vec3 sumU = vec3(0.0);
+    float crossCount = 0.0;
+    for (uint e = 0u; e < 12u; ++e) {
+        uint a = kCubeEdges[e].x;
+        uint b = kCubeEdges[e].y;
+        uint sa = (mask >> a) & 1u;
+        uint sb = (mask >> b) & 1u;
+        if (sa == sb) continue;
+
+        float pa = cPhi[a];
+        float pb = cPhi[b];
+        float denom = pb - pa;
+        float t = (abs(denom) > 1e-12) ? ((SN.phiIso - pa) / denom) : 0.5;
+        t = clamp(t, 1e-3, 1.0 - 1e-3);
+
+        vec3 ua = vec3(kCornerOff[a]);
+        vec3 ub = vec3(kCornerOff[b]);
+        sumU += mix(ua, ub, t);
+        crossCount += 1.0;
+    }
+
+    vec3 u = (crossCount > 0.0) ? (sumU / crossCount) : vec3(0.5);
+    u = clamp(u, vec3(1e-3), vec3(1.0 - 1e-3));
+
+    float dx = U.grid.x;
+    vec3 worldPos = (vec3(cell) + u) * dx;
+
+    // Smooth outward normal via trilinearly interpolated central-difference gradient of phi_eff
+    vec3 gradSmooth = vec3(0.0);
+    vec4 sumAttr0 = vec4(0.0); // (T_K, f_mart, f_pearl, oxide_nm)
+    vec4 sumAttr1 = vec4(0.0); // (X0.xyz, f_aust)
+    float sumDmg = 0.0;
+    float sumFiber = 0.0;
+    float sumAttrW = 0.0;
+
+    for (uint m = 0u; m < 8u; ++m) {
+        ivec3 co = kCornerOff[m];
+        float wx = (co.x == 0) ? (1.0 - u.x) : u.x;
+        float wy = (co.y == 0) ? (1.0 - u.y) : u.y;
+        float wz = (co.z == 0) ? (1.0 - u.z) : u.z;
+        float wTri = wx * wy * wz;
+
+        gradSmooth += wTri * cornerOutwardGradSmem(loc + co);
+
+        uint nbNode;
+        if (resolveBrickNode(brickIdx, loc + co, nbNode)) {
+            vec4 n0 = snNode0[nbNode];
+            float aw = n0.y;
+            if (aw > 1e-12) {
+                // snNode1/2/3 already store (value * aw), so weighting by wTri automatically
+                // weights each corner by (wTri * aw), giving exact undiluted surface attributes!
+                sumAttr0 += wTri * snNode1[nbNode];
+                vec4 n2 = snNode2[nbNode];
+                sumAttr1 += wTri * vec4(n2.xyz, snNode3[nbNode]);
+                sumDmg   += wTri * n0.w;
+                sumFiber += wTri * n2.w;
+                sumAttrW += wTri * aw;
+            }
+        }
+    }
+
+    // Fallback to cell-local trilinear gradient if central difference vanishes
+    vec3 cellGrad = -vec3(
+        mix(mix(cPhi[1] - cPhi[0], cPhi[3] - cPhi[2], u.y), mix(cPhi[5] - cPhi[4], cPhi[7] - cPhi[6], u.y), u.z),
+        mix(mix(cPhi[2] - cPhi[0], cPhi[3] - cPhi[1], u.x), mix(cPhi[6] - cPhi[4], cPhi[7] - cPhi[5], u.x), u.z),
+        mix(mix(cPhi[4] - cPhi[0], cPhi[5] - cPhi[1], u.x), mix(cPhi[6] - cPhi[2], cPhi[7] - cPhi[3], u.x), u.y)
+    );
+    vec3 nrm = safeNormalize(gradSmooth, safeNormalize(cellGrad, vec3(0.0, 1.0, 0.0)));
+
+    vec4 attr0 = vec4(U.contact.x, 0.0, 0.0, 0.0);
+    vec4 attr1 = vec4(worldPos, 0.0);
+    float dmgOut = 0.0;
+    float fiberOut = 0.0;
+    if (sumAttrW > 1e-12) {
+        float invW = 1.0 / sumAttrW;
+        attr0    = sumAttr0 * invW;
+        attr1    = sumAttr1 * invW;
+        dmgOut   = clamp(sumDmg * invW, 0.0, 1.0);
+        fiberOut = clamp(sumFiber * invW, 0.0, 1.0);
+    }
+
+    uint vIdx = atomicAdd(snCounters.vertCount, 1u);
+    if (vIdx < SN.maxVertices) {
+        SurfaceVertex sv;
+        sv.pos_fiber  = vec4(worldPos, fiberOut);
+        sv.normal_dmg = vec4(nrm, dmgOut);
+        sv.attr0      = attr0;
+        sv.attr1      = attr1;
+        vertices[vIdx] = sv;
+        vertCellRef[vIdx] = (brickIdx << 6u) | lid;
+        cellToVert[brickIdx * BRICK_NODES + lid] = vIdx;
+    } else {
+        atomicAdd(snCounters.vertOverflow, 1u);
+    }
+}
+
+// ============================================================================
+// Pass 3 (Prompt Pass 2): Quad -> 2-Triangle Emission & Indirect Draw Args
+// ============================================================================
+uint lookupCellVert(uint brickIdx, ivec3 rel) {
+    uint nbNode;
+    if (!resolveBrickNode(brickIdx, rel, nbNode)) return INVALID_VERT;
+    return cellToVert[nbNode];
+}
+
+void emitQuad(uint v00, uint v10, uint v11, uint v01, bool flip) {
+    if (v00 == INVALID_VERT || v10 == INVALID_VERT || v11 == INVALID_VERT || v01 == INVALID_VERT) {
+        return;
+    }
+    uint baseIdx = atomicAdd(snCounters.indexCount, 6u);
+    if (baseIdx + 6u <= SN.maxIndices) {
+        // Choose shorter diagonal for better triangle aspect ratio on curved surfaces
+        vec3 p00 = vertices[v00].pos_fiber.xyz;
+        vec3 p10 = vertices[v10].pos_fiber.xyz;
+        vec3 p11 = vertices[v11].pos_fiber.xyz;
+        vec3 p01 = vertices[v01].pos_fiber.xyz;
+        vec3 d0 = p11 - p00;
+        vec3 d1 = p01 - p10;
+        bool useAltDiag = dot(d1, d1) < dot(d0, d0);
+
+        if (!useAltDiag) {
+            if (!flip) {
+                indices[baseIdx + 0u] = v00; indices[baseIdx + 1u] = v10; indices[baseIdx + 2u] = v11;
+                indices[baseIdx + 3u] = v00; indices[baseIdx + 4u] = v11; indices[baseIdx + 5u] = v01;
+            } else {
+                indices[baseIdx + 0u] = v00; indices[baseIdx + 1u] = v11; indices[baseIdx + 2u] = v10;
+                indices[baseIdx + 3u] = v00; indices[baseIdx + 4u] = v01; indices[baseIdx + 5u] = v11;
+            }
+        } else {
+            if (!flip) {
+                indices[baseIdx + 0u] = v00; indices[baseIdx + 1u] = v10; indices[baseIdx + 2u] = v01;
+                indices[baseIdx + 3u] = v10; indices[baseIdx + 4u] = v11; indices[baseIdx + 5u] = v01;
+            } else {
+                indices[baseIdx + 0u] = v00; indices[baseIdx + 1u] = v01; indices[baseIdx + 2u] = v10;
+                indices[baseIdx + 3u] = v10; indices[baseIdx + 4u] = v01; indices[baseIdx + 5u] = v11;
+            }
+        }
+        atomicMax(indirectDraw.indexCount, baseIdx + 6u);
+    } else {
+        atomicAdd(snCounters.indexOverflow, 1u);
+    }
+}
+
+void runPassQuads() {
+    uint brickIdx = gl_WorkGroupID.x;
+    uint nBricks = min(counters.activeBrickCount, SN.maxBricks);
+    if (brickIdx >= nBricks) return;
+
+    uint lid = gl_LocalInvocationID.x;
+    if (brickIdx == 0u && lid == 0u) {
+        uint vCnt = min(snCounters.vertCount, SN.maxVertices);
+        snCounters.smoothDispatchArgs = uvec4((vCnt + 63u) / 64u, 1u, 1u, 0u);
+    }
+
+    ivec3 loc = ivec3(int(lid & 3u), int((lid >> 2u) & 3u), int((lid >> 4u) & 3u));
+    uint gNode = brickIdx * BRICK_NODES + lid;
+    bool in0 = (evalPhiEff(gNode) >= SN.phiIso);
+
+    // +X edge: (loc) -> (loc + (1,0,0)); outward normal +X when in0 && !inX
+    {
+        bool inX = (samplePhiBrick(brickIdx, loc + ivec3(1, 0, 0)) >= SN.phiIso);
+        if (in0 != inX) {
+            uint v00 = lookupCellVert(brickIdx, loc + ivec3(0, -1, -1));
+            uint v10 = lookupCellVert(brickIdx, loc + ivec3(0,  0, -1));
+            uint v11 = lookupCellVert(brickIdx, loc + ivec3(0,  0,  0));
+            uint v01 = lookupCellVert(brickIdx, loc + ivec3(0, -1,  0));
+            emitQuad(v00, v10, v11, v01, !in0);
+        }
+    }
+
+    // +Y edge: (loc) -> (loc + (0,1,0)); outward normal +Y when in0 && !inY
+    {
+        bool inY = (samplePhiBrick(brickIdx, loc + ivec3(0, 1, 0)) >= SN.phiIso);
+        if (in0 != inY) {
+            uint v00 = lookupCellVert(brickIdx, loc + ivec3(-1, 0, -1));
+            uint v10 = lookupCellVert(brickIdx, loc + ivec3(-1, 0,  0));
+            uint v11 = lookupCellVert(brickIdx, loc + ivec3( 0, 0,  0));
+            uint v01 = lookupCellVert(brickIdx, loc + ivec3( 0, 0, -1));
+            emitQuad(v00, v10, v11, v01, !in0);
+        }
+    }
+
+    // +Z edge: (loc) -> (loc + (0,0,1)); outward normal +Z when in0 && !inZ
+    {
+        bool inZ = (samplePhiBrick(brickIdx, loc + ivec3(0, 0, 1)) >= SN.phiIso);
+        if (in0 != inZ) {
+            uint v00 = lookupCellVert(brickIdx, loc + ivec3(-1, -1, 0));
+            uint v10 = lookupCellVert(brickIdx, loc + ivec3( 0, -1, 0));
+            uint v11 = lookupCellVert(brickIdx, loc + ivec3( 0,  0, 0));
+            uint v01 = lookupCellVert(brickIdx, loc + ivec3(-1,  0, 0));
+            emitQuad(v00, v10, v11, v01, !in0);
+        }
+    }
+}
+
+// ============================================================================
+// Pass 4 & 5 (Optional Pass 3): Volume-Preserving Taubin / Laplacian Smoothing
+// ============================================================================
+const ivec3 kFaceDirs[6] = ivec3[6](
+    ivec3(-1,  0,  0), ivec3( 1,  0,  0),
+    ivec3( 0, -1,  0), ivec3( 0,  1,  0),
+    ivec3( 0,  0, -1), ivec3( 0,  0,  1)
+);
+
+void runPassSmoothCompute() {
+    uint vIdx = gl_GlobalInvocationID.x;
+    uint vCnt = min(snCounters.vertCount, SN.maxVertices);
+    if (vIdx >= vCnt) return;
+
+    uint ref = vertCellRef[vIdx];
+    uint brickIdx = ref >> 6u;
+    uint lid = ref & 63u;
+    ivec3 loc = ivec3(int(lid & 3u), int((lid >> 2u) & 3u), int((lid >> 4u) & 3u));
+    ivec3 cell = ivec3(activeBricks[brickIdx].xyz) * int(BRICK_DIM) + loc;
+
+    SurfaceVertex sv = vertices[vIdx];
+    vec3 p = sv.pos_fiber.xyz;
+    vec3 n = sv.normal_dmg.xyz;
+    float weight = uintBitsToFloat(push.aux);
+
+    vec3 sumNb = vec3(0.0);
+    float cnt = 0.0;
+    for (int d = 0; d < 6; ++d) {
+        uint nbV = lookupCellVert(brickIdx, loc + kFaceDirs[d]);
+        if (nbV == INVALID_VERT) continue;
+        SurfaceVertex nb = vertices[nbV];
+        // Normal-aware guard: never smooth across opposing crack fissure walls!
+        if (dot(n, nb.normal_dmg.xyz) > 0.25) {
+            sumNb += nb.pos_fiber.xyz;
+            cnt += 1.0;
+        }
+    }
+
+    vec3 pNew = p;
+    if (cnt > 0.0) {
+        vec3 avg = sumNb / cnt;
+        pNew = p + weight * (avg - p);
+        // Keep dual vertex safely inside its cell bounds so topology never self-intersects
+        float dx = U.grid.x;
+        vec3 cMin = (vec3(cell) + vec3(0.02)) * dx;
+        vec3 cMax = (vec3(cell) + vec3(0.98)) * dx;
+        pNew = clamp(pNew, cMin, cMax);
+    }
+
+    smoothScratch[vIdx] = vec4(pNew, 0.0);
+}
+
+void runPassSmoothApply() {
+    uint vIdx = gl_GlobalInvocationID.x;
+    uint vCnt = min(snCounters.vertCount, SN.maxVertices);
+    if (vIdx >= vCnt) return;
+
+    vec3 pNew = smoothScratch[vIdx].xyz;
+    vertices[vIdx].pos_fiber.xyz = pNew;
+
+    // On final smoothing apply (push.flags bit 0), refresh outward normal at updated cell position
+    if ((push.flags & 1u) != 0u) {
+        uint ref = vertCellRef[vIdx];
+        uint brickIdx = ref >> 6u;
+        uint lid = ref & 63u;
+        ivec3 loc = ivec3(int(lid & 3u), int((lid >> 2u) & 3u), int((lid >> 4u) & 3u));
+        ivec3 cell = ivec3(activeBricks[brickIdx].xyz) * int(BRICK_DIM) + loc;
+
+        float invDx = U.grid.y;
+        vec3 u = clamp(pNew * invDx - vec3(cell), vec3(0.0), vec3(1.0));
+        vec3 gradSmooth = vec3(0.0);
+        for (uint m = 0u; m < 8u; ++m) {
+            ivec3 co = kCornerOff[m];
+            float wx = (co.x == 0) ? (1.0 - u.x) : u.x;
+            float wy = (co.y == 0) ? (1.0 - u.y) : u.y;
+            float wz = (co.z == 0) ? (1.0 - u.z) : u.z;
+            gradSmooth += (wx * wy * wz) * cornerOutwardGradGlobal(brickIdx, loc + co);
+        }
+        vec3 oldN = vertices[vIdx].normal_dmg.xyz;
+        vertices[vIdx].normal_dmg.xyz = safeNormalize(gradSmooth, oldN);
+    }
+}
+
+void main() {
+    if (push.passMode == SN_PASS_CLEAR) {
+        runPassClear();
+    } else if (push.passMode == SN_PASS_SPLAT) {
+        runPassSplat();
+    } else if (push.passMode == SN_PASS_VERTICES) {
+        runPassVertices();
+    } else if (push.passMode == SN_PASS_QUADS) {
+        runPassQuads();
+    } else if (push.passMode == SN_PASS_SMOOTH_COMPUTE) {
+        runPassSmoothCompute();
+    } else if (push.passMode == SN_PASS_SMOOTH_APPLY) {
+        runPassSmoothApply();
+    }
+}

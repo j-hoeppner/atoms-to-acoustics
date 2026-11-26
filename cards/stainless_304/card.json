@@ -1,0 +1,111 @@
+{
+  "abi_version": 1,
+  "id": "stainless_304",
+  "name": "304 Austenitic Stainless Steel (Fe-18Cr-8Ni, TRIP Work-Hardening)",
+  "symbol": "SS 304",
+  "kind": "solid",
+  "alloy_family": "Fe-Cr-Ni",
+  "tier": 1,
+  "color": [
+    0.74,
+    0.77,
+    0.8
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "ASM Handbook AISI 304 (Fe-18Cr-8Ni) + Olson-Cohen TRIP calibration",
+    "umlip_model": "fp16_qat_austenitic_trip_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-26T20:46:35Z",
+    "reference_composition_wt_pct": 18.5,
+    "composition_unit": "wt_pct_Cr"
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 2100.0,
+    "x_min_wt_pct": 17.0,
+    "x_max_wt_pct": 20.0,
+    "p_max_GPa": 50.0,
+    "eps_dot_max_s": 1000000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 18.5,
+    "rho0_kg_m3": 7900.0,
+    "E_Pa": 195000000000.0,
+    "nu": 0.29,
+    "K_Pa": 154761904761.9,
+    "G_Pa": 75581395348.8,
+    "c_p_J_kgK": 500.0,
+    "k_W_mK": 16.2,
+    "alpha_th_1_K": 1.73e-05,
+    "T_solidus_K": 1673.0,
+    "T_liquidus_K": 1727.0,
+    "L_fusion_J_kg": 270000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 16.2,
+    "specific_heat_J_kgK": 500.0,
+    "expansion_1_K": 1.73e-05,
+    "melting_point_K": 1700.0,
+    "latent_heat_fusion_J_kg": 270000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_vrh_tait",
+    "cubic_Cij_alpha_GPa": {
+      "C11": 205.0,
+      "C12": 138.0,
+      "C44": 126.0,
+      "zener_A": 3.761
+    },
+    "tait_B_Pa": 38000000000.0,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 6950.0,
+    "eta_liq_Pa_s": 0.0058
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "austenitic_trip_work_hardening_amlp",
+    "yield_strength_Pa": 215000000.0,
+    "hardening_H_Pa": 1450000000.0,
+    "ultimate_strength_Pa": 580000000.0,
+    "elongation_at_break": 0.45,
+    "taylor_quinney_chi": 0.9
+  },
+  "phase_kinetics": {
+    "Md30_K": 303.0,
+    "T_reversion_K": 850.0,
+    "bain_eigenstrain_vol_frac": 0.025,
+    "K_TRIP_1_Pa": 3.8e-11,
+    "phase_slot_map": {
+      "f_liq": "liquid_304",
+      "f_aust_eq": "fcc_austenite",
+      "f_ferr_pearl_eq": "strain_induced_alpha_prime_martensite",
+      "f_cem_intermet_eq": "delta_ferrite_carbides"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 120000.0,
+    "jc_damage": {
+      "D1": 0.69,
+      "D2": 0.0,
+      "D3": 0.0,
+      "D4": 0.054,
+      "D5": 0.0
+    },
+    "cleavage_gamma_s_J_m2": 2.3,
+    "gsfe_gamma_usf_J_m2": 0.18,
+    "internal_friction_Q_inv_solid": 0.0004
+  }
+}

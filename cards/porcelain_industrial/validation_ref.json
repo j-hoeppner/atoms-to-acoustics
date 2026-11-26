@@ -1,0 +1,31 @@
+{
+  "abi_version": 1,
+  "card_id": "porcelain_industrial",
+  "reference_composition_wt_pct": 0.3,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_fire_K": 1573.0,
+      "T_tol_K": 10.0,
+      "c_p_293K_J_kgK": 840.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.02
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 5400.62,
+      "cp_uniaxial_m_s": 5770.54,
+      "cs_shear_m_s": 3457.39,
+      "specific_acoustic_c0_over_rho": 2.2503,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "brittle_ceramic_acoustics_3d": {
+      "porosity_pct": 0.3,
+      "flexural_sigma_f_Pa": 75000000.0,
+      "Gc_J_m2": 22.0,
+      "Q_inv": 0.0008,
+      "rel_tol": 0.1
+    }
+  }
+}

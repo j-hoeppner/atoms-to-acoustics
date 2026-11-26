@@ -1,0 +1,118 @@
+{
+  "abi_version": 1,
+  "id": "pa_cf_fdm",
+  "name": "FDM Carbon-Fiber Nylon PA12-CF (15 wt% Chopped CF)",
+  "symbol": "PA12-CF",
+  "kind": "solid",
+  "alloy_family": "FDM-Polymer",
+  "tier": 1,
+  "color": [
+    0.18,
+    0.2,
+    0.22
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "FDM additive-manufacturing thermomechanical literature calibration (PA12-CF)",
+    "umlip_model": "fp16_qat_anisotropic_fdm_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-26T20:46:34Z",
+    "reference_composition_wt_pct": 15.0,
+    "composition_unit": "wt_pct_CF"
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 620.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 25.0,
+    "p_max_GPa": 2.0,
+    "eps_dot_max_s": 10000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 15.0,
+    "rho0_kg_m3": 1200.0,
+    "E_Pa": 7500000000.0,
+    "nu": 0.34,
+    "K_Pa": 7812500000.0,
+    "G_Pa": 2798507462.7,
+    "c_p_J_kgK": 1550.0,
+    "k_W_mK": 0.45,
+    "alpha_th_1_K": 3.2e-05,
+    "T_g_K": 343.0,
+    "T_solidus_K": 451.0,
+    "T_liquidus_K": 475.0,
+    "L_fusion_J_kg": 65000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 0.45,
+    "specific_heat_J_kgK": 1550.0,
+    "expansion_1_K": 3.2e-05,
+    "glass_transition_K": 343.0,
+    "melting_point_K": 463.0,
+    "latent_heat_fusion_J_kg": 65000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_viscoelastic_tait",
+    "tait_B_Pa": 1953125000.0,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 1032.0,
+    "eta_liq_Pa_s": 120.0
+  },
+  "anisotropy": {
+    "axis_semantics": "fdm_build_normal_Z",
+    "mlp_input_index": 14,
+    "sigma_XY_Pa": 95000000.0,
+    "sigma_Z_Pa": 35000000.0,
+    "z_to_xy_strength_ratio": 0.3684,
+    "Gc_XY_J_m2": 5200.0,
+    "Gc_Z_J_m2": 480.0
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "fdm_anisotropic_j2_amlp",
+    "yield_strength_Pa": 95000000.0,
+    "yield_XY_Pa": 95000000.0,
+    "yield_Z_Pa": 35000000.0,
+    "hardening_H_Pa": 320000000.0,
+    "ultimate_strength_Pa": 101650000.0,
+    "elongation_at_break": 0.035,
+    "taylor_quinney_chi": 0.65
+  },
+  "phase_kinetics": {
+    "T_g_K": 343.0,
+    "T_m_K": 463.0,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "molten_polymer",
+      "f_aust_eq": "rubbery_above_Tg",
+      "f_ferr_pearl_eq": "glassy_solid",
+      "f_cem_intermet_eq": "cf_reinforcement_and_crystalline"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 480.0,
+    "Gc_XY_J_m2": 5200.0,
+    "Gc_Z_J_m2": 480.0,
+    "jc_damage": {
+      "D1": 0.02,
+      "D2": 0.25,
+      "D3": -1.8,
+      "D4": 0.01,
+      "D5": 0.8
+    },
+    "internal_friction_Q_inv_solid": 0.012
+  }
+}

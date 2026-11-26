@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410" role="img" aria-label="FP16 Residual Kinetics MLP Ablation and Live GPU Cost">
+  <title>FP16 Residual Kinetics MLP Ablation and Live GPU Cost</title>
+  <defs>
+    <style><![CDATA[
+      .bg { fill: #ffffff; }
+      .panel-bg { fill: #fbfcfd; stroke: #d8dee6; stroke-width: 1; }
+      .title { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #1a2433; }
+      .subtitle { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 11px; fill: #4a5568; }
+      .axis-label { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #2d3748; }
+      .tick { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 10px; fill: #4a5568; }
+      .val { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 9.5px; font-weight: 600; fill: #1a2433; }
+      .badge { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 9.5px; font-weight: 700; }
+      .legend { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 10px; fill: #2d3748; }
+      .grid { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 3,3; }
+      .axis { stroke: #4a5568; stroke-width: 1.25; }
+    ]]></style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="980" height="410" />
+  <text x="490.00" y="24.00" class="title" text-anchor="middle">1.52 KB FP16 Residual Neural-ODE MLP: Accuracy Gain vs. Live RTX 3070 Ti GPU Cost</text>
+  <text x="490.00" y="40.00" class="subtitle" text-anchor="middle">16 -&gt; 16 -&gt; 16 -&gt; 8 FP16-QAT AMLP v1 evaluated cooperatively from Vulkan SMEM (N = 16,384 3D particles, 0 NaNs)</text>
+  <rect class="panel-bg" x="18" y="54" width="466" height="338" rx="6" />
+  <text x="32.00" y="76.00" class="axis-label" text-anchor="start">(a) Held-Out Microstructure &amp; Yield MAE (Lower is Better)</text>
+  <line x1="74.00" y1="340.00" x2="466.00" y2="340.00" class="grid" />
+  <text x="67.00" y="343.50" class="tick" text-anchor="end">0.00</text>
+  <line x1="74.00" y1="289.71" x2="466.00" y2="289.71" class="grid" />
+  <text x="67.00" y="293.21" class="tick" text-anchor="end">0.15</text>
+  <line x1="74.00" y1="239.41" x2="466.00" y2="239.41" class="grid" />
+  <text x="67.00" y="242.91" class="tick" text-anchor="end">0.30</text>
+  <line x1="74.00" y1="189.12" x2="466.00" y2="189.12" class="grid" />
+  <text x="67.00" y="192.62" class="tick" text-anchor="end">0.45</text>
+  <line x1="74.00" y1="138.82" x2="466.00" y2="138.82" class="grid" />
+  <text x="67.00" y="142.32" class="tick" text-anchor="end">0.60</text>
+  <line x1="74.00" y1="112.00" x2="74.00" y2="340.00" class="axis" />
+  <line x1="74.00" y1="340.00" x2="466.00" y2="340.00" class="axis" />
+  <text x="34.00" y="226.00" class="axis-label" text-anchor="middle" transform="rotate(-90.0 34.00 226.00)">Mean Absolute Error (normalized)</text>
+  <rect x="74.00" y="86.00" width="10.00" height="10.00" fill="#9aa5b1" rx="1.50" />
+  <text x="88.00" y="94.50" class="legend" text-anchor="start">Analytic Total</text>
+  <rect x="170.00" y="86.00" width="10.00" height="10.00" fill="#1f4e79" rx="1.50" />
+  <text x="184.00" y="94.50" class="legend" text-anchor="start">+MLP Total</text>
+  <rect x="266.00" y="86.00" width="10.00" height="10.00" fill="#e6b08a" rx="1.50" />
+  <text x="280.00" y="94.50" class="legend" text-anchor="start">Analytic Yield</text>
+  <rect x="362.00" y="86.00" width="10.00" height="10.00" fill="#c86d1f" rx="1.50" />
+  <text x="376.00" y="94.50" class="legend" text-anchor="start">+MLP Yield</text>
+  <rect x="91.33" y="264.99" width="21.00" height="75.01" fill="#9aa5b1" rx="2.00" />
+  <text x="101.83" y="260.49" class="val" text-anchor="middle">0.224</text>
+  <rect x="116.33" y="322.73" width="21.00" height="17.27" fill="#1f4e79" rx="2.00" />
+  <text x="126.83" y="318.23" class="val" text-anchor="middle">0.051</text>
+  <rect x="141.33" y="161.76" width="21.00" height="178.24" fill="#e6b08a" rx="2.00" />
+  <text x="151.83" y="157.26" class="val" text-anchor="middle">0.53</text>
+  <rect x="166.33" y="316.23" width="21.00" height="23.77" fill="#c86d1f" rx="2.00" />
+  <text x="176.83" y="311.73" class="val" text-anchor="middle">0.071</text>
+  <rect x="91.33" y="127.76" width="96.00" height="15.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.90" rx="7.50" />
+  <text x="139.33" y="138.76" class="badge" text-anchor="middle" fill="#1b5e43">-77.0% Total MAE</text>
+  <text x="139.33" y="358.00" class="axis-label" text-anchor="middle">Fe-C Steel</text>
+  <text x="139.33" y="372.00" class="tick" text-anchor="middle">RMSE -70.8%</text>
+  <rect x="222.00" y="250.04" width="21.00" height="89.96" fill="#9aa5b1" rx="2.00" />
+  <text x="232.50" y="245.54" class="val" text-anchor="middle">0.268</text>
+  <rect x="247.00" y="333.33" width="21.00" height="6.67" fill="#1f4e79" rx="2.00" />
+  <text x="257.50" y="328.83" class="val" text-anchor="middle">0.020</text>
+  <rect x="272.00" y="197.40" width="21.00" height="142.60" fill="#e6b08a" rx="2.00" />
+  <text x="282.50" y="192.90" class="val" text-anchor="middle">0.43</text>
+  <rect x="297.00" y="325.55" width="21.00" height="14.45" fill="#c86d1f" rx="2.00" />
+  <text x="307.50" y="321.05" class="val" text-anchor="middle">0.043</text>
+  <rect x="222.00" y="163.40" width="96.00" height="15.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.90" rx="7.50" />
+  <text x="270.00" y="174.40" class="badge" text-anchor="middle" fill="#1b5e43">-92.6% Total MAE</text>
+  <text x="270.00" y="358.00" class="axis-label" text-anchor="middle">Cu-Sn Bronze</text>
+  <text x="270.00" y="372.00" class="tick" text-anchor="middle">RMSE -90.7%</text>
+  <rect x="352.67" y="250.61" width="21.00" height="89.39" fill="#9aa5b1" rx="2.00" />
+  <text x="363.17" y="246.11" class="val" text-anchor="middle">0.267</text>
+  <rect x="377.67" y="330.11" width="21.00" height="9.89" fill="#1f4e79" rx="2.00" />
+  <text x="388.17" y="325.61" class="val" text-anchor="middle">0.029</text>
+  <rect x="402.67" y="197.84" width="21.00" height="142.16" fill="#e6b08a" rx="2.00" />
+  <text x="413.17" y="193.34" class="val" text-anchor="middle">0.42</text>
+  <rect x="427.67" y="317.23" width="21.00" height="22.77" fill="#c86d1f" rx="2.00" />
+  <text x="438.17" y="312.73" class="val" text-anchor="middle">0.068</text>
+  <rect x="352.67" y="163.84" width="96.00" height="15.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.90" rx="7.50" />
+  <text x="400.67" y="174.84" class="badge" text-anchor="middle" fill="#1b5e43">-88.9% Total MAE</text>
+  <text x="400.67" y="358.00" class="axis-label" text-anchor="middle">Fe-Ti (Tier-2)</text>
+  <text x="400.67" y="372.00" class="tick" text-anchor="middle">RMSE -84.9%</text>
+  <rect class="panel-bg" x="496" y="54" width="466" height="338" rx="6" />
+  <text x="510.00" y="76.00" class="axis-label" text-anchor="start">(b) Live RTX 3070 Ti GPU Substep Time (N = 16,384 3D Particles)</text>
+  <line x1="554.00" y1="340.00" x2="944.00" y2="340.00" class="grid" />
+  <text x="547.00" y="343.50" class="tick" text-anchor="end">0</text>
+  <line x1="554.00" y1="283.00" x2="944.00" y2="283.00" class="grid" />
+  <text x="547.00" y="286.50" class="tick" text-anchor="end">40</text>
+  <line x1="554.00" y1="226.00" x2="944.00" y2="226.00" class="grid" />
+  <text x="547.00" y="229.50" class="tick" text-anchor="end">80</text>
+  <line x1="554.00" y1="169.00" x2="944.00" y2="169.00" class="grid" />
+  <text x="547.00" y="172.50" class="tick" text-anchor="end">120</text>
+  <line x1="554.00" y1="112.00" x2="944.00" y2="112.00" class="grid" />
+  <text x="547.00" y="115.50" class="tick" text-anchor="end">160</text>
+  <line x1="554.00" y1="112.00" x2="554.00" y2="340.00" class="axis" />
+  <line x1="554.00" y1="340.00" x2="944.00" y2="340.00" class="axis" />
+  <text x="512.00" y="226.00" class="axis-label" text-anchor="middle" transform="rotate(-90.0 512.00 226.00)">Median GPU Time (us / substep)</text>
+  <rect x="554.00" y="86.00" width="10.00" height="10.00" fill="#cbd5e1" rx="1.50" />
+  <text x="568.00" y="94.50" class="legend" text-anchor="start">MLP OFF (Analytic Backbone)</text>
+  <rect x="740.00" y="86.00" width="10.00" height="10.00" fill="#2b7a5b" rx="1.50" />
+  <text x="754.00" y="94.50" class="legend" text-anchor="start">MLP ON (SMEM FP16 AMLP, 1.52 KB)</text>
+  <rect x="581.00" y="153.52" width="34.00" height="186.48" fill="#cbd5e1" stroke="#64748b" stroke-width="0.70" rx="2.50" />
+  <rect x="623.00" y="155.48" width="34.00" height="184.52" fill="#1f4e79" rx="2.50" />
+  <text x="598.00" y="149.02" class="val" text-anchor="middle">130.9</text>
+  <text x="640.00" y="150.98" class="val" text-anchor="middle">129.5</text>
+  <rect x="562.00" y="117.52" width="114.00" height="16.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.90" rx="8.00" />
+  <text x="619.00" y="129.02" class="badge" text-anchor="middle" fill="#1b5e43">-1.37 us (-0.08 ns/pt)</text>
+  <text x="619.00" y="358.00" class="axis-label" text-anchor="middle">Fe-C Steel</text>
+  <text x="619.00" y="372.00" class="tick" text-anchor="middle">parity 1.90e-03 / 8.5e-08</text>
+  <rect x="711.00" y="184.63" width="34.00" height="155.37" fill="#cbd5e1" stroke="#64748b" stroke-width="0.70" rx="2.50" />
+  <rect x="753.00" y="168.32" width="34.00" height="171.68" fill="#c86d1f" rx="2.50" />
+  <text x="728.00" y="180.13" class="val" text-anchor="middle">109.0</text>
+  <text x="770.00" y="163.82" class="val" text-anchor="middle">120.5</text>
+  <rect x="692.00" y="132.32" width="114.00" height="16.00" fill="#fef3c7" stroke="#d97706" stroke-width="0.90" rx="8.00" />
+  <text x="749.00" y="143.82" class="badge" text-anchor="middle" fill="#92400e">+11.46 us (+0.70 ns/pt)</text>
+  <text x="749.00" y="358.00" class="axis-label" text-anchor="middle">Cu-Sn Bronze</text>
+  <text x="749.00" y="372.00" class="tick" text-anchor="middle">parity 1.93e-03 / 8.2e-08</text>
+  <rect x="841.00" y="184.30" width="34.00" height="155.70" fill="#cbd5e1" stroke="#64748b" stroke-width="0.70" rx="2.50" />
+  <rect x="883.00" y="170.40" width="34.00" height="169.60" fill="#2b7a5b" rx="2.50" />
+  <text x="858.00" y="179.80" class="val" text-anchor="middle">109.3</text>
+  <text x="900.00" y="165.90" class="val" text-anchor="middle">119.0</text>
+  <rect x="822.00" y="134.40" width="114.00" height="16.00" fill="#fef3c7" stroke="#d97706" stroke-width="0.90" rx="8.00" />
+  <text x="879.00" y="145.90" class="badge" text-anchor="middle" fill="#92400e">+9.76 us (+0.60 ns/pt)</text>
+  <text x="879.00" y="358.00" class="axis-label" text-anchor="middle">Fe-Ti (Tier-2)</text>
+  <text x="879.00" y="372.00" class="tick" text-anchor="middle">parity 1.95e-03 / 8.7e-08</text>
+</svg>

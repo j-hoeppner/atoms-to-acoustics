@@ -1,0 +1,174 @@
+#version 450
+// Subgroup + SMEM Tree-Reduced Global Statistics & Conservation Diagnostics.
+//
+// Eliminates global cache-line atomic contention (1 atomic per workgroup instead of 256).
+// Tracks vmax, mass, 3D momentum, kinetic/elastic/thermal/gravitational energy, and solid counts.
+#extension GL_EXT_shader_atomic_float : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#include "common_3d.glsl"
+
+layout(constant_id = 0) const uint SLAB_2D = 0u;
+layout(local_size_x = WG_PARTICLES, local_size_y = 1, local_size_z = 1) in;
+
+// Supports subgroup sizes down to 4 (256 / 4 = 64 subgroups max per workgroup)
+#define MAX_SUBGROUPS 64u
+
+shared float sMass[MAX_SUBGROUPS];
+shared float sMomX[MAX_SUBGROUPS];
+shared float sMomY[MAX_SUBGROUPS];
+shared float sMomZ[MAX_SUBGROUPS];
+shared float sEKin[MAX_SUBGROUPS];
+shared float sEElast[MAX_SUBGROUPS];
+shared float sETherm[MAX_SUBGROUPS];
+shared float sEPot[MAX_SUBGROUPS];
+shared float sVMax[MAX_SUBGROUPS];
+shared float sMaxPlast[MAX_SUBGROUPS];
+shared uint  sFailed[MAX_SUBGROUPS];
+shared uint  sPlastCnt[MAX_SUBGROUPS];
+shared uint  sSolidCnt[MAX_SUBGROUPS];
+shared uint  sRegPlast[MAX_SUBGROUPS];
+shared uint  sRegSolid[MAX_SUBGROUPS];
+
+void main() {
+    uint gid = gl_GlobalInvocationID.x;
+    uint lid = gl_LocalInvocationID.x;
+    uint nParts = U.domain.w;
+
+    float mass    = 0.0;
+    vec3  mom     = vec3(0.0);
+    float eKin    = 0.0;
+    float eElast  = 0.0;
+    float eTherm  = 0.0;
+    float ePot    = 0.0;
+    float spd     = 0.0;
+    float plast   = 0.0;
+    uint  failed  = 0u;
+    uint  plCnt   = 0u;
+    uint  solCnt  = 0u;
+    uint  regPl   = 0u;
+    uint  regSol  = 0u;
+
+    if (gid < nParts) {
+        uvec4 pm   = px_m[gid];
+        vec4  pvh  = pv_h[gid];
+        vec4  ph2s = ph2_s[gid];
+        MaterialGpu3D M = mats[matOf(pm.w)];
+
+        float dx = U.grid.x;
+        float vol0 = (SLAB_2D != 0u)
+            ? (dx * dx * dx / max(U.gravityDir.w, 4.0))
+            : (dx * dx * dx / max(U.gravityDir.w, 8.0));
+
+        mass = M.elast.x * vol0;
+        vec3 v = pvh.xyz;
+        vec3 pos = positionMetres(pm.xyz);
+
+        float eDensity;
+        elasticTau3(M, loadH(gid), eDensity);
+
+        mom    = mass * v;
+        eKin   = 0.5 * mass * dot(v, v);
+        eElast = eDensity * vol0;
+        eTherm = mass * pvh.w;
+        ePot   = -mass * dot(U.gravityDir.xyz, pos);
+        spd    = length(v);
+
+        if (M.meta.x == KIND_SOLID) {
+            uint regime = regimeOf(pm.w);
+            plast  = ph2s.y;
+            failed = ((regime & REGIME_FAILED) != 0u) ? 1u : 0u;
+            plCnt  = (plast > 1e-5) ? 1u : 0u;
+            solCnt = 1u;
+
+            bool inRegion = (pos.y > U.region.x && pos.y < U.region.y);
+            if (U.region.w > U.region.z) {
+                inRegion = inRegion && (pos.z > U.region.z && pos.z < U.region.w);
+            }
+            if (inRegion) {
+                regPl  = plCnt;
+                regSol = 1u;
+            }
+        }
+    }
+
+    // Stage 1: Hardware subgroup reduction
+    mass   = subgroupAdd(mass);
+    mom.x  = subgroupAdd(mom.x);
+    mom.y  = subgroupAdd(mom.y);
+    mom.z  = subgroupAdd(mom.z);
+    eKin   = subgroupAdd(eKin);
+    eElast = subgroupAdd(eElast);
+    eTherm = subgroupAdd(eTherm);
+    ePot   = subgroupAdd(ePot);
+    spd    = subgroupMax(spd);
+    plast  = subgroupMax(plast);
+    failed = subgroupAdd(failed);
+    plCnt  = subgroupAdd(plCnt);
+    solCnt = subgroupAdd(solCnt);
+    regPl  = subgroupAdd(regPl);
+    regSol = subgroupAdd(regSol);
+
+    uint sgId = gl_SubgroupID;
+    uint nSg  = min(gl_NumSubgroups, MAX_SUBGROUPS);
+    if (subgroupElect() && sgId < MAX_SUBGROUPS) {
+        sMass[sgId]     = mass;
+        sMomX[sgId]     = mom.x;
+        sMomY[sgId]     = mom.y;
+        sMomZ[sgId]     = mom.z;
+        sEKin[sgId]     = eKin;
+        sEElast[sgId]   = eElast;
+        sETherm[sgId]   = eTherm;
+        sEPot[sgId]     = ePot;
+        sVMax[sgId]     = spd;
+        sMaxPlast[sgId] = plast;
+        sFailed[sgId]   = failed;
+        sPlastCnt[sgId] = plCnt;
+        sSolidCnt[sgId] = solCnt;
+        sRegPlast[sgId] = regPl;
+        sRegSolid[sgId] = regSol;
+    }
+    barrier();
+
+    // Stage 2: Parallel SMEM tree reduction across subgroups
+    for (uint stride = 32u; stride > 0u; stride >>= 1u) {
+        if (lid < stride && (lid + stride) < nSg) {
+            sMass[lid]     += sMass[lid + stride];
+            sMomX[lid]     += sMomX[lid + stride];
+            sMomY[lid]     += sMomY[lid + stride];
+            sMomZ[lid]     += sMomZ[lid + stride];
+            sEKin[lid]     += sEKin[lid + stride];
+            sEElast[lid]   += sEElast[lid + stride];
+            sETherm[lid]   += sETherm[lid + stride];
+            sEPot[lid]     += sEPot[lid + stride];
+            sVMax[lid]      = max(sVMax[lid], sVMax[lid + stride]);
+            sMaxPlast[lid]  = max(sMaxPlast[lid], sMaxPlast[lid + stride]);
+            sFailed[lid]   += sFailed[lid + stride];
+            sPlastCnt[lid] += sPlastCnt[lid + stride];
+            sSolidCnt[lid] += sSolidCnt[lid + stride];
+            sRegPlast[lid] += sRegPlast[lid + stride];
+            sRegSolid[lid] += sRegSolid[lid + stride];
+        }
+        barrier();
+    }
+
+    // Stage 3: Single global atomic per counter per workgroup
+    if (lid == 0u) {
+        if (sMass[0]   != 0.0) atomicAdd(counters.stats[0], sMass[0]);
+        if (sMomX[0]   != 0.0) atomicAdd(counters.stats[1], sMomX[0]);
+        if (sMomY[0]   != 0.0) atomicAdd(counters.stats[2], sMomY[0]);
+        if (sMomZ[0]   != 0.0) atomicAdd(counters.stats[3], sMomZ[0]);
+        if (sEKin[0]   != 0.0) atomicAdd(counters.stats[4], sEKin[0]);
+        if (sEElast[0] != 0.0) atomicAdd(counters.stats[5], sEElast[0]);
+        if (sETherm[0] != 0.0) atomicAdd(counters.stats[6], sETherm[0]);
+        if (sEPot[0]   != 0.0) atomicAdd(counters.stats[7], sEPot[0]);
+
+        if (sVMax[0]     > 0.0) atomicMax(counters.maxSpeedBits,   floatBitsToUint(sVMax[0]));
+        if (sMaxPlast[0] > 0.0) atomicMax(counters.maxPlasticBits, floatBitsToUint(sMaxPlast[0]));
+        if (sFailed[0]   > 0u)  atomicAdd(counters.failedCount,    sFailed[0]);
+        if (sPlastCnt[0] > 0u)  atomicAdd(counters.plasticCount,   sPlastCnt[0]);
+        if (sSolidCnt[0] > 0u)  atomicAdd(counters.solidCount,     sSolidCnt[0]);
+        if (sRegPlast[0] > 0u)  atomicAdd(counters.regionPlastic,  sRegPlast[0]);
+        if (sRegSolid[0] > 0u)  atomicAdd(counters.regionSolids,   sRegSolid[0]);
+    }
+}

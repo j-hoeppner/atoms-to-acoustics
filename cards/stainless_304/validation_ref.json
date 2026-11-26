@@ -1,0 +1,31 @@
+{
+  "abi_version": 1,
+  "card_id": "stainless_304",
+  "reference_composition_wt_pct": 18.5,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_melt_K": 1700.0,
+      "T_tol_K": 10.0,
+      "L_fusion_J_kg": 270000.0,
+      "c_p_293K_J_kgK": 500.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.02
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 4968.25,
+      "cp_uniaxial_m_s": 5687.4,
+      "cs_shear_m_s": 3093.1,
+      "specific_acoustic_c0_over_rho": 0.6289,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "austenitic_work_hardening_3d": {
+      "sigma_y0_Pa": 215000000.0,
+      "sigma_uts_Pa": 580000000.0,
+      "Q_inv": 0.0004,
+      "rel_tol": 0.1
+    }
+  }
+}

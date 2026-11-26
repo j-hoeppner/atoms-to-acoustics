@@ -1,0 +1,112 @@
+{
+  "abi_version": 1,
+  "id": "copper_ofhc",
+  "name": "OFHC Copper (C10100, 99.99% Cu)",
+  "symbol": "Cu (OFHC)",
+  "kind": "solid",
+  "alloy_family": "Cu",
+  "tier": 1,
+  "color": [
+    0.85,
+    0.45,
+    0.3
+  ],
+  "provenance": {
+    "baker_version": "1.0.0",
+    "generator": "baker/card_pack.py --generate-copper-ofhc",
+    "tdb_source": "SGTE-Unary pure Cu (Dinsdale 1991) + Banerjee (2005/2012) OFHC Cu Taylor calibration",
+    "umlip_model": "baseline_analytical_mp_anchored",
+    "notebook": "baker/cu_sn_baker.ipynb",
+    "generated_utc": "2026-11-26T09:50:17Z",
+    "reference_composition_wt_pct": 0.0
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 1800.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 0.01,
+    "p_max_GPa": 50.0,
+    "eps_dot_max_s": 1000000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 0.0,
+    "rho0_kg_m3": 8960.0,
+    "E_Pa": 124000000000.0,
+    "nu": 0.34,
+    "K_Pa": 129166666666.7,
+    "G_Pa": 46268656716.4,
+    "c_p_J_kgK": 385.0,
+    "k_W_mK": 398.0,
+    "alpha_th_1_K": 1.65e-05,
+    "T_solidus_K": 1357.77,
+    "T_liquidus_K": 1357.77,
+    "L_fusion_J_kg": 205000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 398.0,
+    "specific_heat_J_kgK": 385.0,
+    "expansion_1_K": 1.65e-05,
+    "melting_point_K": 1357.77,
+    "latent_heat_fusion_J_kg": 205000.0,
+    "boiling_point_K": 2835.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_vrh_tait",
+    "cubic_Cij_alpha_GPa": {
+      "C11": 168.4,
+      "C12": 121.4,
+      "C44": 75.4,
+      "zener_A": 3.209
+    },
+    "tait_B_Pa": 24000000000.0,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 8020.0,
+    "eta_liq_Pa_s": 0.004
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "j2_linear_jc_calibrated",
+    "yield_strength_Pa": 90000000.0,
+    "hardening_H_Pa": 420000000.0,
+    "ultimate_strength_Pa": 380000000.0,
+    "elongation_at_break": 1.5,
+    "jc_A_Pa": 90000000.0,
+    "jc_B_Pa": 292000000.0,
+    "jc_n": 0.31,
+    "jc_C": 0.025,
+    "jc_m": 1.09,
+    "jc_T_ref_K": 293.15,
+    "jc_T_melt_K": 1357.77,
+    "jc_eps_dot0_1_s": 1.0,
+    "taylor_quinney_chi": 0.9
+  },
+  "phase_kinetics": {
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "solidification_shrinkage_vol_frac": 0.042
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 85000.0,
+    "jc_damage": {
+      "D1": 0.54,
+      "D2": 4.89,
+      "D3": -3.03,
+      "D4": 0.014,
+      "D5": 1.12
+    },
+    "cleavage_gamma_s_J_m2": 1.85,
+    "gsfe_gamma_usf_J_m2": 0.16,
+    "internal_friction_Q_inv_solid": 0.0008
+  }
+}

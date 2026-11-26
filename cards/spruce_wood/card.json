@@ -1,0 +1,126 @@
+{
+  "abi_version": 1,
+  "id": "spruce_wood",
+  "name": "Norway/Sitka Spruce (Picea abies, Acoustic Soundboard & Timber)",
+  "symbol": "Spruce",
+  "kind": "solid",
+  "alloy_family": "Orthotropic-Wood",
+  "tier": 1,
+  "color": [
+    0.84,
+    0.72,
+    0.52
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "USDA Forest Products Laboratory Wood Handbook (12% MC) calibration (Spruce)",
+    "umlip_model": "fp16_qat_orthotropic_wood_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-26T20:46:35Z",
+    "reference_composition_wt_pct": 12.0,
+    "composition_unit": "wt_pct_moisture"
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 900.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 30.0,
+    "p_max_GPa": 0.5,
+    "eps_dot_max_s": 10000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 12.0,
+    "rho0_kg_m3": 450.0,
+    "E_Pa": 11000000000.0,
+    "nu": 0.37,
+    "K_Pa": 14102564102.6,
+    "G_Pa": 4014598540.1,
+    "c_p_J_kgK": 1720.0,
+    "k_W_mK": 0.12,
+    "alpha_th_1_K": 4e-06,
+    "T_char_K": 563.0,
+    "T_solidus_K": 563.0,
+    "T_liquidus_K": 643.0,
+    "L_fusion_J_kg": 0.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 0.12,
+    "specific_heat_J_kgK": 1720.0,
+    "expansion_1_K": 4e-06,
+    "melting_point_K": 563.0,
+    "latent_heat_fusion_J_kg": 0.0
+  },
+  "combustion": {
+    "ignition_temp_K": 563.0,
+    "heat_of_combustion_J_kg": 17500000.0,
+    "burn_timescale_s": 1200.0,
+    "glow_cap_K": 1050.0,
+    "ash_mass_fraction": 0.02
+  },
+  "elasticity_eos": {
+    "model": "hencky_orthotropic_wood",
+    "E_L_GPa": 11.0,
+    "E_R_GPa": 0.86,
+    "E_T_GPa": 0.48,
+    "tait_B_Pa": 3525641025.6,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 247.5,
+    "eta_liq_Pa_s": 10.0
+  },
+  "anisotropy": {
+    "axis_semantics": "wood_grain_longitudinal_L",
+    "mlp_input_index": 14,
+    "sigma_parallel_Pa": 75000000.0,
+    "sigma_perp_Pa": 3500000.0,
+    "perp_to_parallel_ratio": 0.0467,
+    "Gc_parallel_J_m2": 6200.0,
+    "Gc_perp_J_m2": 180.0
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "orthotropic_hankinson_amlp",
+    "yield_strength_Pa": 18750000.0,
+    "yield_parallel_Pa": 75000000.0,
+    "yield_perp_Pa": 3500000.0,
+    "hardening_H_Pa": 37500000.0,
+    "ultimate_strength_Pa": 75000000.0,
+    "elongation_at_break": 0.018,
+    "taylor_quinney_chi": 0.3
+  },
+  "phase_kinetics": {
+    "T_char_K": 563.0,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "none_nonmelting",
+      "f_aust_eq": "dehydrated_softened_wood",
+      "f_ferr_pearl_eq": "intact_lignocellulose",
+      "f_cem_intermet_eq": "pyrolyzed_char"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 180.0,
+    "Gc_perp_cleavage_J_m2": 180.0,
+    "Gc_parallel_fiber_J_m2": 6200.0,
+    "jc_damage": {
+      "D1": 0.008,
+      "D2": 0.12,
+      "D3": -2.4,
+      "D4": 0.005,
+      "D5": 0.4
+    },
+    "internal_friction_Q_inv_solid": 0.004
+  }
+}

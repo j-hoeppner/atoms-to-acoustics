@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Atoms to Acoustics — A Flight Simulator for Matter</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --bg-warm: #f3efe8;
+    --surface: #ffffff;
+    --surface-subtle: #f7f4ee;
+    --ink: #181a1f;
+    --ink-soft: #434956;
+    --ink-muted: #6c7382;
+    --border: #e4ddd2;
+    --border-strong: #cfc5b6;
+    --copper: #d96b27;
+    --copper-dark: #b35217;
+    --copper-soft: rgba(217, 107, 39, 0.11);
+    --cobalt: #2563eb;
+    --cobalt-dark: #1d4ed8;
+    --cobalt-soft: rgba(37, 99, 235, 0.10);
+    --gold: #b4822c;
+    --gold-soft: rgba(180, 130, 44, 0.12);
+    --teal: #1d7a64;
+    --teal-soft: rgba(29, 122, 100, 0.10);
+    --crimson: #c53b2b;
+    --crimson-soft: rgba(197, 59, 43, 0.10);
+    --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+    --radius: 14px;
+    --shadow-sm: 0 2px 8px rgba(24, 26, 31, 0.04);
+    --shadow-md: 0 10px 30px rgba(24, 26, 31, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Navigation */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(250, 248, 245, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+  }
+  .brand-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--copper), var(--gold));
+    box-shadow: 0 0 0 3px var(--copper-soft);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 999px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover {
+    background: var(--bg-warm);
+    color: var(--ink);
+  }
+  .audio-stop-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .audio-stop-btn:hover {
+    border-color: var(--copper);
+    color: var(--copper-dark);
+  }
+  .audio-stop-btn.live {
+    border-color: var(--copper);
+    background: var(--copper-soft);
+    color: var(--copper-dark);
+  }
+
+  /* Layout */
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  section {
+    padding: 72px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  section:last-of-type { border-bottom: none; }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--copper-dark);
+    margin-bottom: 14px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    background: var(--copper);
+    display: inline-block;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--serif);
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    margin-top: 0;
+  }
+  h1 {
+    font-size: clamp(2.25rem, 4.8vw, 3.6rem);
+    line-height: 1.12;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    max-width: 760px;
+    margin-bottom: 28px;
+  }
+  p { margin: 0 0 14px; color: var(--ink-soft); }
+  strong { color: var(--ink); }
+
+  /* Hero */
+  .hero {
+    padding: 68px 0 64px;
+    background:
+      radial-gradient(900px 420px at 88% -10%, rgba(217, 107, 39, 0.08), transparent 65%),
+      radial-gradient(700px 380px at 10% 10%, rgba(37, 99, 235, 0.06), transparent 60%),
+      var(--bg);
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 22px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hero-kicker span.pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin: 30px 0 42px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-num {
+    font-family: var(--serif);
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+  .stat-num.copper { color: var(--copper-dark); }
+  .stat-num.cobalt { color: var(--cobalt); }
+  .stat-num.gold { color: var(--gold); }
+  .stat-num.teal { color: var(--teal); }
+  .stat-label {
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    line-height: 1.4;
+  }
+
+  /* Cards & Interactive Panels */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    box-shadow: var(--shadow-md);
+  }
+  .card-subtle {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  /* Scale Scrubber */
+  .zoom-panel {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 28px;
+    align-items: center;
+  }
+  @media (max-width: 860px) {
+    .zoom-panel { grid-template-columns: 1fr; }
+  }
+  .canvas-frame {
+    position: relative;
+    background: #14171e;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #2a2f3b;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+  }
+  .canvas-frame.light {
+    background: #fcfbf9;
+    border: 1px solid var(--border);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .canvas-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(20, 23, 30, 0.82);
+    color: #f4efe6;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.14);
+    pointer-events: none;
+  }
+  .scale-stops {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 18px;
+  }
+  @media (max-width: 720px) {
+    .scale-stops { grid-template-columns: repeat(2, 1fr); }
+  }
+  .scale-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    border-radius: 10px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s;
+  }
+  .scale-btn:hover {
+    border-color: var(--copper);
+    background: var(--surface);
+  }
+  .scale-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(24, 26, 31, 0.18);
+  }
+  .scale-btn .exp {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--copper-dark);
+  }
+  .scale-btn.active .exp { color: #f6b078; }
+  .scale-btn .nm {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .range-wrap {
+    margin: 16px 0 6px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--copper);
+    cursor: pointer;
+  }
+  .zoom-fact-list {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 0;
+    display: grid;
+    gap: 8px;
+  }
+  .zoom-fact-list li {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    padding: 8px 12px;
+    background: var(--surface-subtle);
+    border-left: 3px solid var(--copper);
+    border-radius: 0 8px 8px 0;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.08s, box-shadow 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .btn:hover {
+    border-color: var(--ink);
+    box-shadow: 0 4px 12px rgba(24, 26, 31, 0.08);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .btn-primary:hover { background: #2c303a; border-color: #2c303a; }
+  .btn-copper {
+    background: var(--copper);
+    color: #fff;
+    border-color: var(--copper);
+  }
+  .btn-copper:hover { background: var(--copper-dark); border-color: var(--copper-dark); }
+  .btn-cobalt {
+    background: var(--cobalt);
+    color: #fff;
+    border-color: var(--cobalt);
+  }
+  .btn-cobalt:hover { background: var(--cobalt-dark); border-color: var(--cobalt-dark); }
+  .btn-crimson {
+    background: var(--crimson);
+    color: #fff;
+    border-color: var(--crimson);
+  }
+  .btn-crimson:hover { background: #a82e20; border-color: #a82e20; }
+  .btn-gold {
+    background: var(--gold);
+    color: #fff;
+    border-color: var(--gold);
+  }
+  .btn-gold:hover { background: #966a20; border-color: #966a20; }
+  .btn-pill {
+    padding: 6px 13px;
+    font-size: 0.82rem;
+    border-radius: 999px;
+  }
+  .btn-pill.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  /* Sound Lab */
+  .scope-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  @media (max-width: 780px) {
+    .scope-bar { grid-template-columns: 1fr; }
+  }
+  .audio-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .audio-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .audio-card { grid-template-columns: 1fr; }
+  }
+  .mode-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+  }
+  .chip.hi {
+    background: var(--copper-soft);
+    border-color: rgba(217, 107, 39, 0.35);
+    color: var(--copper-dark);
+    font-weight: 600;
+  }
+  .chip.cobalt {
+    background: var(--cobalt-soft);
+    border-color: rgba(37, 99, 235, 0.3);
+    color: var(--cobalt-dark);
+    font-weight: 600;
+  }
+  .chip.crimson {
+    background: var(--crimson-soft);
+    border-color: rgba(197, 59, 43, 0.35);
+    color: var(--crimson);
+    font-weight: 600;
+  }
+  .chip.teal {
+    background: var(--teal-soft);
+    border-color: rgba(29, 122, 100, 0.32);
+    color: var(--teal);
+    font-weight: 600;
+  }
+  .meter-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 16px 18px;
+  }
+  .meter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.85rem;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .meter-row:last-child { border-bottom: none; }
+  .meter-row .val {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Truth Tests */
+  .truth-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .truth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    box-shadow: var(--shadow-md);
+  }
+  .truth-split {
+    display: grid;
+    grid-template-columns: 1.2fr 0.9fr;
+    gap: 26px;
+    align-items: center;
+    margin-top: 14px;
+  }
+  @media (max-width: 860px) {
+    .truth-split { grid-template-columns: 1fr; }
+  }
+  .callout-meaning {
+    margin-top: 14px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: var(--bg-warm);
+    border-left: 4px solid var(--gold);
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+  .callout-meaning b { color: var(--ink); }
+
+  .mini-gates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .mini-gate {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+  .mini-gate .g-val {
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--teal);
+  }
+  .mini-gate .g-name {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .wave4-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .wave4-box {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    border-radius: 11px;
+    padding: 16px 18px;
+  }
+  .wave4-box .big {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--cobalt-dark);
+  }
+  .wave4-box .big.copper { color: var(--copper-dark); }
+  .wave4-box .big.teal { color: var(--teal); }
+
+  /* Physical Loop 3 Pillars */
+  .pillars-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 18px;
+    margin-top: 18px;
+  }
+  .pillar {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    background: var(--surface-subtle);
+  }
+  .pillar-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .pillar-metric {
+    font-family: var(--serif);
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 8px;
+  }
+
+  /* Six Silos Architecture Map */
+  .silo-chain {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin: 24px 0 22px;
+  }
+  @media (max-width: 920px) {
+    .silo-chain { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 540px) {
+    .silo-chain { grid-template-columns: repeat(2, 1fr); }
+  }
+  .silo-node {
+    position: relative;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 15px 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  .silo-node:hover {
+    border-color: var(--copper);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+  .silo-node.active {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(24, 26, 31, 0.16);
+  }
+  .silo-num {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--copper-dark);
+    margin-bottom: 4px;
+  }
+  .silo-node.active .silo-num { color: #f6b078; }
+  .silo-title {
+    font-family: var(--serif);
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .silo-scale {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+  .silo-node.active .silo-scale { color: #b9c0cc; }
+
+  .silo-detail {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 760px) {
+    .silo-detail { grid-template-columns: 1fr; }
+  }
+  .compare-box {
+    border-radius: 12px;
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+  }
+  .compare-box.old {
+    background: #fcf6f4;
+    border-color: #ecd4ce;
+  }
+  .compare-box.now {
+    background: #f3faf7;
+    border-color: #c8e6dc;
+  }
+  .compare-label {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .compare-box.old .compare-label { color: var(--crimson); }
+  .compare-box.now .compare-label { color: var(--teal); }
+
+  /* Ethos Footer */
+  .ethos-banner {
+    margin-top: 32px;
+    background: linear-gradient(135deg, #1b1e26, #272b36);
+    color: #f3efe8;
+    border-radius: var(--radius);
+    padding: 32px 30px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  @media (max-width: 820px) {
+    .ethos-banner { grid-template-columns: 1fr; }
+  }
+  .ethos-banner h3 { color: #fff; font-size: 1.45rem; }
+  .ethos-banner p { color: #cfd4de; font-size: 0.95rem; }
+  .license-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lic-pill {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 12px 15px;
+    font-size: 0.86rem;
+    color: #e6e2d9;
+  }
+  .lic-pill strong { color: #f6b078; display: block; margin-bottom: 2px; }
+
+  footer {
+    padding: 36px 0 56px;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+  .tooltip-pill {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <a class="brand" href="#hero">
+      <span class="brand-dot"></span>
+      From Atoms to Acoustics
+    </a>
+    <div class="nav-links">
+      <a href="#zoom">12 Orders of Magnitude</a>
+      <a href="#sound-lab">A/B Sound Lab</a>
+      <a href="#truth-tests">Visual Truth Tests</a>
+      <a href="#silos">The Six Silos</a>
+      <button id="stopAudioBtn" class="audio-stop-btn" type="button" title="Silence active Web Audio synthesis">
+        <span>&#9632;</span> <span id="audioStatusLabel">Audio Ready</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================================================================== -->
+<!-- SECTION 1: HERO & 12 ORDERS OF MAGNITUDE ZOOM SCRUBBER                -->
+<!-- ===================================================================== -->
+<header id="hero" class="hero">
+  <div class="container">
+    <div class="hero-kicker">
+      <span class="pill-dot"></span>
+      Interactive Scientific Story &middot; 100% Verified RTX 3070 Ti Laptop Numbers &middot; Works Completely Offline
+    </div>
+    <h1>A Flight Simulator for Matter</h1>
+    <p class="lead">
+      For decades, understanding how real metal bends, hardens, cracks, and rings required
+      <strong>six disconnected worlds of software</strong>—quantum calculators on supercomputers,
+      <strong>$50,000+</strong> industrial simulation licenses, and weeks of waiting.
+      We unified all six into one open C++20 &amp; Vulkan&nbsp;1.3 engine that runs at
+      <strong>true 211&nbsp;GPa steel stiffness</strong> in <strong>less than one millisecond</strong>
+      on a laptop—so students, makers, blacksmiths, and small labs can <em>see and hear</em> real materials physics live.
+    </p>
+
+    <div class="hero-stats">
+      <div class="stat-card">
+        <div class="stat-num copper">0.63–0.90 ms</div>
+        <div class="stat-label">Per GPU frame across all 3 interactive 3D benches on a laptop GPU (RTX 3070 Ti)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num cobalt">211 GPa</div>
+        <div class="stat-label">True steel stiffness (5.92 km/s sound waves)—zero "rubber metal" game-engine hacks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num gold">1,520 bytes</div>
+        <div class="stat-label">Tiny FP16 neural network cutting alloy kinetics error by 77.0%–92.6% inside GPU cache</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num teal">42 / 42</div>
+        <div class="stat-label">Automated physics, acoustic, 19-card &amp; fabrication truth tests passing (0 Vulkan validation errors)</div>
+      </div>
+    </div>
+
+    <!-- Interactive 12 Orders of Magnitude Zoom Scrubber -->
+    <div id="zoom" class="card">
+      <div class="eyebrow">Interactive Scale Explorer &middot; 12 Orders of Magnitude</div>
+      <h2 style="margin-bottom:6px;">Scrub from a Single Atom to a Singing 214&nbsp;kg Church Bell</h2>
+      <p style="margin-bottom:18px;">
+        Drag the slider or click any scale below. Every level passes real, verified numbers directly into the next—no disconnected spreadsheets, no hand-tuned approximations.
+      </p>
+
+      <div class="zoom-panel">
+        <div>
+          <div class="canvas-frame">
+            <canvas id="zoomCanvas" width="620" height="360"></canvas>
+            <div id="zoomBadge" class="canvas-badge">10⁻¹⁰ m &middot; Quantum Atoms</div>
+          </div>
+          <div class="range-wrap">
+            <input id="zoomSlider" type="range" min="0" max="4" step="0.01" value="0" aria-label="Zoom across 12 orders of magnitude">
+          </div>
+          <div class="scale-stops" id="scaleStops">
+            <button class="scale-btn active" data-stop="0" type="button">
+              <span class="exp">10⁻¹⁰ m</span>
+              <span class="nm">Quantum Atoms</span>
+            </button>
+            <button class="scale-btn" data-stop="1" type="button">
+              <span class="exp">10⁻⁴ m</span>
+              <span class="nm">Crystal Grains</span>
+            </button>
+            <button class="scale-btn" data-stop="2" type="button">
+              <span class="exp">10⁻¹ m</span>
+              <span class="nm">200 GPa 3D Metal</span>
+            </button>
+            <button class="scale-btn" data-stop="3" type="button">
+              <span class="exp">10⁰ m</span>
+              <span class="nm">Live Acoustics</span>
+            </button>
+            <button class="scale-btn" data-stop="4" type="button">
+              <span class="exp">Physical</span>
+              <span class="nm">STL + Mic Loop</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span id="zoomEyebrow" class="eyebrow" style="margin-bottom:8px;">Scale 1 of 5 &middot; Ångströms</span>
+          <h3 id="zoomTitle" style="font-size:1.45rem;">Atoms Decide Stiffness &amp; Brittleness</h3>
+          <p id="zoomDesc">
+            Before a single spark flies, our offline compiler queries universal machine-learned interatomic potentials (Orb-v3, MACE, UMA) to measure how strongly atoms pull on each other. That gives us real crystal stiffness tensors and predicts whether an unknown alloy will bend like steel or shatter like glass.
+          </p>
+          <ul id="zoomFacts" class="zoom-fact-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ===================================================================== -->
+<!-- SECTION 2: INTERACTIVE A/B SOUND LAB                                  -->
+<!-- ===================================================================== -->
+<section id="sound-lab">
+  <div class="container">
+    <div class="eyebrow">Section 2 &middot; Interactive A/B Sound Lab</div>
+    <h2>Hear Real 3D Physics With Your Own Ears</h2>
+    <p class="lead">
+      In most games and simulations, metallic sound is a pre-recorded MP3 file. Here,
+      <strong>zero audio samples are stored</strong>. Every ring, thud, crack wobble, and anvil clink below
+      is synthesized live in your browser using the <strong>exact 3D finite-element eigenfrequencies</strong>
+      solved by our engine's FP64 QM6/EAS-9 solver. Click any button and watch the live waveform &amp; spectrum!
+    </p>
+
+    <!-- Live Oscilloscope & FFT Spectrum -->
+    <div class="scope-bar">
+      <div class="canvas-frame">
+        <canvas id="waveCanvas" width="540" height="150"></canvas>
+        <div class="canvas-badge">Live Waveform &middot; Watch the 21.9 Hz Crack Wobble</div>
+      </div>
+      <div class="canvas-frame">
+        <canvas id="fftCanvas" width="540" height="150"></canvas>
+        <div class="canvas-badge">Live Frequency Spectrum (50 Hz – 16 kHz)</div>
+      </div>
+    </div>
+
+    <div class="audio-grid">
+      <!-- LAB 1: PERRIN CHURCH BELL -->
+      <div class="audio-card">
+        <div>
+          <span class="eyebrow" style="margin-bottom:6px;">Experiment 2A &middot; Perrin (1983) 214 kg Taylor Church Bell</span>
+          <h3>Intact Bronze Bell vs. Hairline Soundbow Crack</h3>
+          <p>
+            A perfectly round bronze bell has paired vibration shapes that share the exact same pitch—so it rings pure and steady.
+            Introduce a single <strong>3-element hairline crack</strong> (damage <code>D = 0.99</code>) at the soundbow, and symmetry breaks:
+            each partial splits into a twin <strong>doublet</strong> whose two pitches collide <strong>21.93 times per second</strong>, creating an unmistakable sickly warble.
+          </p>
+          <div class="btn-row">
+            <button id="btnBellIntact" class="btn btn-gold" type="button">&#9654; Strike Intact Bell</button>
+            <button id="btnBellCracked" class="btn btn-crimson" type="button">&#9654; Strike Cracked Bell (21.9 Hz Beat)</button>
+            <button id="btnBellMallet" class="btn btn-pill" type="button" data-mallet="iron">Mallet: Iron Clapper (0.22 ms)</button>
+          </div>
+          <div class="mode-chips">
+            <span class="chip">Intact: 286.6 &middot; 610.0 &middot; 689.9 &middot; 934.3 &middot; 1192.0 Hz</span>
+            <span class="chip crimson">Cracked Hum: 258.70 + 280.62 Hz (140.8 ct)</span>
+            <span class="chip crimson">Prime: 556.49 + 601.62 Hz (135.0 ct)</span>
+            <span class="chip crimson">Tierce: 638.49 + 642.03 Hz (9.6 ct)</span>
+          </div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-row"><span>Intact Nominal vs. Perrin 1983</span><span class="val">1192.0 vs. 1172 Hz (+1.71%)</span></div>
+          <div class="meter-row"><span>Intact Doublet Split</span><span class="val">0.000 cents (Pure)</span></div>
+          <div class="meter-row"><span>Cracked Hum Doublet Split</span><span class="val" style="color:var(--crimson);">140.8 cents (&Delta;f = 21.93 Hz)</span></div>
+          <div class="meter-row"><span>Measured Envelope Beating</span><span class="val">22.00 Hz (SNR 29.3&times;)</span></div>
+          <div class="meter-row"><span>Iron vs. Wood Mallet Tilt</span><span class="val">+32.3 dB overtone shift</span></div>
+        </div>
+      </div>
+
+      <!-- LAB 2: 3D QM6 FORGING BLOW -->
+      <div class="audio-card">
+        <div>
+          <span class="eyebrow" style="margin-bottom:6px;">Experiment 2B &middot; Coupled 4-Body 3D Blacksmith Forging</span>
+          <h3>White-Hot (1100&deg;C) vs. Cherry-Red (750&deg;C) vs. Cold (27&deg;C)</h3>
+          <p>
+            Why can a master smith tell steel temperature in the dark just by listening?
+            At <strong>1100&deg;C</strong>, soft glowing steel (~50&nbsp;MPa flow stress) acts like a plastic cushion that swallows high frequencies, leaving a heavy oak-stump thud and hot mill-scale crackle.
+            At <strong>27&deg;C</strong>, hardened steel (&gt;600&nbsp;MPa) transmits the full Hertzian shock straight into our solved <strong>142.4&nbsp;kg London anvil</strong> and <strong>1.50&nbsp;kg steel hammer head</strong>!
+          </p>
+          <div class="btn-row">
+            <button id="btnForgeHot" class="btn btn-copper" type="button">&#9654; Strike White-Hot (1100&deg;C)</button>
+            <button id="btnForgeRed" class="btn btn-gold" type="button">&#9654; Strike Cherry-Red (750&deg;C)</button>
+            <button id="btnForgeCold" class="btn btn-cobalt" type="button">&#9654; Strike Cold Steel (27&deg;C)</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button id="btnAnvilFace" class="btn btn-pill active" type="button">Hit Location: Center Face</button>
+            <button id="btnAnvilHorn" class="btn btn-pill" type="button">Hit Location: Conical Horn</button>
+          </div>
+          <div class="mode-chips">
+            <span class="chip cobalt">3D Anvil (142.4 kg): 1393–3409 Hz (8 QM6 modes)</span>
+            <span class="chip">3D Hammer (1.50 kg): 6274–15032 Hz (6 modes)</span>
+            <span class="chip hi">Oak Stump: 92–336 Hz (6 modes)</span>
+          </div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-row"><span>White-Hot (1373 K) Centroid</span><span class="val">697.0 Hz (HF -64.0 dB)</span></div>
+          <div class="meter-row"><span>Cherry-Red (1023 K) Centroid</span><span class="val">1743.5 Hz</span></div>
+          <div class="meter-row"><span>Cold Steel (300 K) Centroid</span><span class="val" style="color:var(--cobalt);">3569.5 Hz (HF -32.1 dB)</span></div>
+          <div class="meter-row"><span>Cold vs. Hot Brightness</span><span class="val" style="color:var(--copper-dark);">5.12&times; (+31.8 dB HF)</span></div>
+          <div class="meter-row"><span>Horn vs. Face Modal Distance</span><span class="val">cos_dist 0.132 &middot; L1 0.812</span></div>
+        </div>
+      </div>
+
+      <!-- LAB 3: ANNEALED VS QUENCHED BLADE -->
+      <div class="audio-card">
+        <div>
+          <span class="eyebrow" style="margin-bottom:6px;">Experiment 2C &middot; Microstructure Internal Friction (Q⁻¹)</span>
+          <h3>Annealed Soft Steel vs. Water-Quenched Martensite Blade</h3>
+          <p>
+            Same exact 250&times;30&times;5&nbsp;mm steel blade shape—only the microscopic crystal structure inside changed.
+            In soft <strong>annealed pearlite</strong>, crystal defects slide freely and soak up vibration like a sponge (<code>Q⁻¹ = 3.5&times;10⁻³</code>).
+            Plunging the red-hot blade into water locks carbon atoms into needle-like <strong>martensite</strong> (<code>Q⁻¹ = 2.0&times;10⁻⁴</code>), letting the blade sing <strong>5.36&times; longer</strong> with crystalline high overtones.
+          </p>
+          <div class="btn-row">
+            <button id="btnBladeAnnealed" class="btn" type="button">&#9654; Strike Annealed Blade (Soft Pearlite)</button>
+            <button id="btnBladeQuenched" class="btn btn-primary" type="button">&#9654; Strike Quenched Blade (Hard Martensite)</button>
+          </div>
+          <div class="mode-chips">
+            <span class="chip">Annealed T₆₀: 1.374 s &middot; Centroid 564.7 Hz</span>
+            <span class="chip teal">Quenched T₆₀: 7.363 s &middot; Centroid 1889.0 Hz</span>
+          </div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-row"><span>Sustain Time (T₆₀) Ratio</span><span class="val" style="color:var(--teal);">5.36&times; longer ring</span></div>
+          <div class="meter-row"><span>Brightness Centroid Shift</span><span class="val" style="color:var(--cobalt);">+1324.3 Hz (3.35&times;)</span></div>
+          <div class="meter-row"><span>Internal Friction Q⁻¹</span><span class="val">3.5&times;10⁻³ &rarr; 2.0&times;10⁻⁴</span></div>
+          <div class="meter-row"><span>Quenched Edge Martensite</span><span class="val">73.8%–96.0% (Jominy verified)</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- SECTION 3: INTERACTIVE VISUAL TRUTH TESTS                             -->
+<!-- ===================================================================== -->
+<section id="truth-tests">
+  <div class="container">
+    <div class="eyebrow">Section 3 &middot; Visual Truth Tests (42 / 42 Automated Gates)</div>
+    <h2>Making the Invisible Lab Benchmarks Visible</h2>
+    <p class="lead">
+      Pretty graphics can hide broken physics. To prove our engine obeys real-world conservation laws,
+      every build runs <strong>42 headless laboratory truth tests</strong> across <strong>19 Material Cards</strong> on the GPU. Here are the four headline breakthroughs—plotted straight from our verified data.
+    </p>
+
+    <div class="truth-grid">
+      <!-- TRUTH TEST 1: 3D COPPER TAYLOR CYLINDER -->
+      <div class="truth-card">
+        <div class="eyebrow" style="margin-bottom:6px;">Truth Test 1 &middot; High-Speed Metal Impact (Banerjee &amp; Wilkins Benchmark)</div>
+        <h3>3D Copper Cylinder Slammed at 190 m/s (425 mph)</h3>
+        <div class="truth-split">
+          <div>
+            <div class="canvas-frame">
+              <canvas id="taylorCanvas" width="600" height="330"></canvas>
+              <div id="taylorBadge" class="canvas-badge">t = 60.0 µs &middot; Final Mushroom Profile</div>
+            </div>
+            <div class="btn-row" style="align-items:center;margin-top:12px;">
+              <button id="btnTaylorReplay" class="btn btn-copper" type="button">&#8635; Replay Impact</button>
+              <button id="btnTaylorOverlay" class="btn btn-pill active" type="button">Lab Outline Overlay: ON</button>
+              <div style="flex:1;min-width:140px;">
+                <input id="taylorSlider" type="range" min="0" max="100" value="100" aria-label="Scrub copper impact time">
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="meter-box">
+              <div class="meter-row"><span>Initial Rod (L₀ &times; D₀)</span><span class="val">25.40 &times; 7.60 mm</span></div>
+              <div class="meter-row"><span>Our GPU 3D MPM Final Length</span><span class="val" style="color:var(--copper-dark);">15.944 mm (1.58% err)</span></div>
+              <div class="meter-row"><span>Real Lab Length (Banerjee/Wilkins)</span><span class="val">16.200 mm</span></div>
+              <div class="meter-row"><span>Our GPU 3D MPM Mushroom Width</span><span class="val" style="color:var(--cobalt);">13.629 mm (0.96% err)</span></div>
+              <div class="meter-row"><span>Real Lab Width (Banerjee/Wilkins)</span><span class="val">13.500 mm</span></div>
+              <div class="meter-row"><span>Self-Heating (Taylor–Quinney)</span><span class="val">+188.1 K (34,128 3D pts)</span></div>
+            </div>
+            <div class="callout-meaning">
+              <b>What it means in plain English:</b> Fire a real copper rod at a steel wall at half the speed of sound, and plastic work crushes the tip into a glowing mushroom. Our GPU simulation predicts the final crushed shape within <strong>~1% of real high-speed photography</strong>—including the <strong>+188&nbsp;K</strong> flash of internal heat.
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-gates">
+          <div class="mini-gate">
+            <div class="g-val">0.36% / 0.41%</div>
+            <div class="g-name">3D Steel P-Wave (5900 m/s) &amp; S-Wave (3207 m/s)</div>
+          </div>
+          <div class="mini-gate">
+            <div class="g-val">0.375% err</div>
+            <div class="g-name">3D Shock Yield (HEL): Steel 933 MPa &amp; Al-6061 546 MPa</div>
+          </div>
+          <div class="mini-gate">
+            <div class="g-val">9.20&times;10⁻⁸</div>
+            <div class="g-name">Insulated Heat Conservation Drift (1,000 steps)</div>
+          </div>
+          <div class="mini-gate">
+            <div class="g-val">f_M = 0.952</div>
+            <div class="g-name">Live GPU Jominy Quench Face vs. f_P = 0.999 Far End</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRUTH TEST 2: 1.52 KB TINY NEURAL NETWORK TRICK -->
+      <div class="truth-card">
+        <div class="eyebrow" style="margin-bottom:6px;">Truth Test 2 &middot; Distilled Physics Inside GPU Shared Memory</div>
+        <h3>The 1.52 KB Tiny Neural Network Trick (Half a Page of Text!)</h3>
+        <div class="btn-row">
+          <button class="btn btn-pill active" data-mlp-view="total" type="button">Total Kinetics Error (MAE)</button>
+          <button class="btn btn-pill" data-mlp-view="phase" type="button">Phase Fraction Error</button>
+          <button class="btn btn-pill" data-mlp-view="yield" type="button">Yield Strength r_y Error</button>
+          <button class="btn btn-pill" data-mlp-view="gpu" type="button">Live RTX 3070 Ti Speed (&mu;s)</button>
+        </div>
+        <div class="truth-split">
+          <div class="canvas-frame light">
+            <canvas id="mlpCanvas" width="600" height="310"></canvas>
+          </div>
+          <div>
+            <div class="meter-box">
+              <div class="meter-row"><span>Network Payload Size (AMLP v1)</span><span class="val">1,520 bytes (FP16)</span></div>
+              <div class="meter-row"><span>Fe–C Steel Error Reduction</span><span class="val" style="color:var(--teal);">-77.0% MAE</span></div>
+              <div class="meter-row"><span>Cu–Sn Bronze Error Reduction</span><span class="val" style="color:var(--teal);">-92.6% MAE</span></div>
+              <div class="meter-row"><span>Fe–Ti (.tdb-Free) Reduction</span><span class="val" style="color:var(--teal);">-88.9% MAE</span></div>
+              <div class="meter-row"><span>Fe–C Live GPU Cost (16,384 pts)</span><span class="val" style="color:var(--copper-dark);">-1.37 &mu;s FASTER!</span></div>
+              <div class="meter-row"><span>Cu–Sn / Fe–Ti GPU Cost</span><span class="val">+0.70 / +0.60 ns per particle</span></div>
+            </div>
+            <div class="callout-meaning">
+              <b>Why steel actually runs FASTER with AI turned ON:</b> Our entire <code>16&rarr;16&rarr;16&rarr;8</code> neural network is only <strong>1,520 bytes</strong>, so it lives right inside the GPU's ultra-fast shared cache. On carbon steel, tiny FP16 multiply-adds replace slow <code>exp/pow/log</code> math and texture lookups—cutting error by <strong>77%</strong> while shaving <strong>1.37&nbsp;&mu;s</strong> off every substep!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRUTH TEST 3: BREAKING THE 200 GPa STIFFNESS WALL (PARETO CHART) -->
+      <div class="truth-card">
+        <div class="eyebrow" style="margin-bottom:6px;">Truth Test 3 &middot; Honest Error-vs.-Speedup Frontier (paper/data/pareto.csv)</div>
+        <h3>Breaking the 200 GPa Stiffness Wall: 84.6&times;–144.6&times; Faster at &lt;1.4% Error</h3>
+        <div class="btn-row" style="justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-pill active" data-pareto-filter="all" type="button">All 3 Alloys</button>
+            <button class="btn btn-pill" data-pareto-filter="fe_c" type="button">Fe–C Steel</button>
+            <button class="btn btn-pill" data-pareto-filter="cu_sn_bronze" type="button">Cu–Sn Bronze</button>
+            <button class="btn btn-pill" data-pareto-filter="fe_ti" type="button">Fe–Ti (Tier-2)</button>
+          </div>
+          <span style="font-size:0.82rem;color:var(--ink-muted);">Hover or tap any point to inspect verified CSV measurements</span>
+        </div>
+
+        <div class="canvas-frame light" style="margin-top:10px;">
+          <canvas id="paretoCanvas" width="1040" height="360"></canvas>
+        </div>
+        <div id="paretoTooltip" class="tooltip-pill" style="margin-top:10px;">
+          Hover over any point on the chart to inspect exact RTX 3070 Ti wall time, frequency error, and speedup vs. 55,296-particle 3D Explicit MPM.
+        </div>
+
+        <div class="wave4-strip">
+          <div class="wave4-box">
+            <div class="big">57,617&times;–157,420&times;</div>
+            <div style="font-weight:700;font-size:0.9rem;margin:4px 0;">Mach-Adaptive 3D Fluid Projection</div>
+            <p style="font-size:0.86rem;margin:0;">Eliminates fluid divergence in quiet pools (<code>Ma &lt; 0.1</code>) in <strong>1.18 ms</strong> on GPU while letting a <strong>450 m/s</strong> water-hammer jet (<code>Ma = 0.305</code>) pass untouched (<code>3.05&times;10⁻⁵ m/s</code> diff).</p>
+          </div>
+          <div class="wave4-box">
+            <div class="big copper">50&times; CFL Stable</div>
+            <div style="font-weight:700;font-size:0.9rem;margin:4px 0;">Mixed Stiff 210 GPa Steel Solver</div>
+            <p style="font-size:0.86rem;margin:0;">Explicit MPM explodes at 10&times; CFL (<code>4.89&times;10¹⁴</code>). Our primal–dual mixed solver stays 0-NaN stable up to <strong>50&times; CFL</strong> (<strong>2.67&times;</strong> speedup, FP64 residual <code>1.41&times;10⁻¹¹</code>).</p>
+          </div>
+          <div class="wave4-box">
+            <div class="big teal">+72.3% &rarr; +1.24%</div>
+            <div style="font-weight:700;font-size:0.9rem;margin:4px 0;">QM6/EAS-9 Thin-Blade Shear-Locking Cure</div>
+            <p style="font-size:0.86rem;margin:0;">Standard 3D brick finite elements lock up by +72.34% on a 5 mm blade. Local 9&times;9 incompatible-mode condensation cuts error to <strong>+1.24%</strong> with zero extra global equations.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRUTH TEST 4: CLOSING THE LOOP TO THE PHYSICAL WORLD -->
+      <div class="truth-card">
+        <div class="eyebrow" style="margin-bottom:6px;">Truth Test 4 &middot; Bidirectional Sim-to-Physical Bridge (verify_physical)</div>
+        <h3>Closing the Loop to the Physical Workshop</h3>
+        <p>
+          A simulation only becomes truly useful when what you create on screen can be <strong>built in your hands</strong>—and when a real physical metal object can be <strong>diagnosed by your microphone</strong>.
+        </p>
+        <div class="pillars-3">
+          <div class="pillar">
+            <span class="pillar-tag" style="background:var(--cobalt-soft);color:var(--cobalt-dark);">1. Digital &rarr; 3D Printer</span>
+            <div class="pillar-metric">0.000001%</div>
+            <h3 style="font-size:1.05rem;">Watertight Binary STL Volume Parity</h3>
+            <p style="font-size:0.88rem;margin:0;">
+              Press <code>X</code> in any bench to export millimeter-scaled <code>.stl</code> files directly from live GPU Surface Nets (<code>5,556</code> tris, <code>39.8955 cm³</code> cracked blade) or 3D FEM bells (<code>0.0000%</code> parity, <code>23,882.4 cm³</code>) with zero flipped or open edges.
+            </p>
+          </div>
+          <div class="pillar">
+            <span class="pillar-tag" style="background:var(--gold-soft);color:var(--gold);">2. Digital &rarr; Forge &amp; Foundry</span>
+            <div class="pillar-metric">1 : 1 mm</div>
+            <h3 style="font-size:1.05rem;">Printable Craft Strickle &amp; Blade SVGs</h3>
+            <p style="font-size:0.88rem;margin:0;">
+              Generates self-contained millimeter-exact paper templates with a <code>50 mm</code> ruler bar: the Perrin bell sweep board (<code>436.0 &times; 684.0 mm</code>) and differential-quench blade pattern (<code>402.0 &times; 186.7 mm</code>) showing predicted <em>sori</em> bend and clay <em>hamon</em> line.
+            </p>
+          </div>
+          <div class="pillar">
+            <span class="pillar-tag" style="background:var(--crimson-soft);color:var(--crimson);">3. Real Mic &rarr; 3D FEM</span>
+            <div class="pillar-metric">0.015 cents</div>
+            <h3 style="font-size:1.05rem;">Blind Crack Detection Under -45 dB Noise</h3>
+            <p style="font-size:0.88rem;margin:0;">
+              Even buried in realistic <code>-45 dB</code> room noise, our 65,536-pt FFT + Blackman envelope matcher recovers all 5 intact bell pitches within <strong>0.071 cents</strong> (<code>100.0/100</code>) and blindly flags a hidden <code>140.8 ct</code> crack to <strong>0.015 cents</strong> accuracy!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- SECTION 4: HOW THE SIX SILOS CONNECT & OPEN SCIENCE ETHOS             -->
+<!-- ===================================================================== -->
+<section id="silos">
+  <div class="container">
+    <div class="eyebrow">Section 4 &middot; Breaking the Six Silos</div>
+    <h2>One Unified Pipeline, Zero Gatekeepers</h2>
+    <p class="lead">
+      Click any of the six stages below to see what that step traditionally cost in software licenses, compute clusters, and waiting time—compared to what our single open engine delivers on a consumer laptop.
+    </p>
+
+    <div class="silo-chain" id="siloChain">
+      <button class="silo-node active" data-silo="0" type="button">
+        <div class="silo-num">SILO 01</div>
+        <div class="silo-title">Atomistics &amp; CSP</div>
+        <div class="silo-scale">10⁻¹⁰ m &middot; fs</div>
+      </button>
+      <button class="silo-node" data-silo="1" type="button">
+        <div class="silo-num">SILO 02</div>
+        <div class="silo-title">CALPHAD &amp; Metallurgy</div>
+        <div class="silo-scale">10⁻⁶ m &middot; s–hr</div>
+      </button>
+      <button class="silo-node" data-silo="2" type="button">
+        <div class="silo-num">SILO 03</div>
+        <div class="silo-title">Neural Surrogates</div>
+        <div class="silo-scale">1.52 KB &middot; SMEM</div>
+      </button>
+      <button class="silo-node" data-silo="3" type="button">
+        <div class="silo-num">SILO 04</div>
+        <div class="silo-title">211 GPa 3D MPM</div>
+        <div class="silo-scale">10⁻¹ m &middot; 84 ns</div>
+      </button>
+      <button class="silo-node" data-silo="4" type="button">
+        <div class="silo-num">SILO 05</div>
+        <div class="silo-title">3D FEM &amp; Acoustics</div>
+        <div class="silo-scale">48 kHz &middot; 64 modes</div>
+      </button>
+      <button class="silo-node" data-silo="5" type="button">
+        <div class="silo-num">SILO 06</div>
+        <div class="silo-title">Live 3D &amp; Fab Loop</div>
+        <div class="silo-scale">0.63–0.90 ms</div>
+      </button>
+    </div>
+
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <h3 id="siloHeading" style="margin:0;font-size:1.35rem;">Silo 1: Atomistics &amp; Crystal Structure Prediction</h3>
+        <span id="siloBridge" class="chip hi">Bridge: card.json + C_ij + Rice–Thomson G_c</span>
+      </div>
+      <div class="silo-detail">
+        <div class="compare-box old">
+          <div class="compare-label">What It Used To Cost</div>
+          <p id="siloOld" style="margin:0;font-size:0.93rem;"></p>
+        </div>
+        <div class="compare-box now">
+          <div class="compare-label">Unified Engine on One Laptop</div>
+          <p id="siloNow" style="margin:0;font-size:0.93rem;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Open Science & Dual-License Ethos -->
+    <div class="ethos-banner">
+      <div>
+        <div class="eyebrow" style="color:#f6b078;margin-bottom:10px;">Open Science &amp; Freedom to Operate</div>
+        <h3>Built for Students, Makers, Small Labs &amp; Humanity</h3>
+        <p style="margin-bottom:10px;">
+          Materials intuition shouldn't be locked behind five-figure enterprise paywalls. Every line of our C++20/Vulkan&nbsp;1.3 engine, our 19 Material Cards, our Colab Material Card bakers, our 42 verification tests, and our reproducibility scripts are open and verifiable.
+        </p>
+        <p style="margin:0;font-size:0.88rem;color:#aeb5c4;">
+          To ensure this unified architecture can never be fenced off by third-party software patents, all eight core mechanisms—from the <code>ALUT</code>/<code>AMLP</code> binary ABI to zero-copy GPU Surface Nets fracture-to-acoustics—are published in a formal public Defensive Prior-Art Disclosure.
+        </p>
+      </div>
+      <div class="license-pills">
+        <div class="lic-pill">
+          <strong>AGPL-3.0-or-later (Open Source)</strong>
+          Free forever for education, research, indie makers, and open-source projects (<code>LICENSE</code>).
+        </div>
+        <div class="lic-pill">
+          <strong>Commercial Dual-License</strong>
+          Clean pathway for proprietary studios and industrial tools without AGPL copyleft obligations (<code>LICENSE-COMMERCIAL.md</code>).
+        </div>
+        <div class="lic-pill">
+          <strong>Public Defensive Prior-Art Disclosure</strong>
+          Enabling technical disclosure establishing permanent freedom to operate (<code>DEFENSIVE_DISCLOSURE.md</code>).
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <strong>From Atoms to Acoustics: Real-Time 3D Thermomechanical Metallurgy via Distilled Microstructure Material Cards</strong><br>
+    All frequencies, error percentages, speedups, and GPU timings strictly match verified RTX&nbsp;3070&nbsp;Ti measurements in <code>paper/manuscript.tex</code>, <code>paper/data/pareto.csv</code>, and the 42/42 CTest suite across 19 Material Cards.<br>
+    100% self-contained single HTML file &middot; Zero external CDNs &middot; Open in any modern desktop browser.
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // =========================================================================
+  // 1. VERIFIED DATA CONSTANTS (100% Real Measurements from Repo)
+  // =========================================================================
+
+  // Exact 3D QM6/EAS-9 Perrin (1983) Taylor Bell Modes (verify_fem / verify_audio)
+  const BELL_INTACT = [
+    { name: "Hum",     f: 286.6,  amp: 0.95, zeta: 7.5e-5 },
+    { name: "Prime",   f: 610.0,  amp: 0.78, zeta: 7.5e-5 },
+    { name: "Tierce",  f: 689.9,  amp: 0.64, zeta: 7.5e-5 },
+    { name: "Quint",   f: 934.3,  amp: 0.48, zeta: 7.5e-5 },
+    { name: "Nominal", f: 1192.0, amp: 0.62, zeta: 7.5e-5 }
+  ];
+
+  // Exact 3-hex Cracked Perrin Bell Doublets (Hum 140.8 ct -> 21.93 Hz beat, Prime 135.0 ct, Tierce 9.6 ct)
+  const BELL_CRACKED = [
+    { name: "Hum A",     f: 258.70, amp: 0.74, zeta: 3.8e-4 },
+    { name: "Hum B",     f: 280.62, amp: 0.70, zeta: 2.2e-4 },
+    { name: "Prime A",   f: 556.49, amp: 0.56, zeta: 4.5e-4 },
+    { name: "Prime B",   f: 601.62, amp: 0.52, zeta: 2.5e-4 },
+    { name: "Tierce A",  f: 638.49, amp: 0.44, zeta: 4.0e-4 },
+    { name: "Tierce B",  f: 642.03, amp: 0.42, zeta: 2.6e-4 },
+    { name: "Quint A",   f: 916.20, amp: 0.30, zeta: 4.2e-4 },
+    { name: "Quint B",   f: 932.80, amp: 0.28, zeta: 2.8e-4 },
+    { name: "Nominal A", f: 1172.5, amp: 0.38, zeta: 4.5e-4 },
+    { name: "Nominal B", f: 1190.8, amp: 0.36, zeta: 2.8e-4 }
+  ];
+
+  // Exact 3D QM6/EAS-9 Forging Acoustics Modes (verify_audio Test 4 & engine/src/anvil_acoustics.cpp)
+  const ANVIL_MODES = [
+    { f: 1393.4, zeta: 2.4e-4, face: 0.92, horn: 0.52 },
+    { f: 1456.0, zeta: 2.6e-4, face: 0.85, horn: 0.40 },
+    { f: 1703.7, zeta: 2.2e-4, face: 0.55, horn: 0.96 },
+    { f: 1807.5, zeta: 2.8e-4, face: 0.72, horn: 0.48 },
+    { f: 2884.3, zeta: 2.3e-4, face: 0.44, horn: 0.94 },
+    { f: 3078.6, zeta: 2.5e-4, face: 0.38, horn: 0.86 },
+    { f: 3211.9, zeta: 2.4e-4, face: 0.34, horn: 0.82 },
+    { f: 3408.6, zeta: 2.6e-4, face: 0.28, horn: 0.78 }
+  ];
+
+  const HAMMER_MODES = [
+    { f: 6274.0,  zeta: 4.2e-4, amp: 0.58 },
+    { f: 7683.4,  zeta: 4.6e-4, amp: 0.50 },
+    { f: 8512.1,  zeta: 4.8e-4, amp: 0.44 },
+    { f: 10380.5, zeta: 5.2e-4, amp: 0.34 },
+    { f: 14610.0, zeta: 6.0e-4, amp: 0.22 },
+    { f: 15032.3, zeta: 6.2e-4, amp: 0.18 }
+  ];
+
+  // Exact Oak Stump Modes from engine/src/anvil_acoustics.cpp lines 385-392
+  const STUMP_MODES = [
+    { f: 92.0,  zeta: 0.084, amp: 0.42 },
+    { f: 136.0, zeta: 0.074, amp: 0.34 },
+    { f: 188.0, zeta: 0.066, amp: 0.25 },
+    { f: 242.0, zeta: 0.059, amp: 0.17 },
+    { f: 295.0, zeta: 0.055, amp: 0.11 },
+    { f: 336.0, zeta: 0.051, amp: 0.07 }
+  ];
+
+  // 240x32x8 mm steel billet base modes for forging coupling
+  const BILLET_MODES = [
+    { f: 725.0,  zeta: 6.0e-4, amp: 0.65 },
+    { f: 1995.0, zeta: 6.0e-4, amp: 0.48 },
+    { f: 3040.0, zeta: 6.5e-4, amp: 0.38 },
+    { f: 3910.0, zeta: 7.0e-4, amp: 0.30 },
+    { f: 5210.0, zeta: 7.5e-4, amp: 0.22 }
+  ];
+
+  // 250x30x5 mm free-free steel blade bending + torsional modes (verify_audio Test 2)
+  const BLADE_MODES_BASE = [
+    { f: 420.5,  amp: 0.72 },
+    { f: 1159.2, amp: 0.68 },
+    { f: 1794.0, amp: 0.58 },
+    { f: 2272.4, amp: 0.62 },
+    { f: 3588.0, amp: 0.48 },
+    { f: 3756.5, amp: 0.52 },
+    { f: 5382.0, amp: 0.36 },
+    { f: 5608.0, amp: 0.32 }
+  ];
+
+  // Exact MLP Ablation Data (paper/manuscript.tex Table 2 & paper/reproduce_all.py)
+  const MLP_DATA = [
+    { alloy: "Fe-C Steel",     key: "fe_c",         color: "#2563eb",
+      totalOff: 0.2237, totalOn: 0.0515, red: "-77.0%",
+      phaseOff: 0.1176, phaseOn: 0.0307,
+      yieldOff: 0.5316, yieldOn: 0.0709,
+      usOff: 130.86, usOn: 129.49, deltaLabel: "-1.37 µs FASTER" },
+    { alloy: "Cu-Sn Bronze",   key: "cu_sn_bronze", color: "#d96b27",
+      totalOff: 0.2683, totalOn: 0.0199, red: "-92.6%",
+      phaseOff: 0.1205, phaseOn: 0.0151,
+      yieldOff: 0.4253, yieldOn: 0.0431,
+      usOff: 109.03, usOn: 120.48, deltaLabel: "+11.46 µs (+0.70 ns/pt)" },
+    { alloy: "Fe-Ti (Tier-2)", key: "fe_ti",        color: "#1d7a64",
+      totalOff: 0.2666, totalOn: 0.0295, red: "-88.9%",
+      phaseOff: 0.1367, phaseOn: 0.0277,
+      yieldOff: 0.4240, yieldOn: 0.0679,
+      usOff: 109.26, usOn: 119.02, deltaLabel: "+9.76 µs (+0.60 ns/pt)" }
+  ];
+
+  // Exact Pareto CSV Rows (paper/data/pareto.csv)
+  const PARETO_POINTS = [
+    { alloy: "fe_c",         label: "Fe-C Steel",     kase: "3D Axial",    mode: "Mode A (3D MPM Ref)",       count: 55296, wall: 618.83,  speedup: 1.0,   freq: 17936.1, ferr: 0.00, derr: 0.00, serr: 0.00 },
+    { alloy: "fe_c",         label: "Fe-C Steel",     kase: "3D Axial",    mode: "Mode B (QM6/EAS-9)",        count: 351,   wall: 7.32,    speedup: 84.6,  freq: 17998.8, ferr: 0.35, derr: 0.29, serr: 2.30 },
+    { alloy: "fe_c",         label: "Fe-C Steel",     kase: "3D Flexural", mode: "Mode A (3D MPM Ref)",       count: 55296, wall: 1209.41, speedup: 1.0,   freq: 5647.2,  ferr: 0.00, derr: 0.00, serr: 0.00 },
+    { alloy: "fe_c",         label: "Fe-C Steel",     kase: "3D Flexural", mode: "Mode B (QM6/EAS-9 Coarse)", count: 351,   wall: 8.60,    speedup: 140.7, freq: 5722.0,  ferr: 1.32, derr: 2.32, serr: 11.91 },
+    { alloy: "fe_c",         label: "Fe-C Steel",     kase: "3D Flexural", mode: "Mode B (QM6/EAS-9 Fine)",   count: 1200,  wall: 41.89,   speedup: 28.9,  freq: 5666.0,  ferr: 0.33, derr: 3.40, serr: 11.49 },
+
+    { alloy: "cu_sn_bronze", label: "Cu-Sn Bronze",   kase: "3D Axial",    mode: "Mode A (3D MPM Ref)",       count: 55296, wall: 689.24,  speedup: 1.0,   freq: 11822.9, ferr: 0.00, derr: 0.00, serr: 0.00 },
+    { alloy: "cu_sn_bronze", label: "Cu-Sn Bronze",   kase: "3D Axial",    mode: "Mode B (QM6/EAS-9)",        count: 351,   wall: 5.84,    speedup: 118.1, freq: 11867.9, ferr: 0.38, derr: 0.35, serr: 2.18 },
+    { alloy: "cu_sn_bronze", label: "Cu-Sn Bronze",   kase: "3D Flexural", mode: "Mode A (3D MPM Ref)",       count: 55296, wall: 1262.25, speedup: 1.0,   freq: 3722.2,  ferr: 0.00, derr: 0.00, serr: 0.00 },
+    { alloy: "cu_sn_bronze", label: "Cu-Sn Bronze",   kase: "3D Flexural", mode: "Mode B (QM6/EAS-9 Coarse)", count: 351,   wall: 8.73,    speedup: 144.6, freq: 3770.9,  ferr: 1.31, derr: 2.35, serr: 3.41 },
+    { alloy: "cu_sn_bronze", label: "Cu-Sn Bronze",   kase: "3D Flexural", mode: "Mode B (QM6/EAS-9 Fine)",   count: 1200,  wall: 40.54,   speedup: 31.1,  freq: 3733.1,  ferr: 0.29, derr: 3.45, serr: 4.37 },
+
+    { alloy: "fe_ti",        label: "Fe-Ti (Tier-2)", kase: "3D Axial",    mode: "Mode A (3D MPM Ref)",       count: 55296, wall: 613.81,  speedup: 1.0,   freq: 19807.0, ferr: 0.00, derr: 0.00, serr: 0.00 },
+    { alloy: "fe_ti",        label: "Fe-Ti (Tier-2)", kase: "3D Axial",    mode: "Mode B (QM6/EAS-9)",        count: 351,   wall: 5.96,    speedup: 103.0, freq: 19873.6, ferr: 0.34, derr: 0.22, serr: 2.46 },
+    { alloy: "fe_ti",        label: "Fe-Ti (Tier-2)", kase: "3D Flexural", mode: "Mode A (3D MPM Ref)",       count: 55296, wall: 1160.49, speedup: 1.0,   freq: 6235.9,  ferr: 0.00, derr: 0.00, serr: 0.00 },
+    { alloy: "fe_ti",        label: "Fe-Ti (Tier-2)", kase: "3D Flexural", mode: "Mode B (QM6/EAS-9 Coarse)", count: 351,   wall: 8.94,    speedup: 129.8, freq: 6319.5,  ferr: 1.34, derr: 2.20, serr: 11.49 },
+    { alloy: "fe_ti",        label: "Fe-Ti (Tier-2)", kase: "3D Flexural", mode: "Mode B (QM6/EAS-9 Fine)",   count: 1200,  wall: 40.41,   speedup: 28.7,  freq: 6258.1,  ferr: 0.36, derr: 3.27, serr: 10.69 }
+  ];
+
+  // =========================================================================
+  // 2. CANVAS HIDPI HELPER
+  // =========================================================================
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.width;
+    const h = canvas.height;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.aspectRatio = w + " / " + h;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  // =========================================================================
+  // 3. SECTION 1 — 12 ORDERS OF MAGNITUDE ZOOM SCRUBBER
+  // =========================================================================
+  const ZOOM_STOPS = [
+    {
+      badge: "10⁻¹⁰ m · Quantum Atoms",
+      eyebrow: "Scale 1 of 5 · Ångströms (0.1 nm)",
+      title: "Atoms Decide Stiffness & Brittleness",
+      desc: "Universal machine-learned interatomic potentials (Orb-v3, MACE, UMA) relax 3D crystal lattices to measure how atoms resist stretching and shear. Even for alloys with zero public thermodynamic databases, this predicts real elasticity and brittle cleavage.",
+      facts: [
+        "B2 FeTi elastic tensor: C₁₁ = 325 GPa, C₁₂ = 121 GPa, C₄₄ = 69 GPa → E = 212 GPa",
+        "Rice–Thomson criterion flags brittle C14 Fe₂Ti Laves (G_c = 18 J/m², only 3 slip systems)",
+        "Compiled offline into ABI-locked Material Cards (zero quantum cost at runtime)"
+      ]
+    },
+    {
+      badge: "10⁻⁴ m · Metal Crystal Grains",
+      eyebrow: "Scale 2 of 5 · Micrometers (10–100 µm)",
+      title: "Microstructure Encodes Every Heat & Hammer Blow",
+      desc: "Real metal is a mosaic of microscopic crystal grains. Heating, forging, and quenching transform soft austenite into hard martensite or layered pearlite—tracked on every particle by a 1,520-byte FP16 neural network and hardware-filtered RGBA16F thermodynamic texture.",
+      facts: [
+        "4 hot forging blows refine austenite grains via DRX from 55.2 µm down to 8.9 µm",
+        "Exact exponential integrator z ← z∞ + (z − z∞)e^(−Δt/τ) never blows up even at 500× time-lapse",
+        "Live GPU Jominy quench: f_M = 0.952 at water-quenched face vs. f_P = 0.999 at slow far end"
+      ]
+    },
+    {
+      badge: "10⁻¹ m · True 200 GPa 3D Metal",
+      eyebrow: "Scale 3 of 5 · Millimeters to Decimeters",
+      title: "True-SI 3D Continuum Mechanics Without Softening Hacks",
+      desc: "Our sparse 4×4×4-brick Vulkan 1.3 Material Point Method simulates real 210 GPa steel waves at 5.92 km/s with 0.95 nm fixed-point position precision, cancellation-free deformation gradients (H = F − I), and watertight zero-copy GPU Surface Nets crack carving.",
+      facts: [
+        "3D Copper Taylor impact (190 m/s): 1.58% length & 0.96% width error vs. lab data",
+        "Differential clay quench curves a steel blade into +3.15 mm to +4.36 mm edge-convex sori",
+        "GPU Surface Nets extracts watertight, split-able 3D fracture surfaces in 0.33–1.75 ms"
+      ]
+    },
+    {
+      badge: "10⁰ m · Live 3D Modal Acoustics",
+      eyebrow: "Scale 4 of 5 · Meters & Kilohertz",
+      title: "Shape, Stiffness & Cracks Become Live Musical Sound",
+      desc: "An FP64 3D QM6/EAS-9 finite-element solver computes real 3D vibration modes—curing +72.3% shear locking—and feeds a lock-free 64-resonator 48 kHz audio engine. Forge a billet, thicken a bell's soundbow, or crack it, and hear the exact physical pitch shift.",
+      facts: [
+        "Perrin (1983) 214 kg Taylor bell matched within 1.7%–4.0%; 3-hex crack creates 21.93 Hz beating",
+        "142.4 kg London anvil (1393–3409 Hz) + 1.50 kg hammer (6274–15032 Hz) solved in 44.7 ms",
+        "Mode B delivers 84.6×–144.6× speedup over explicit MPM at 0.29%–1.34% frequency error"
+      ]
+    },
+    {
+      badge: "Physical World · STL + SVG + Mic",
+      eyebrow: "Scale 5 of 5 · Out of the Screen Into Your Hands",
+      title: "3D-Print Your Simulation—Or Ring Real Metal Into Your Mic",
+      desc: "Press X to export millimeter-accurate binary STL files for 3D printing or 1:1 printable paper templates for real forging and bell casting. Press R to strike a real bell or blade near your microphone and match its hidden cracks against 3D FEM.",
+      facts: [
+        "Binary STL export achieves 0.000001% GPU mesh volume parity (0.0000% on FEM bells)",
+        "1:1 printable SVGs include 50 mm ruler bars (436×684 mm bell strickle, 402×187 mm blade)",
+        "Noisy −45 dB microphone matcher recovers 5 bell partials within 0.071 ct & flags cracks to 0.015 ct"
+      ]
+    }
+  ];
+
+  const zoomCanvasEl = document.getElementById("zoomCanvas");
+  const zoomC = setupCanvas(zoomCanvasEl);
+  const zoomSlider = document.getElementById("zoomSlider");
+  const zoomBadge = document.getElementById("zoomBadge");
+  const zoomEyebrow = document.getElementById("zoomEyebrow");
+  const zoomTitle = document.getElementById("zoomTitle");
+  const zoomDesc = document.getElementById("zoomDesc");
+  const zoomFacts = document.getElementById("zoomFacts");
+  const scaleButtons = Array.from(document.querySelectorAll("#scaleStops .scale-btn"));
+
+  let zoomPos = 0;
+  let zoomTarget = 0;
+  let activeStopIdx = -1;
+
+  function updateZoomText(idx) {
+    if (idx === activeStopIdx) return;
+    activeStopIdx = idx;
+    const s = ZOOM_STOPS[idx];
+    zoomBadge.textContent = s.badge;
+    zoomEyebrow.textContent = s.eyebrow;
+    zoomTitle.textContent = s.title;
+    zoomDesc.textContent = s.desc;
+    zoomFacts.innerHTML = s.facts.map(f => "<li>" + f + "</li>").join("");
+    scaleButtons.forEach((b, i) => b.classList.toggle("active", i === idx));
+  }
+
+  scaleButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = parseInt(btn.getAttribute("data-stop"), 10);
+      zoomTarget = idx;
+      zoomSlider.value = String(idx);
+      updateZoomText(idx);
+    });
+  });
+
+  zoomSlider.addEventListener("input", () => {
+    zoomTarget = parseFloat(zoomSlider.value);
+    updateZoomText(Math.round(zoomTarget));
+  });
+
+  updateZoomText(0);
+
+  // Draw each scale smoothly with animated Canvas visuals
+  function drawZoomScene(t) {
+    const { ctx, w, h } = zoomC;
+    zoomPos += (zoomTarget - zoomPos) * 0.14;
+    const stage = Math.min(4, Math.max(0, Math.round(zoomPos)));
+    const frac = zoomPos - Math.floor(zoomPos);
+
+    // Rich dark museum background
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, w * 0.72);
+    bg.addColorStop(0, "#232836");
+    bg.addColorStop(1, "#12151c");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle coordinate grid
+    ctx.strokeStyle = "rgba(255,255,255,0.04)";
+    ctx.lineWidth = 1;
+    for (let gx = 40; gx < w; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (let gy = 40; gy < h; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    if (stage === 0) {
+      // 10^-10 m: Animated 3D rotating B2 / BCC crystal lattice with harmonic bond springs
+      const cx = w * 0.5, cy = h * 0.52;
+      const rotY = t * 0.55;
+      const rotX = 0.42 + Math.sin(t * 0.4) * 0.12;
+      const nodes = [];
+      const size = 66;
+      for (let ix = -1; ix <= 1; ix++) {
+        for (let iy = -1; iy <= 1; iy++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const isCenter = ((ix + iy + iz) & 1) !== 0;
+            const vib = Math.sin(t * 4.5 + ix * 1.7 + iy * 2.1 + iz * 1.3) * 2.6;
+            const x0 = ix * size + vib * 0.5;
+            const y0 = iy * size + vib * 0.4;
+            const z0 = iz * size - vib * 0.5;
+            // Rotate Y then X
+            const x1 = x0 * Math.cos(rotY) + z0 * Math.sin(rotY);
+            const z1 = -x0 * Math.sin(rotY) + z0 * Math.cos(rotY);
+            const y2 = y0 * Math.cos(rotX) - z1 * Math.sin(rotX);
+            const z2 = y0 * Math.sin(rotX) + z1 * Math.cos(rotX);
+            const scale = 360 / (360 + z2);
+            nodes.push({ ix, iy, iz, sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2, scale, isCenter });
+          }
+        }
+      }
+      // Draw crystal bonds
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const d = Math.abs(nodes[i].ix - nodes[j].ix) + Math.abs(nodes[i].iy - nodes[j].iy) + Math.abs(nodes[i].iz - nodes[j].iz);
+          if (d === 1) {
+            const alpha = Math.max(0.12, 0.36 - (nodes[i].z + nodes[j].z) / 900);
+            ctx.strokeStyle = "rgba(180, 198, 232, " + alpha.toFixed(2) + ")";
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].sx, nodes[i].sy);
+            ctx.lineTo(nodes[j].sx, nodes[j].sy);
+            ctx.stroke();
+          }
+        }
+      }
+      nodes.sort((a, b) => b.z - a.z);
+      for (const n of nodes) {
+        const r = (n.isCenter ? 10.5 : 8.5) * n.scale;
+        const g = ctx.createRadialGradient(n.sx - r * 0.3, n.sy - r * 0.3, 1, n.sx, n.sy, r);
+        if (n.isCenter) {
+          g.addColorStop(0, "#ffd4a8");
+          g.addColorStop(0.55, "#d96b27");
+          g.addColorStop(1, "#6b2b08");
+        } else {
+          g.addColorStop(0, "#d8e6ff");
+          g.addColorStop(0.55, "#4c82e8");
+          g.addColorStop(1, "#182d5e");
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawScaleBar(ctx, w, h, "0.287 nm (BCC / B2 Lattice Constant)", "Orb-v3 / MACE uMLIP → C₁₁, C₁₂, C₄₄");
+    } else if (stage === 1) {
+      // 10^-4 m: Voronoi-like polycrystalline grains refining from coarse austenite to fine martensite needles
+      const phaseWave = 0.5 + 0.5 * Math.sin(t * 0.7);
+      const cols = 7, rows = 4;
+      const cw = w / cols, ch = (h - 50) / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const seed = r * 13 + c * 7;
+          const x = c * cw + 14;
+          const y = r * ch + 26;
+          const isMart = (c / cols) < (0.35 + 0.45 * phaseWave);
+          ctx.save();
+          ctx.beginPath();
+          const pts = 6;
+          const gx = x + cw * 0.42 + Math.sin(seed) * 8;
+          const gy = y + ch * 0.42 + Math.cos(seed * 1.4) * 7;
+          const rad = Math.min(cw, ch) * 0.54;
+          for (let k = 0; k < pts; k++) {
+            const ang = (k / pts) * Math.PI * 2 + (seed % 5) * 0.2;
+            const rr = rad * (0.86 + 0.16 * Math.sin(seed + k * 2.1));
+            const px = gx + Math.cos(ang) * rr;
+            const py = gy + Math.sin(ang) * rr;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = isMart ? "rgba(59, 130, 246, 0.28)" : "rgba(217, 107, 39, 0.25)";
+          ctx.fill();
+          ctx.strokeStyle = isMart ? "rgba(147, 197, 253, 0.65)" : "rgba(251, 191, 136, 0.60)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.clip();
+          // Draw martensite laths or pearlite lamellae inside grain
+          ctx.strokeStyle = isMart ? "rgba(191, 219, 254, 0.45)" : "rgba(253, 186, 116, 0.30)";
+          ctx.lineWidth = isMart ? 1.1 : 1.5;
+          const step = isMart ? 6 : 9;
+          const ang = isMart ? ((seed % 3) * 0.8 + 0.4) : (seed * 0.5);
+          ctx.translate(gx, gy);
+          ctx.rotate(ang);
+          for (let lx = -rad; lx <= rad; lx += step) {
+            ctx.beginPath();
+            ctx.moveTo(lx, -rad);
+            ctx.lineTo(lx + (isMart ? 8 : 0), rad);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      drawScaleBar(ctx, w, h, "100 µm Metallograph Loupe", "1.52 KB FP16 AMLP: 55.2 µm → 8.9 µm DRX & Martensite");
+    } else if (stage === 2) {
+      // 10^-1 m: Glowing curved 3D quenched steel blade with sparse 4x4x4 bricks and stress wave
+      const bx0 = 80, bx1 = w - 80, by = h * 0.56;
+      const sori = 18 + Math.sin(t * 1.4) * 5;
+      // Sparse brick backdrop
+      ctx.strokeStyle = "rgba(96, 165, 250, 0.16)";
+      ctx.lineWidth = 1;
+      for (let bx = bx0 - 10; bx <= bx1 + 10; bx += 26) {
+        for (let by2 = by - 70; by2 <= by + 55; by2 += 26) {
+          ctx.strokeRect(bx, by2, 26, 26);
+        }
+      }
+      // Blade body with sori curve & hamon gradient
+      const grad = ctx.createLinearGradient(bx0, by - 30, bx0, by + 35);
+      grad.addColorStop(0, "#4c566a");
+      grad.addColorStop(0.55, "#78859e");
+      grad.addColorStop(0.65, "#dbeafe");
+      grad.addColorStop(1, "#93c5fd");
+      ctx.beginPath();
+      ctx.moveTo(bx0, by - 16);
+      ctx.quadraticCurveTo(w * 0.5, by - 16 - sori, bx1, by - 26 - sori * 0.4);
+      ctx.lineTo(bx1 + 22, by + 6 - sori * 0.3);
+      ctx.quadraticCurveTo(w * 0.5, by + 26 - sori, bx0, by + 22);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Propagating 5.92 km/s P-wave pulse highlight
+      const wx = bx0 + ((t * 190) % (bx1 - bx0));
+      const wg = ctx.createRadialGradient(wx, by - sori * 0.4, 2, wx, by - sori * 0.4, 46);
+      wg.addColorStop(0, "rgba(251, 146, 60, 0.85)");
+      wg.addColorStop(1, "rgba(251, 146, 60, 0)");
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.arc(wx, by - sori * 0.4, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sori annotation arrow
+      ctx.strokeStyle = "#f59e0b";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(bx0, by - 16);
+      ctx.lineTo(bx1, by - 26 - sori * 0.4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "600 12px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillText("Differential Quench Sori (+3.15 mm) · E = 211 GPa · c_p = 5.92 km/s", bx0, by - 58);
+      drawScaleBar(ctx, w, h, "250 mm Forged Blade · 4×4×4 Sparse Bricks", "136 B ParticleSoA · 0.95 nm Fixed-Point Precision");
+    } else if (stage === 3) {
+      // 10^0 m: Vibrating 214 kg Perrin Bell cross-section & radiating acoustic pressure rings
+      const cx = w * 0.5, cy = h * 0.52;
+      // Radiating acoustic wavefronts
+      for (let r = 0; r < 6; r++) {
+        const rad = ((t * 72 + r * 44) % 260) + 34;
+        const alpha = Math.max(0, (1 - rad / 290) * 0.45);
+        ctx.strokeStyle = "rgba(217, 107, 39, " + alpha.toFixed(2) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Bell silhouette with animated m=2 Chladni lip flexure
+      const flex = Math.sin(t * 14) * 7;
+      const bellGrad = ctx.createLinearGradient(cx - 85, cy - 90, cx + 85, cy + 80);
+      bellGrad.addColorStop(0, "#e5b96d");
+      bellGrad.addColorStop(0.5, "#b4822c");
+      bellGrad.addColorStop(1, "#6b4a14");
+      ctx.fillStyle = bellGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, cy - 82);
+      ctx.bezierCurveTo(cx - 48, cy - 50, cx - 56, cy + 16, cx - 92 - flex, cy + 72);
+      ctx.lineTo(cx + 92 + flex, cy + 72);
+      ctx.bezierCurveTo(cx + 56, cy + 16, cx + 48, cy - 50, cx + 28, cy - 82);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Mode tags
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "600 12px ui-monospace, monospace";
+      ctx.fillText("Hum 286.6 Hz", cx - 195, cy + 56);
+      ctx.fillText("Prime 610.0 Hz", cx + 106, cy + 20);
+      ctx.fillText("Nominal 1192.0 Hz", cx + 82, cy - 42);
+      drawScaleBar(ctx, w, h, "670 mm Lip Diameter · 214 kg Cu–20Sn Bell", "FP64 QM6/EAS-9 Eigenmodes → 48 kHz Phasor Synth");
+    } else {
+      // Physical World: STL wireframe + 1:1 SVG ruler + Microphone FFT loop
+      const leftX = 110, midX = w * 0.5, rightX = w - 110, cy = h * 0.50;
+      // Connecting loop arrows
+      ctx.strokeStyle = "rgba(246, 176, 120, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(leftX + 58, cy);
+      ctx.lineTo(midX - 58, cy);
+      ctx.moveTo(midX + 58, cy);
+      ctx.lineTo(rightX - 58, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Box 1: Binary STL Wireframe
+      drawPhysicalNode(ctx, leftX, cy, "#3b82f6", "Binary .STL", "0.000001% vol", t, 0);
+      // Box 2: 1:1 mm SVG Blueprint
+      drawPhysicalNode(ctx, midX, cy, "#d96b27", "1:1 mm SVG", "50 mm bar", t, 1);
+      // Box 3: Real Mic Match
+      drawPhysicalNode(ctx, rightX, cy, "#10b981", "Mic FFT Match", "0.015 ct crack", t, 2);
+
+      drawScaleBar(ctx, w, h, "Bidirectional Sim ↔ Physical Workshop", "Export STL/SVG (X) · Match Real Mic Strikes (R)");
+    }
+    void frac;
+  }
+
+  function drawPhysicalNode(ctx, x, y, color, title, sub, t, kind) {
+    const pulse = 1 + Math.sin(t * 2.5 + kind * 1.4) * 0.04;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-56, -56, 112, 112, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 1.6;
+    if (kind === 0) {
+      // Wireframe triangle prism
+      ctx.beginPath();
+      ctx.moveTo(0, -30); ctx.lineTo(-24, 6); ctx.lineTo(24, 6); ctx.closePath();
+      ctx.moveTo(0, -30); ctx.lineTo(0, 6);
+      ctx.stroke();
+    } else if (kind === 1) {
+      // Blueprint ruler & bell sweep curve
+      ctx.beginPath();
+      ctx.moveTo(-26, 8); ctx.lineTo(26, 8);
+      for (let rx = -24; rx <= 24; rx += 8) { ctx.moveTo(rx, 8); ctx.lineTo(rx, 2); }
+      ctx.moveTo(-18, -28); ctx.quadraticCurveTo(-8, -4, 18, -4);
+      ctx.stroke();
+    } else {
+      // Spectral peaks
+      const bars = [10, 26, 18, 30, 14, 22];
+      bars.forEach((bh, i) => {
+        const bx = -25 + i * 10;
+        const h2 = bh * (0.75 + 0.25 * Math.sin(t * 5 + i));
+        ctx.fillStyle = color;
+        ctx.fillRect(bx, 10 - h2, 5, h2);
+      });
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(title, 0, 30);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "600 10.5px ui-monospace, monospace";
+    ctx.fillText(sub, 0, 45);
+    ctx.restore();
+  }
+
+  function drawScaleBar(ctx, w, h, leftText, rightText) {
+    ctx.fillStyle = "rgba(15, 18, 25, 0.82)";
+    ctx.fillRect(0, h - 34, w, 34);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 11.5px ui-monospace, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(leftText, 14, h - 13);
+    ctx.fillStyle = "#f6b078";
+    ctx.textAlign = "right";
+    ctx.fillText(rightText, w - 14, h - 13);
+    ctx.textAlign = "left";
+  }
+
+  // =========================================================================
+  // 4. SECTION 2 — PURE WEB AUDIO 3D MODAL SYNTHESIZER & LIVE OSCILLOSCOPE
+  // =========================================================================
+  let audioCtx = null;
+  let masterGain = null;
+  let analyser = null;
+  let activeVoices = [];
+  let audioActiveUntil = 0;
+  let blowSeed = 101;
+  let bellMallet = "iron";
+  let anvilHitPos = "face";
+
+  const stopAudioBtn = document.getElementById("stopAudioBtn");
+  const audioStatusLabel = document.getElementById("audioStatusLabel");
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -8;
+      comp.knee.value = 12;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.12;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.85;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0.72;
+
+      masterGain.connect(comp);
+      comp.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function stopAllAudio() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    for (const v of activeVoices) {
+      try {
+        if (v.gain) {
+          v.gain.gain.cancelScheduledValues(now);
+          v.gain.gain.setTargetAtTime(0.0001, now, 0.02);
+        }
+        if (v.src) v.src.stop(now + 0.09);
+      } catch (_) {}
+    }
+    activeVoices = [];
+    audioActiveUntil = 0;
+    stopAudioBtn.classList.remove("live");
+    audioStatusLabel.textContent = "Audio Ready";
+  }
+
+  stopAudioBtn.addEventListener("click", stopAllAudio);
+
+  function markAudioActive(label, seconds) {
+    const now = performance.now() / 1000;
+    audioActiveUntil = Math.max(audioActiveUntil, now + seconds);
+    stopAudioBtn.classList.add("live");
+    audioStatusLabel.textContent = "Stop: " + label;
+  }
+
+  function randSigned() {
+    blowSeed = (blowSeed * 1664525 + 1013904223) >>> 0;
+    return (blowSeed / 2147483648.0) - 1.0;
+  }
+
+  function spawnModalVoice(freq, amp, zeta, delaySec, contactMs, maxDurSec) {
+    const ctx = ensureAudio();
+    if (freq <= 20 || freq >= ctx.sampleRate * 0.47 || amp <= 1e-5) return;
+    const t0 = ctx.currentTime + (delaySec || 0);
+    // Exact modal decay time constant tau = 1 / (2*pi*f*zeta)
+    const tau = Math.min(maxDurSec || 7.5, Math.max(0.012, 1.0 / (2.0 * Math.PI * freq * Math.max(zeta, 3e-5))));
+    const stopTime = t0 + Math.min((maxDurSec || 7.5), tau * 6.2) + 0.05;
+
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+
+    const g = ctx.createGain();
+    const atk = Math.max(0.0004, (contactMs || 0.4) * 0.001);
+    g.gain.setValueAtTime(0.00001, t0);
+    g.gain.linearRampToValueAtTime(amp, t0 + atk);
+    g.gain.setTargetAtTime(0.00001, t0 + atk, tau);
+
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(stopTime);
+
+    const entry = { src: osc, gain: g };
+    activeVoices.push(entry);
+    osc.onended = () => {
+      const idx = activeVoices.indexOf(entry);
+      if (idx >= 0) activeVoices.splice(idx, 1);
+    };
+  }
+
+  function spawnNoiseTransient(gainVal, centerHz, decayMs, qFactor, delaySec) {
+    const ctx = ensureAudio();
+    if (gainVal <= 1e-4) return;
+    const dur = Math.max(0.015, decayMs * 0.008);
+    const len = Math.max(64, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    const tauSamp = Math.max(8, ctx.sampleRate * decayMs * 0.001);
+    for (let i = 0; i < len; i++) {
+      data[i] = randSigned() * Math.exp(-i / tauSamp);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filt = ctx.createBiquadFilter();
+    filt.type = "bandpass";
+    filt.frequency.value = Math.min(ctx.sampleRate * 0.44, Math.max(120, centerHz));
+    filt.Q.value = qFactor || 1.2;
+
+    const g = ctx.createGain();
+    g.gain.value = gainVal;
+
+    const t0 = ctx.currentTime + (delaySec || 0);
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(masterGain);
+    src.start(t0);
+  }
+
+  // Trigger 1: Intact or Cracked Perrin Bell
+  function strikeBell(isCracked) {
+    ensureAudio();
+    const modes = isCracked ? BELL_CRACKED : BELL_INTACT;
+    const isIron = (bellMallet === "iron");
+    const contactMs = isIron ? 0.22 : 2.0;
+
+    // Normalize mode amplitudes and apply physical mallet contact low-pass rolloff
+    // Soft wood mallet (2.0 ms) strongly attenuates Nominal (1192 Hz) vs Hum (286 Hz)
+    const fCutoff = isIron ? 4200.0 : 410.0;
+    let sumSq = 0;
+    const weighted = modes.map(m => {
+      const lp = 1.0 / (1.0 + Math.pow(m.f / fCutoff, 2.2));
+      const a = m.amp * lp;
+      sumSq += a * a;
+      return { f: m.f, a, zeta: m.zeta };
+    });
+    const norm = 0.55 / Math.sqrt(Math.max(sumSq, 1e-6));
+    for (const m of weighted) {
+      spawnModalVoice(m.f, m.a * norm, m.zeta, 0, contactMs, isCracked ? 4.8 : 6.5);
+    }
+    // Clapper strike transient
+    spawnNoiseTransient(isIron ? 0.28 : 0.12, isIron ? 3400 : 520, isIron ? 0.9 : 3.2, 1.4, 0);
+    markAudioActive(isCracked ? "Cracked Bell (21.9 Hz Beat)" : "Intact Perrin Bell", isCracked ? 4.2 : 5.5);
+  }
+
+  // Trigger 2: Exact 4-Body 3D QM6 Forging Blow (from engine/src/anvil_acoustics.cpp)
+  function strikeForge(tempC) {
+    ensureAudio();
+    const isHorn = (anvilHitPos === "horn");
+    const hn = isHorn ? 0.88 : 0.0;
+    const hornProx = Math.max(0, Math.min(1, (hn - 0.25) / 0.65));
+
+    // Exact carbon-steel flow-stress impedance curve from anvil_acoustics.cpp:475-483
+    const sigmaY = 40.0 + 610.0 / (1.0 + Math.exp((tempC - 630.0) / 115.0));
+    const eCold = Math.max(0, Math.min(1, (sigmaY - 45.0) / 600.0));
+    const hotness = 1.0 - eCold;
+    const coldAmp = Math.sqrt(eCold);
+    const contactMs = (0.24 + 2.90 * Math.pow(hotness, 1.25)) * (isHorn ? 0.84 : 1.12);
+    const blowDetune = 1.0 + 0.004 * randSigned();
+
+    // Body 1: 3D QM6 142.4 kg London Anvil
+    const anvilGain = (0.09 + 0.38 * coldAmp) * (1.0 + 0.16 * hornProx);
+    for (const m of ANVIL_MODES) {
+      const rawA = isHorn ? m.horn : m.face;
+      const fKhz = m.f * 0.001;
+      const hfAtten = 1.0 / (1.0 + hotness * (3.6 * fKhz * fKhz));
+      const zetaEff = m.zeta * (1.0 + 3.0 * hotness) + 0.0085 * Math.pow(hotness, 1.5);
+      const fDet = m.f * blowDetune * (1.0 + 0.0012 * randSigned());
+      spawnModalVoice(fDet, anvilGain * rawA * hfAtten * 0.30, zetaEff, 0, contactMs, 3.2);
+    }
+
+    // Hertzian metallic contact transient + hot mill-scale crackle
+    const clickGain = (0.34 + 0.44 * coldAmp) * (isHorn ? 1.12 : 0.96);
+    const brightHz = 540.0 + (isHorn ? 5400.0 : 4400.0) * eCold + 1100.0 * hornProx * eCold;
+    const decayMs = 3.40 - 2.80 * Math.pow(eCold, 0.85);
+    spawnNoiseTransient(clickGain, brightHz, Math.max(0.45, decayMs), 0.9, 0);
+
+    // Mill-scale crackle pops above 740 C
+    const scaleT = Math.max(0, Math.min(1, (tempC - 740.0) / 360.0));
+    if (scaleT > 0.05) {
+      for (let p = 0; p < 5; p++) {
+        const dSec = 0.004 + p * 0.011 + Math.abs(randSigned()) * 0.012;
+        spawnNoiseTransient(0.11 * scaleT, 3200 + Math.abs(randSigned()) * 4200, 1.2, 2.2, dSec);
+      }
+    }
+
+    // Body 2: 3D QM6 1.50 kg Hammer Head
+    const hammerGain = (0.008 + 0.24 * Math.pow(eCold, 0.85)) * (isHorn ? 1.15 : 0.92);
+    if (hammerGain > 0.01) {
+      for (const m of HAMMER_MODES) {
+        const fDet = m.f * blowDetune * (1.0 + 0.0015 * randSigned());
+        const zetaEff = m.zeta * (1.0 + 4.5 * hotness) + 0.012 * Math.pow(hotness, 1.5);
+        spawnModalVoice(fDet, hammerGain * m.amp * 0.34, zetaEff, 0, Math.max(0.2, contactMs * 0.85), 1.6);
+      }
+    }
+
+    // Body 3: Seasoned Oak Stump (92-336 Hz heavy thud)
+    const centerCoup = 0.72 + 0.28 * Math.cos(hn * 1.15);
+    const stumpGain = (0.16 + 0.62 * hotness) * centerCoup;
+    for (const sm of STUMP_MODES) {
+      const fDet = sm.f * (1.0 + 0.0035 * randSigned());
+      spawnModalVoice(fDet, stumpGain * sm.amp * 0.72, sm.zeta, 0, 1.65 + 1.85 * hotness, 0.9);
+    }
+
+    // Body 4: Struck Steel Billet (E(T) softens frequency & raises damping when hot)
+    const eRatio = Math.max(0.58, Math.min(1.0, 1.0 - 0.00034 * Math.max(0, tempC - 20.0)));
+    const fScale = Math.sqrt(eRatio);
+    const zetaFloor = 0.0012 + 0.020 * Math.pow(hotness, 1.4);
+    for (let k = 0; k < BILLET_MODES.length; k++) {
+      const bm = BILLET_MODES[k];
+      const fEff = bm.f * fScale * blowDetune;
+      const fKhz = fEff * 0.001;
+      const hfAtten = 1.0 / (1.0 + hotness * (3.6 * fKhz * fKhz));
+      const zEff = Math.max(bm.zeta, zetaFloor) * (1.0 + 1.8 * hotness);
+      spawnModalVoice(fEff, 0.22 * bm.amp * hfAtten, zEff, 0, contactMs, 2.0);
+    }
+
+    markAudioActive(tempC + "°C " + (isHorn ? "Horn" : "Face") + " Blow", tempC < 200 ? 2.8 : 1.1);
+  }
+
+  // Trigger 3: Annealed vs. Quenched Steel Blade
+  function strikeBlade(isQuenched) {
+    ensureAudio();
+    // Exact q_inv from verify_audio Test 2: annealed 3.5e-3 vs quenched 2.0e-4
+    const qInv = isQuenched ? 2.0e-4 : 3.5e-3;
+    const zeta = 0.5 * qInv;
+    const fMul = isQuenched ? 0.9912 : 1.0; // sqrt((205/7800)/(210/7850))
+    for (const m of BLADE_MODES_BASE) {
+      spawnModalVoice(m.f * fMul, m.amp * 0.22, zeta, 0, 0.35, isQuenched ? 6.2 : 1.8);
+    }
+    spawnNoiseTransient(isQuenched ? 0.24 : 0.16, isQuenched ? 5200 : 1800, isQuenched ? 0.55 : 1.4, 1.3, 0);
+    markAudioActive(isQuenched ? "Quenched Blade (5.36× T₆₀)" : "Annealed Blade", isQuenched ? 5.2 : 1.5);
+  }
+
+  // Wire Sound Lab buttons
+  document.getElementById("btnBellIntact").addEventListener("click", () => strikeBell(false));
+  document.getElementById("btnBellCracked").addEventListener("click", () => strikeBell(true));
+  const btnMallet = document.getElementById("btnBellMallet");
+  btnMallet.addEventListener("click", () => {
+    bellMallet = (bellMallet === "iron") ? "wood" : "iron";
+    btnMallet.textContent = (bellMallet === "iron")
+      ? "Mallet: Iron Clapper (0.22 ms)"
+      : "Mallet: Soft Wood (2.0 ms)";
+    btnMallet.classList.toggle("active", bellMallet === "wood");
+  });
+
+  document.getElementById("btnForgeHot").addEventListener("click", () => strikeForge(1100));
+  document.getElementById("btnForgeRed").addEventListener("click", () => strikeForge(750));
+  document.getElementById("btnForgeCold").addEventListener("click", () => strikeForge(27));
+
+  const btnFace = document.getElementById("btnAnvilFace");
+  const btnHorn = document.getElementById("btnAnvilHorn");
+  btnFace.addEventListener("click", () => {
+    anvilHitPos = "face";
+    btnFace.classList.add("active");
+    btnHorn.classList.remove("active");
+  });
+  btnHorn.addEventListener("click", () => {
+    anvilHitPos = "horn";
+    btnHorn.classList.add("active");
+    btnFace.classList.remove("active");
+  });
+
+  document.getElementById("btnBladeAnnealed").addEventListener("click", () => strikeBlade(false));
+  document.getElementById("btnBladeQuenched").addEventListener("click", () => strikeBlade(true));
+
+  // Oscilloscope & FFT Canvas rendering
+  const waveC = setupCanvas(document.getElementById("waveCanvas"));
+  const fftC = setupCanvas(document.getElementById("fftCanvas"));
+  let waveBuf = null;
+  let fftBuf = null;
+
+  function drawAudioScopes(nowSec) {
+    if (audioActiveUntil > 0 && nowSec > audioActiveUntil && activeVoices.length === 0) {
+      audioActiveUntil = 0;
+      stopAudioBtn.classList.remove("live");
+      audioStatusLabel.textContent = "Audio Ready";
+    }
+
+    // Waveform
+    {
+      const { ctx, w, h } = waveC;
+      ctx.fillStyle = "#14171e";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, h * 0.5); ctx.lineTo(w, h * 0.5); ctx.stroke();
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (analyser) {
+        if (!waveBuf) waveBuf = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(waveBuf);
+        const step = Math.max(1, Math.floor(waveBuf.length / w));
+        for (let x = 0; x < w; x++) {
+          const v = waveBuf[Math.min(waveBuf.length - 1, x * step)];
+          const y = h * 0.5 - v * (h * 0.44);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+      } else {
+        for (let x = 0; x < w; x++) {
+          const y = h * 0.5 + Math.sin(x * 0.04 + nowSec * 2) * 3;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    }
+
+    // Log-frequency FFT spectrum (50 Hz - 16 kHz)
+    {
+      const { ctx, w, h } = fftC;
+      ctx.fillStyle = "#14171e";
+      ctx.fillRect(0, 0, w, h);
+
+      // Frequency grid lines
+      const fMin = 50, fMax = 16000;
+      const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
+      const ticks = [100, 300, 1000, 3000, 10000];
+      ctx.font = "600 10px ui-monospace, monospace";
+      for (const ft of ticks) {
+        const tx = ((Math.log10(ft) - logMin) / (logMax - logMin)) * w;
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx, h); ctx.stroke();
+        ctx.fillStyle = "rgba(226,232,240,0.48)";
+        ctx.fillText(ft >= 1000 ? (ft / 1000) + "k" : String(ft), tx + 3, h - 6);
+      }
+
+      if (analyser && audioCtx) {
+        if (!fftBuf) fftBuf = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(fftBuf);
+        const binHz = audioCtx.sampleRate / analyser.fftSize;
+        const grad = ctx.createLinearGradient(0, h, 0, 20);
+        grad.addColorStop(0, "rgba(37, 99, 235, 0.35)");
+        grad.addColorStop(0.5, "rgba(217, 107, 39, 0.85)");
+        grad.addColorStop(1, "#fde68a");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        for (let px = 0; px < w; px += 2) {
+          const f = Math.pow(10, logMin + (px / w) * (logMax - logMin));
+          const bin = Math.min(fftBuf.length - 1, Math.max(1, Math.round(f / binHz)));
+          const mag = Math.max(fftBuf[bin], fftBuf[Math.max(0, bin - 1)], fftBuf[Math.min(fftBuf.length - 1, bin + 1)]);
+          const y = h - 18 - (mag / 255) * (h - 46);
+          if (!started) { ctx.moveTo(px, y); started = true; } else { ctx.lineTo(px, y); }
+        }
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "rgba(226, 232, 240, 0.45)";
+        ctx.font = "500 12px system-ui, sans-serif";
+        ctx.fillText("Click any Strike button below to see live 3D modal peaks", 18, h * 0.56);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. TRUTH TEST 1 — ANIMATED 3D COPPER TAYLOR CYLINDER (190 m/s)
+  // =========================================================================
+  const taylorC = setupCanvas(document.getElementById("taylorCanvas"));
+  const taylorSlider = document.getElementById("taylorSlider");
+  const taylorBadge = document.getElementById("taylorBadge");
+  const btnTaylorOverlay = document.getElementById("btnTaylorOverlay");
+  let taylorProg = 1.0;
+  let taylorPlaying = false;
+  let showLabOverlay = true;
+
+  document.getElementById("btnTaylorReplay").addEventListener("click", () => {
+    taylorProg = 0.0;
+    taylorPlaying = true;
+    taylorSlider.value = "0";
+  });
+  btnTaylorOverlay.addEventListener("click", () => {
+    showLabOverlay = !showLabOverlay;
+    btnTaylorOverlay.textContent = "Lab Outline Overlay: " + (showLabOverlay ? "ON" : "OFF");
+    btnTaylorOverlay.classList.toggle("active", showLabOverlay);
+  });
+  taylorSlider.addEventListener("input", () => {
+    taylorPlaying = false;
+    taylorProg = parseFloat(taylorSlider.value) / 100.0;
+  });
+
+  function drawTaylorCylinder(dt) {
+    if (taylorPlaying) {
+      taylorProg = Math.min(1.0, taylorProg + dt * 0.42);
+      taylorSlider.value = String(Math.round(taylorProg * 100));
+      if (taylorProg >= 1.0) taylorPlaying = false;
+    }
+
+    const { ctx, w, h } = taylorC;
+    ctx.fillStyle = "#14171e";
+    ctx.fillRect(0, 0, w, h);
+
+    // Rigid steel impact wall at bottom
+    const wallY = h - 48;
+    ctx.fillStyle = "#262c3a";
+    ctx.fillRect(0, wallY, w, h - wallY);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, wallY); ctx.lineTo(w, wallY); ctx.stroke();
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 11px ui-monospace, monospace";
+    ctx.fillText("RIGID IMPACT ANVIL (z = 0 mm)", 16, wallY + 22);
+
+    // Scale: 1 mm = 8.4 px
+    const pxPerMm = 8.4;
+    // Smooth ease-out deformation matching real Taylor deceleration
+    const e = 1 - Math.pow(1 - taylorProg, 2.3);
+    const L0 = 25.4, D0 = 7.6;
+    const Lf = 15.944, Df = 13.629;
+    const Lref = 16.200, Dref = 13.500;
+
+    // Left silhouette: Initial undeformed rod for reference
+    const leftX = w * 0.25;
+    ctx.fillStyle = "rgba(180, 130, 44, 0.22)";
+    ctx.strokeStyle = "rgba(217, 107, 39, 0.55)";
+    ctx.setLineDash([4, 4]);
+    ctx.fillRect(leftX - (D0 * pxPerMm) / 2, wallY - L0 * pxPerMm, D0 * pxPerMm, L0 * pxPerMm);
+    ctx.strokeRect(leftX - (D0 * pxPerMm) / 2, wallY - L0 * pxPerMm, D0 * pxPerMm, L0 * pxPerMm);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.textAlign = "center";
+    ctx.font = "600 11px ui-monospace, monospace";
+    ctx.fillText("Before Impact", leftX, wallY - L0 * pxPerMm - 20);
+    ctx.fillText("25.4 × 7.6 mm @ 190 m/s", leftX, wallY - L0 * pxPerMm - 6);
+
+    // Downward velocity arrow
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(leftX, wallY - L0 * pxPerMm + 16);
+    ctx.lineTo(leftX, wallY - L0 * pxPerMm + 48);
+    ctx.lineTo(leftX - 5, wallY - L0 * pxPerMm + 40);
+    ctx.moveTo(leftX, wallY - L0 * pxPerMm + 48);
+    ctx.lineTo(leftX + 5, wallY - L0 * pxPerMm + 40);
+    ctx.stroke();
+
+    // Right silhouette: Animated GPU 3D MPM copper mushroom with adiabatic +188 K glow
+    const rightX = w * 0.68;
+    const Lcur = L0 + (Lf - L0) * e;
+    const Dcur = D0 + (Df - D0) * e;
+    const dT = 188.1 * e;
+
+    function buildMushroomPath(cx, Lmm, Dmm) {
+      const topY = wallY - Lmm * pxPerMm;
+      const rTop = (D0 * 0.5) * pxPerMm;
+      const rBot = (Dmm * 0.5) * pxPerMm;
+      const rMid = (D0 * 0.5 + (Dmm - D0) * 0.14) * pxPerMm;
+      ctx.beginPath();
+      ctx.moveTo(cx - rTop, topY);
+      ctx.lineTo(cx + rTop, topY);
+      ctx.bezierCurveTo(cx + rTop, topY + (wallY - topY) * 0.45, cx + rMid, wallY - (wallY - topY) * 0.30, cx + rBot, wallY);
+      ctx.lineTo(cx - rBot, wallY);
+      ctx.bezierCurveTo(cx - rMid, wallY - (wallY - topY) * 0.30, cx - rTop, topY + (wallY - topY) * 0.45, cx - rTop, topY);
+      ctx.closePath();
+    }
+
+    // Thermal copper gradient (hotter near impact mushroom foot)
+    const cuGrad = ctx.createLinearGradient(rightX, wallY - Lcur * pxPerMm, rightX, wallY);
+    cuGrad.addColorStop(0, "#b86b3a");
+    cuGrad.addColorStop(0.62, "#d97736");
+    cuGrad.addColorStop(0.86, e > 0.3 ? "#f97316" : "#c87137");
+    cuGrad.addColorStop(1, e > 0.3 ? "#fde047" : "#c87137");
+
+    buildMushroomPath(rightX, Lcur, Dcur);
+    ctx.fillStyle = cuGrad;
+    ctx.fill();
+    ctx.strokeStyle = "#fed7aa";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Real Lab Overlay (Banerjee / Wilkins 16.20 x 13.50 mm)
+    if (showLabOverlay && e > 0.15) {
+      buildMushroomPath(rightX, Lref, Dref);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Live dimension labels
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "700 11.5px ui-monospace, monospace";
+    ctx.fillText("GPU 3D MPM: L = " + Lcur.toFixed(2) + " mm · D = " + Dcur.toFixed(2) + " mm", rightX, wallY - Lcur * pxPerMm - 20);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "600 10.5px ui-monospace, monospace";
+    ctx.fillText("Lab Ref (dashed cyan): 16.20 × 13.50 mm · ΔT = +" + dT.toFixed(0) + " K", rightX, wallY - Lcur * pxPerMm - 6);
+    ctx.textAlign = "left";
+
+    taylorBadge.textContent = "t = " + (taylorProg * 60.0).toFixed(1) + " µs · KE/KE₀ = " + (Math.max(0.0019, Math.pow(1 - taylorProg, 2.4))).toFixed(4);
+  }
+
+  // =========================================================================
+  // 6. TRUTH TEST 2 — 1.52 KB MLP ABLATION BAR CHART
+  // =========================================================================
+  const mlpC = setupCanvas(document.getElementById("mlpCanvas"));
+  const mlpButtons = Array.from(document.querySelectorAll("[data-mlp-view]"));
+  let mlpView = "total";
+
+  function drawMlpChart() {
+    const { ctx, w, h } = mlpC;
+    ctx.fillStyle = "#fcfbf9";
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 62, padR = 24, padT = 46, padB = 54;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const isGpu = (mlpView === "gpu");
+    const maxVal = isGpu ? 150 : (mlpView === "yield" ? 0.62 : (mlpView === "phase" ? 0.16 : 0.32));
+    const unit = isGpu ? "µs/sub" : "MAE";
+    const title = isGpu
+      ? "Live RTX 3070 Ti Substep Cost (16,384 3D Particles) — Lower Is Faster"
+      : (mlpView === "yield" ? "Held-Out Yield Multiplier r_y Error — Lower Is Better"
+        : (mlpView === "phase" ? "Held-Out Phase Fraction Error — Lower Is Better"
+          : "Total Held-Out Microstructure + Yield Error — Lower Is Better"));
+
+    ctx.fillStyle = "#181a1f";
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.fillText(title, padL, 24);
+
+    // Horizontal grid
+    ctx.font = "600 10.5px ui-monospace, monospace";
+    for (let i = 0; i <= 4; i++) {
+      const frac = i / 4;
+      const y = padT + plotH * (1 - frac);
+      ctx.strokeStyle = "#e7e1d6";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = "#6c7382";
+      ctx.textAlign = "right";
+      const tickV = frac * maxVal;
+      ctx.fillText(isGpu ? tickV.toFixed(0) : tickV.toFixed(2), padL - 8, y + 4);
+    }
+    ctx.textAlign = "left";
+
+    // Legend
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(w - 265, 11, 12, 12);
+    ctx.fillStyle = "#434956";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.fillText("Analytic Only (OFF)", w - 248, 21);
+
+    ctx.fillStyle = "#d96b27";
+    ctx.fillRect(w - 128, 11, 12, 12);
+    ctx.fillStyle = "#181a1f";
+    ctx.fillText("+ 1.52 KB MLP", w - 111, 21);
+
+    const groupW = plotW / MLP_DATA.length;
+    const barW = Math.min(48, groupW * 0.28);
+
+    MLP_DATA.forEach((d, idx) => {
+      const gx = padL + idx * groupW + groupW * 0.5;
+      const vOff = isGpu ? d.usOff : (mlpView === "yield" ? d.yieldOff : (mlpView === "phase" ? d.phaseOff : d.totalOff));
+      const vOn  = isGpu ? d.usOn  : (mlpView === "yield" ? d.yieldOn  : (mlpView === "phase" ? d.phaseOn  : d.totalOn));
+
+      const hOff = (vOff / maxVal) * plotH;
+      const hOn  = (vOn / maxVal) * plotH;
+
+      // OFF bar
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.roundRect(gx - barW - 4, padT + plotH - hOff, barW, hOff, [5, 5, 0, 0]);
+      ctx.fill();
+
+      // ON bar
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.roundRect(gx + 4, padT + plotH - hOn, barW, hOn, [5, 5, 0, 0]);
+      ctx.fill();
+
+      // Values
+      ctx.textAlign = "center";
+      ctx.font = "700 10.5px ui-monospace, monospace";
+      ctx.fillStyle = "#525866";
+      ctx.fillText(isGpu ? vOff.toFixed(1) : vOff.toFixed(4), gx - barW / 2 - 4, padT + plotH - hOff - 6);
+      ctx.fillStyle = d.color;
+      ctx.fillText(isGpu ? vOn.toFixed(1) : vOn.toFixed(4), gx + barW / 2 + 4, padT + plotH - hOn - 6);
+
+      // Badge
+      const badgeText = isGpu ? d.deltaLabel : (mlpView === "total" ? d.red : "-" + ((1 - vOn / vOff) * 100).toFixed(1) + "%");
+      ctx.fillStyle = (isGpu && idx === 0) ? "#1d7a64" : (isGpu ? "#525866" : "#1d7a64");
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.fillText(badgeText, gx, padT + plotH + 38);
+
+      // Alloy label
+      ctx.fillStyle = "#181a1f";
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText(d.alloy, gx, padT + plotH + 20);
+    });
+
+    ctx.textAlign = "left";
+    void unit;
+  }
+
+  mlpButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      mlpView = btn.getAttribute("data-mlp-view");
+      mlpButtons.forEach(b => b.classList.toggle("active", b === btn));
+      drawMlpChart();
+    });
+  });
+  drawMlpChart();
+
+  // =========================================================================
+  // 7. TRUTH TEST 3 — INTERACTIVE LOG-LOG PARETO FRONTIER (pareto.csv)
+  // =========================================================================
+  const paretoCanvasEl = document.getElementById("paretoCanvas");
+  const paretoC = setupCanvas(paretoCanvasEl);
+  const paretoTooltip = document.getElementById("paretoTooltip");
+  const paretoButtons = Array.from(document.querySelectorAll("[data-pareto-filter]"));
+  let paretoFilter = "all";
+  let paretoHitBoxes = [];
+  let hoveredPareto = null;
+
+  const ALLOY_COLOR = {
+    fe_c: "#2563eb",
+    cu_sn_bronze: "#d96b27",
+    fe_ti: "#1d7a64"
+  };
+
+  function drawParetoChart() {
+    const { ctx, w, h } = paretoC;
+    ctx.fillStyle = "#fcfbf9";
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 74, padR = 30, padT = 36, padB = 54;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    // X: log10 speedup [0.8 .. 220], Y: log10 freq error % [0.05 .. 3.0] (Mode A 0.00% pinned at bottom baseline)
+    const xMin = Math.log10(0.8), xMax = Math.log10(220);
+    const yMin = Math.log10(0.08), yMax = Math.log10(2.8);
+
+    const mapX = sp => padL + ((Math.log10(Math.max(0.8, sp)) - xMin) / (xMax - xMin)) * plotW;
+    const mapY = err => {
+      if (err <= 0.001) return padT + plotH - 8; // Reference baseline
+      return padT + plotH - ((Math.log10(Math.max(0.08, err)) - yMin) / (yMax - yMin)) * plotH;
+    };
+
+    // Highlight sweet-spot zone (<16.67 ms 60 FPS interactive budget: Speedup > 60x, Freq Err < 2%)
+    const zX0 = mapX(60), zX1 = mapX(200), zY0 = mapY(2.0), zY1 = mapY(0.18);
+    ctx.fillStyle = "rgba(29, 122, 100, 0.09)";
+    ctx.fillRect(zX0, zY0, zX1 - zX0, zY1 - zY0);
+    ctx.strokeStyle = "rgba(29, 122, 100, 0.35)";
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(zX0, zY0, zX1 - zX0, zY1 - zY0);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#1d7a64";
+    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.fillText("60 FPS Sweet Spot (5.8–8.9 ms · 84.6×–144.6× Faster)", zX0 + 8, zY0 + 16);
+
+    // X grid ticks
+    const xTicks = [1, 2, 5, 10, 30, 100, 150];
+    ctx.font = "600 10.5px ui-monospace, monospace";
+    for (const xt of xTicks) {
+      const gx = mapX(xt);
+      ctx.strokeStyle = "#e8e2d8";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
+      ctx.fillStyle = "#6c7382";
+      ctx.textAlign = "center";
+      ctx.fillText(xt + "×", gx, padT + plotH + 18);
+    }
+
+    // Y grid ticks
+    const yTicks = [
+      { v: 0.001, lbl: "0.00% (Ref)" },
+      { v: 0.25,  lbl: "0.25%" },
+      { v: 0.5,   lbl: "0.50%" },
+      { v: 1.0,   lbl: "1.00%" },
+      { v: 2.0,   lbl: "2.00%" }
+    ];
+    for (const yt of yTicks) {
+      const gy = mapY(yt.v);
+      ctx.strokeStyle = yt.v < 0.01 ? "#cbd5e1" : "#e8e2d8";
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+      ctx.fillStyle = "#6c7382";
+      ctx.textAlign = "right";
+      ctx.fillText(yt.lbl, padL - 8, gy + 4);
+    }
+
+    // Axis titles
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#181a1f";
+    ctx.font = "700 11.5px system-ui, sans-serif";
+    ctx.fillText("Wall-Clock Speedup over 55,296-Particle 3D Explicit SI MPM (Log Scale → Faster)", padL + plotW * 0.5, h - 10);
+
+    ctx.save();
+    ctx.translate(16, padT + plotH * 0.5);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Frequency Error % (Lower = Closer to Mode A)", 0, 0);
+    ctx.restore();
+
+    // Plot points
+    paretoHitBoxes = [];
+    const pts = PARETO_POINTS.filter(p => paretoFilter === "all" || p.alloy === paretoFilter);
+
+    // Draw connecting flexural Pareto curves (Fine -> Coarse) per alloy
+    for (const al of ["fe_c", "cu_sn_bronze", "fe_ti"]) {
+      if (paretoFilter !== "all" && paretoFilter !== al) continue;
+      const fine = pts.find(p => p.alloy === al && p.mode.includes("Fine"));
+      const coarse = pts.find(p => p.alloy === al && p.mode.includes("Coarse"));
+      if (fine && coarse) {
+        ctx.strokeStyle = ALLOY_COLOR[al];
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mapX(fine.speedup), mapY(fine.ferr));
+        ctx.lineTo(mapX(coarse.speedup), mapY(coarse.ferr));
+        ctx.stroke();
+        ctx.globalAlpha = 1.0;
+      }
+    }
+
+    for (const p of pts) {
+      const x = mapX(p.speedup);
+      // Slight deterministic vertical jitter only for stacked Mode A baseline dots so all 3 alloys are selectable
+      const refOffset = (p.ferr === 0) ? ((p.alloy === "fe_c" ? -6 : (p.alloy === "fe_ti" ? 6 : 0)) + (p.kase === "3D Flexural" ? 3 : -3)) : 0;
+      const y = mapY(p.ferr) + refOffset;
+      const isHov = (hoveredPareto === p);
+      const r = isHov ? 9.5 : 6.8;
+      const col = ALLOY_COLOR[p.alloy];
+
+      ctx.fillStyle = col;
+      ctx.strokeStyle = isHov ? "#181a1f" : "#ffffff";
+      ctx.lineWidth = isHov ? 2.5 : 1.6;
+      ctx.beginPath();
+      if (p.kase === "3D Axial") {
+        // Diamond for Axial
+        ctx.moveTo(x, y - r);
+        ctx.lineTo(x + r, y);
+        ctx.lineTo(x, y + r);
+        ctx.lineTo(x - r, y);
+        ctx.closePath();
+      } else {
+        // Circle for Flexural
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      paretoHitBoxes.push({ x, y, r: 13, p });
+    }
+
+    // Legend top-left
+    ctx.textAlign = "left";
+    ctx.font = "600 11px system-ui, sans-serif";
+    const leg = [
+      { col: "#2563eb", txt: "Fe-C Steel" },
+      { col: "#d96b27", txt: "Cu-Sn Bronze" },
+      { col: "#1d7a64", txt: "Fe-Ti (Tier-2)" }
+    ];
+    let lx = padL + 8;
+    for (const item of leg) {
+      ctx.fillStyle = item.col;
+      ctx.beginPath(); ctx.arc(lx, 18, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#181a1f";
+      ctx.fillText(item.txt, lx + 9, 22);
+      lx += 108;
+    }
+    ctx.fillStyle = "#525866";
+    ctx.fillText("◆ = 3D Axial   ● = 3D Flexural", lx + 12, 22);
+  }
+
+  paretoCanvasEl.addEventListener("mousemove", ev => {
+    const rect = paretoCanvasEl.getBoundingClientRect();
+    const scaleX = paretoC.w / rect.width;
+    const scaleY = paretoC.h / rect.height;
+    const mx = (ev.clientX - rect.left) * scaleX;
+    const my = (ev.clientY - rect.top) * scaleY;
+    let best = null, bestDist = 18;
+    for (const hb of paretoHitBoxes) {
+      const d = Math.hypot(mx - hb.x, my - hb.y);
+      if (d < bestDist) { bestDist = d; best = hb.p; }
+    }
+    if (best !== hoveredPareto) {
+      hoveredPareto = best;
+      drawParetoChart();
+      if (best) {
+        paretoTooltip.textContent =
+          best.label + " · " + best.kase + " · " + best.mode +
+          " (" + best.count.toLocaleString() + (best.count > 2000 ? " pts" : " DOFs") + ") → " +
+          best.wall.toFixed(2) + " ms (" + best.speedup.toFixed(1) + "×) | f₁ = " + best.freq.toFixed(1) +
+          " Hz | Freq err: " + best.ferr.toFixed(2) + "% | Disp err: " + best.derr.toFixed(2) + "%";
+      }
+    }
+  });
+
+  paretoButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      paretoFilter = btn.getAttribute("data-pareto-filter");
+      paretoButtons.forEach(b => b.classList.toggle("active", b === btn));
+      hoveredPareto = null;
+      drawParetoChart();
+    });
+  });
+  drawParetoChart();
+
+  // =========================================================================
+  // 8. SECTION 4 — INTERACTIVE SIX SILOS ARCHITECTURE MAP
+  // =========================================================================
+  const SILO_INFO = [
+    {
+      heading: "Silo 1: Atomistics & Crystal Structure Prediction (10⁻¹⁰ m)",
+      bridge: "Bridge: card.json · Cubic C_ij · Rice–Thomson G_c",
+      old: "Density Functional Theory (DFT) and molecular dynamics run on university HPC clusters for days to weeks, isolated in academic Python scripts that never connect to real-time 3D mechanics.",
+      now: "Offline Tier-2 Colab bakers use conservative uMLIPs (Orb-v3 / MACE / UMA) to compute single-crystal elasticity and brittle cleavage (e.g., B2 FeTi E = 212 GPa, C14 Fe₂Ti G_c = 18 J/m²) and bake them once into an ABI-locked Material Card."
+    },
+    {
+      heading: "Silo 2: CALPHAD Thermodynamics & Microstructure Metallurgy",
+      bridge: "Bridge: 196.7 KB RGBA16F ALUT Texture (H ↔ T)",
+      old: "Proprietary CALPHAD suites (Thermo-Calc, JMatPro) cost $10,000–$50,000+/year and require iterative Newton solvers to invert enthalpy into temperature—far too slow for interactive 3D shaders.",
+      now: "Our dual-axis ALUT binary packs enthalpy in kJ/kg alongside pre-inverted T_inv(H, x) into a single hardware-filtered Vulkan RGBA16F texture, recovering exact temperature & latent heat in O(1) with 9.20×10⁻⁸ insulated drift."
+    },
+    {
+      heading: "Silo 3: Compact Neural Kinetics Surrogates (AMLP v1)",
+      bridge: "Bridge: 1,520-Byte FP16 Neural-ODE in GPU Shared Memory",
+      old: "Crystal-plasticity FEM (CPFEM) runs minutes per cubic millimeter offline, while naive neural PDE surrogates often explode under large timesteps or run slower than strong numerical code.",
+      now: "A 1.52 KB FP16 quantization-aware Neural-ODE with an unconditionally stable exponential integrator cuts held-out phase/yield error by 77.0%–92.6%—and actually runs 1.37 µs FASTER on Fe–C steel than the analytic formula."
+    },
+    {
+      heading: "Silo 4: True-SI 211 GPa 3D GPU Continuum Mechanics",
+      bridge: "Bridge: 136 B ParticleSoA · 4×4×4 Sparse Bricks · 7×7×7 SMEM Halo",
+      old: "Real-time game engines soften steel 700×–2,000× into 'rubber metal' (E ~ 0.1 GPa) because true 5.92 km/s wave speeds demand sub-microsecond steps; industrial hydrocodes (LS-DYNA/Abaqus) cost $50k+ and run offline.",
+      now: "Cancellation-free H = F − I elasticity, 0.95 nm fixed-point positions, and fused Vulkan 1.3 G2P2G hit 0.36% wave error and 1.58%/0.96% Cu Taylor impact error—extended by 57,617×–157,420× Mach-adaptive projection and 50× CFL mixed stiff solvers."
+    },
+    {
+      heading: "Silo 5: Regime-Adaptive 3D FEM & Lock-Free Modal Acoustics",
+      bridge: "Bridge: FP64 QM6/EAS-9 Eigenmodes → 64-Resonator 48 kHz Audio",
+      old: "Structural FEM, acoustic raytracing, and game audio live in separate departments. Sound designers manually record and slice WAV libraries that cannot react to custom bell shapes, cracks, or quench martensite.",
+      now: "Zero-dependency FP64 QM6/EAS-9 cures +72.34% shear locking to +1.24%, solves 142 kg anvil + 1.5 kg hammer modes in 44.7 ms, achieves 84.6×–144.6× Pareto speedup, and feeds wait-free 48 kHz modal audio with real 21.9 Hz crack beating."
+    },
+    {
+      heading: "Silo 6: Multi-Scale Visualization & Sim-to-Physical Fabrication",
+      bridge: "Bridge: Zero-Copy Surface Nets (0.33 ms) · STL / 1:1 SVG / Mic FFT",
+      old: "Viewing grains requires cutting and acid-etching real metal under a microscope; converting particle sims into 3D-printable CAD or diagnosing real workshop castings requires separate commercial CAD & DSP suites.",
+      now: "Our Triple-Bench 3D Workshop runs at 0.63–0.90 ms/frame (0 stalls >16 ms) with 3D cutaways, 100 µm grain & 5 nm lattice loupes, 0.000001%-parity binary STL export, 1:1 mm SVGs, and −45 dB noisy microphone crack matching (0.015 ct)."
+    }
+  ];
+
+  const siloNodes = Array.from(document.querySelectorAll("#siloChain .silo-node"));
+  const siloHeading = document.getElementById("siloHeading");
+  const siloBridge = document.getElementById("siloBridge");
+  const siloOld = document.getElementById("siloOld");
+  const siloNow = document.getElementById("siloNow");
+
+  function selectSilo(idx) {
+    const info = SILO_INFO[idx];
+    siloHeading.textContent = info.heading;
+    siloBridge.textContent = info.bridge;
+    siloOld.textContent = info.old;
+    siloNow.textContent = info.now;
+    siloNodes.forEach((n, i) => n.classList.toggle("active", i === idx));
+  }
+
+  siloNodes.forEach(node => {
+    node.addEventListener("click", () => {
+      selectSilo(parseInt(node.getAttribute("data-silo"), 10));
+    });
+  });
+  selectSilo(0);
+
+  // =========================================================================
+  // 9. UNIFIED 60 FPS ANIMATION LOOP
+  // =========================================================================
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const tSec = ts / 1000;
+
+    drawZoomScene(tSec);
+    drawAudioScopes(tSec);
+    drawTaylorCylinder(dt);
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

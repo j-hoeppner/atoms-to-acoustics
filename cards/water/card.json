@@ -1,0 +1,112 @@
+{
+  "abi_version": 1,
+  "id": "water",
+  "name": "Pure Water (H2O, Tait EOS + Quench Boiling)",
+  "symbol": "H2O",
+  "kind": "fluid",
+  "alloy_family": "H2O",
+  "tier": 1,
+  "color": [
+    0.18,
+    0.48,
+    0.78
+  ],
+  "provenance": {
+    "baker_version": "1.0.0",
+    "generator": "baker/card_pack.py --generate-water",
+    "tdb_source": "IAPWS-95 liquid/ice/steam reference + Tait EOS (B=304.7 MPa, n=7.15) + Nukiyama/Leidenfrost quench curve",
+    "umlip_model": "iapws95_analytical",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-26T09:50:17Z",
+    "reference_composition_wt_pct": 0.0
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 1200.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 0.01,
+    "p_max_GPa": 5.0,
+    "eps_dot_max_s": 1000000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 0.0,
+    "rho0_kg_m3": 998.2,
+    "E_Pa": 0.0,
+    "nu": 0.495,
+    "K_Pa": 2178605000.0,
+    "G_Pa": 0.0,
+    "c_p_J_kgK": 4184.0,
+    "k_W_mK": 0.598,
+    "alpha_th_1_K": 6.9e-05,
+    "T_solidus_K": 273.15,
+    "T_liquidus_K": 273.15,
+    "L_fusion_J_kg": 333500.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 0.598,
+    "specific_heat_J_kgK": 4184.0,
+    "expansion_1_K": 6.9e-05,
+    "melting_point_K": 273.15,
+    "latent_heat_fusion_J_kg": 333500.0,
+    "boiling_point_K": 373.15,
+    "latent_heat_vaporization_J_kg": 2257000.0
+  },
+  "elasticity_eos": {
+    "model": "tait_newtonian_fluid",
+    "tait_B_Pa": 304700000.0,
+    "tait_n": 7.15,
+    "rho_liq_ref_kg_m3": 998.2,
+    "eta_liq_Pa_s": 0.001002
+  },
+  "quench_boiling": {
+    "T_sat_K": 373.15,
+    "L_vap_J_kg": 2257000.0,
+    "T_onb_K": 378.15,
+    "T_chf_nukiyama_K": 403.15,
+    "q_chf_nukiyama_W_m2": 1260000.0,
+    "h_nucleate_peak_W_m2K": 42000.0,
+    "T_leidenfrost_K": 563.15,
+    "q_min_leidenfrost_W_m2": 20000.0,
+    "h_film_boiling_W_m2K": 250.0,
+    "h_conv_natural_W_m2K": 800.0,
+    "surface_tension_N_m": 0.0728
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "newtonian_fluid",
+    "yield_strength_Pa": 0.0,
+    "hardening_H_Pa": 0.0,
+    "taylor_quinney_chi": 0.0
+  },
+  "phase_kinetics": {
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "liquid_water",
+      "f_aust_eq": "steam_vapor",
+      "f_ferr_pearl_eq": "ice_Ih"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 0.0,
+    "jc_damage": {
+      "D1": 0.0,
+      "D2": 0.0,
+      "D3": 0.0,
+      "D4": 0.0,
+      "D5": 0.0
+    },
+    "internal_friction_Q_inv_solid": 1e-05
+  }
+}

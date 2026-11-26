@@ -1,0 +1,118 @@
+{
+  "utc_timestamp": "2026-11-26T20:52:30Z",
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "umlip_model": "mace-mpa-0",
+  "umlip_license": "MIT (Materials Project / MPtrj CC-BY-4.0)",
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "ase": "3.29.0",
+    "phonopy": "4.11.0"
+  },
+  "crystals": {
+    "Fe_bcc": {
+      "a_A": 2.8766,
+      "density_kg_m3": 7791.2,
+      "elastic": {
+        "C11_GPa": 295.02,
+        "C12_GPa": 162.51,
+        "C44_GPa": 130.1,
+        "C33_GPa": 295.02,
+        "K_GPa": 206.68,
+        "G_GPa": 99.23,
+        "E_GPa": 256.63,
+        "nu": 0.2931,
+        "pugh_K_over_G": 2.083
+      },
+      "cleavage_110_J_m2": 2.329
+    },
+    "Cu_fcc": {
+      "a_A": 3.6392,
+      "density_kg_m3": 8757.7,
+      "elastic": {
+        "C11_GPa": 157.0,
+        "C12_GPa": 117.81,
+        "C44_GPa": 78.62,
+        "C33_GPa": 157.0,
+        "K_GPa": 130.87,
+        "G_GPa": 45.33,
+        "E_GPa": 121.91,
+        "nu": 0.3447,
+        "pugh_K_over_G": 2.887
+      }
+    },
+    "Al_fcc": {
+      "a_A": 4.0387,
+      "density_kg_m3": 2720.6,
+      "elastic": {
+        "C11_GPa": 114.65,
+        "C12_GPa": 64.75,
+        "C44_GPa": 29.25,
+        "C33_GPa": 114.65,
+        "K_GPa": 81.39,
+        "G_GPa": 27.45,
+        "E_GPa": 74.02,
+        "nu": 0.3484,
+        "pugh_K_over_G": 2.965
+      }
+    },
+    "FeTi_B2": {
+      "a_A": 2.955,
+      "density_kg_m3": 6674.3,
+      "elastic": {
+        "C11_GPa": 340.26,
+        "C12_GPa": 91.38,
+        "C44_GPa": 90.19,
+        "C33_GPa": 340.26,
+        "K_GPa": 174.34,
+        "G_GPa": 102.62,
+        "E_GPa": 257.35,
+        "nu": 0.254,
+        "pugh_K_over_G": 1.699
+      },
+      "cleavage_110_J_m2": 2.394,
+      "qha": {
+        "temperatures_K": [300.0, 500.0, 700.0, 900.0, 1100.0],
+        "Cv_J_kg_K": [431.8, 462.3, 471.3, 475.0, 476.9],
+        "Cp_J_kg_K": [438.3, 471.9, 484.4, 491.9, 497.7],
+        "alpha_L_1e-5_K": [0.777, 0.832, 0.848, 0.854, 0.857]
+      }
+    },
+    "Fe2Ti_C14": {
+      "a_A": 4.7991,
+      "c_A": 7.7655,
+      "density_kg_m3": 6842.2,
+      "elastic": {
+        "C11_GPa": 235.69,
+        "C12_GPa": 92.06,
+        "C44_GPa": 63.9,
+        "C33_GPa": 268.18,
+        "K_GPa": 139.08,
+        "G_GPa": 71.58,
+        "E_GPa": 183.3,
+        "nu": 0.2803,
+        "pugh_K_over_G": 1.943
+      }
+    },
+    "LiNiO2_cathode": {
+      "a_full_A": 2.8982,
+      "c_full_A": 14.3495,
+      "a_delith_A": 2.835,
+      "c_delith_A": 14.0688,
+      "delta_V_pct_delith_67pct": -6.19,
+      "elastic_lithiated": {
+        "C11_GPa": 206.39,
+        "C12_GPa": 92.73,
+        "C44_GPa": 40.22,
+        "C33_GPa": 196.81,
+        "K_GPa": 105.12,
+        "G_GPa": 42.73,
+        "E_GPa": 112.9,
+        "nu": 0.321,
+        "pugh_K_over_G": 2.46
+      }
+    }
+  },
+  "wall_time_s": 66.5
+}

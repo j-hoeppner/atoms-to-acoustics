@@ -1,0 +1,145 @@
+{
+  "abi_version": 1,
+  "id": "fe_c",
+  "name": "Fe-C Carbon Steel (0.0-1.5 wt% C)",
+  "kind": "solid",
+  "alloy_family": "Fe-C",
+  "tier": 1,
+  "provenance": {
+    "baker_version": "1.0.0",
+    "generator": "baker/card_pack.py --generate-baseline-fec",
+    "tdb_source": "SGTE-Unary + Gustafson-1985 Fe-C CALPHAD analytical calibration",
+    "umlip_model": "baseline_analytical (upgradeable via baker/fe_c_baker.ipynb with Orb-v3 / MACE-MPA-0)",
+    "notebook": "baker/fe_c_baker.ipynb",
+    "generated_utc": "2026-11-26T09:32:50Z",
+    "reference_composition_wt_pct": 0.8
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 2200.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 1.5,
+    "p_max_GPa": 50.0,
+    "eps_dot_max_s": 1000000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 0.8,
+    "rho0_kg_m3": 7850.0,
+    "E_Pa": 210040000000.0,
+    "nu": 0.29,
+    "K_Pa": 166698412698.4,
+    "G_Pa": 81410852713.2,
+    "c_p_J_kgK": 458.02,
+    "k_W_mK": 39.865,
+    "alpha_th_1_K": 1.178e-05,
+    "T_solidus_K": 1654.98,
+    "T_liquidus_K": 1741.24,
+    "L_fusion_J_kg": 247000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_vrh_tait",
+    "cubic_Cij_alpha_GPa": {
+      "C11": 231.4,
+      "C12": 134.7,
+      "C44": 116.4,
+      "zener_A": 2.407
+    },
+    "cubic_Cij_gamma_GPa": {
+      "C11": 197.5,
+      "C12": 125.0,
+      "C44": 122.0,
+      "zener_A": 3.366
+    },
+    "tait_B_Pa": 95000000000.0,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 7015.0,
+    "eta_liq_Pa_s": 0.0055
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 1043.0,
+    "beta_bohr": 2.22,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "za_hall_petch_taylor",
+    "yield_ferrite_Pa": 220000000.0,
+    "yield_pearlite_Pa": 550000000.0,
+    "yield_austenite_Pa": 200000000.0,
+    "yield_martensite_base_Pa": 950000000.0,
+    "yield_martensite_c_coeff_Pa_per_sqrt_wt": 1250000000.0,
+    "hardening_H_Pa": 1800000000.0,
+    "za_C0_Pa": 65000000.0,
+    "za_C1_Pa": 1033000000.0,
+    "za_C3_1_K": 0.00698,
+    "za_C4_1_K": 0.000415,
+    "za_C5_Pa": 266000000.0,
+    "za_n": 0.289,
+    "hall_petch_ky_Pa_sqrt_m": 600000.0,
+    "taylor_alpha": 0.3,
+    "taylor_M": 3.06,
+    "burgers_b_m": 2.48e-10,
+    "taylor_quinney_chi": 0.9
+  },
+  "phase_kinetics": {
+    "A1_eutectoid_K": 1000.15,
+    "A3_pure_fe_K": 1185.15,
+    "x_eutectoid_wt_pct": 0.77,
+    "km_alpha_1_K": 0.011,
+    "Ms_base_K": 812.15,
+    "Ms_c_slope_K_per_wt": 423.0,
+    "bain_eigenstrain_vol_frac": 0.041,
+    "bain_c_over_a_c_slope_per_wt": 0.045,
+    "K_TRIP_1_Pa": 5.2e-11,
+    "jmak_pearlite": {
+      "n": 2.5,
+      "T_nose_K": 823.15,
+      "tau_nose_s": 0.85,
+      "Q_J_mol": 135000.0
+    },
+    "jmak_ferrite": {
+      "n": 2.0,
+      "T_nose_K": 910.15,
+      "tau_nose_s": 1.4,
+      "Q_J_mol": 140000.0
+    },
+    "jmak_bainite": {
+      "n": 2.2,
+      "T_nose_K": 680.15,
+      "tau_nose_s": 4.5,
+      "Q_J_mol": 115000.0
+    },
+    "tempering": {
+      "Q_temper_J_mol": 165000.0,
+      "tau0_s": 1e-12,
+      "hardness_drop_max_frac": 0.35
+    },
+    "austenite_grain_growth": {
+      "Q_gg_J_mol": 190000.0,
+      "k0_m2_s": 0.025,
+      "d0_um": 20.0
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_ferrite_pearlite_J_m2": 45000.0,
+    "Gc_martensite_untempered_J_m2": 2200.0,
+    "Gc_martensite_tempered_J_m2": 14000.0,
+    "jc_damage": {
+      "D1": 0.05,
+      "D2": 3.44,
+      "D3": -2.12,
+      "D4": 0.002,
+      "D5": 0.61
+    },
+    "cleavage_gamma_s_J_m2": 2.45,
+    "gsfe_gamma_usf_J_m2": 0.68,
+    "internal_friction_Q_inv_solid": 0.0004,
+    "internal_friction_Q_inv_martensite": 0.00025
+  }
+}

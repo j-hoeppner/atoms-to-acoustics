@@ -1,0 +1,44 @@
+{
+  "abi_version": 1,
+  "card_id": "copper_ofhc",
+  "reference_composition_wt_pct": 0.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_melt_K": 1357.77,
+      "T_melt_tol_K": 5.0,
+      "L_fusion_J_kg": 205000.0,
+      "c_p_293K_J_kgK": 385.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.025
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 3720.12,
+      "cp_uniaxial_m_s": 4615.32,
+      "cs_shear_m_s": 2272.42,
+      "wave_speed_rel_tol": 0.01,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "taylor_cylinder_3d": {
+      "benchmark": "Banerjee_2005_2012_Wilkins_OFHC_Cu_3D",
+      "L0_m": 0.0254,
+      "D0_m": 0.0076,
+      "v0_m_s": 190.0,
+      "yield_strength_Pa": 90000000.0,
+      "hardening_H_Pa": 420000000.0,
+      "taylor_quinney_chi": 0.9,
+      "expected_Lf_m": 0.0162,
+      "expected_Df_m": 0.0135,
+      "rel_tol": 0.05,
+      "adiabatic_tip_dT_min_K": 80.0
+    },
+    "plate_impact_hel_3d": {
+      "yield_strength_Pa": 90000000.0,
+      "HEL_Pa": 185625000.0,
+      "HEL_u_p_m_s": 4.489,
+      "hel_onset_rel_tol": 0.05,
+      "plateau_pressure_rel_tol": 0.01
+    }
+  }
+}

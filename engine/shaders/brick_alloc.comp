@@ -1,0 +1,141 @@
+#version 450
+// Sparse-Brick Hash Allocator & 27-Neighbor Table Builder.
+//
+// Lock-free open-addressing 65,536-slot hash table (24-bit Morton brickKey -> brickIdx).
+// Multi-pass design eliminates read-after-write races on brickHash[].y:
+//   ALLOC_PASS_CLEAR           (0): Clear 65,536 hash slots + reset counters (dispatch 256 WGs).
+//   ALLOC_PASS_INSERT_PARTS    (1): Insert each particle's owning brick (dispatch ceil(N/256) WGs).
+//   ALLOC_PASS_EXPAND_HALO     (2): Expand 1-ring halo bricks from occupied bricks (indirect haloDispatchArgs).
+//   ALLOC_PASS_BUILD_NEIGHBORS (3): Resolve 27-neighbor brick table + write gridDispatchArgs.
+#include "common_3d.glsl"
+
+layout(constant_id = 0) const uint SLAB_2D = 0u;
+layout(local_size_x = WG_PARTICLES, local_size_y = 1, local_size_z = 1) in;
+
+uvec3 domainBricks() {
+    return min((U.domain.xyz + uvec3(3u)) >> BRICK_SHIFT, uvec3(256u));
+}
+
+void tryInsertBrick(uvec3 bCoord, bool isParticleBrick) {
+    uvec3 lim = domainBricks();
+    if (any(greaterThanEqual(bCoord, lim))) return;
+
+    uint maxBricks = min(U.counts.x, MAX_BRICKS);
+    uint key = morton3D_24(bCoord);
+    uint slot = hashMorton24(key);
+
+    for (uint probe = 0u; probe < HASH_MAX_PROBE; ++probe) {
+        uint prev = atomicCompSwap(brickHash[slot].x, HASH_EMPTY, key);
+        if (prev == HASH_EMPTY) {
+            uint idx = atomicAdd(counters.activeBrickCount, 1u);
+            if (idx < maxBricks) {
+                brickHash[slot].y = idx;
+                activeBricks[idx] = uvec4(bCoord, key);
+                if (isParticleBrick) {
+                    uint occ = atomicAdd(counters.occupiedBrickCount, 1u) + 1u;
+                    atomicMax(counters.haloDispatchArgs.x, (occ + WG_PARTICLES - 1u) / WG_PARTICLES);
+                }
+            } else {
+                brickHash[slot].y = INVALID_BRICK;
+                atomicAdd(counters.brickOverflow, 1u);
+            }
+            return;
+        }
+        if (prev == key) return;
+        slot = (slot + 1u) & HASH_MASK;
+    }
+    atomicAdd(counters.brickOverflow, 1u);
+}
+
+void main() {
+    uint gid = gl_GlobalInvocationID.x;
+
+    if (push.passMode == ALLOC_PASS_CLEAR) {
+        if (gid < HASH_SIZE) {
+            brickHash[gid] = uvec2(HASH_EMPTY, INVALID_BRICK);
+        }
+        if (gid == 0u) {
+            counters.activeBrickCount   = 0u;
+            counters.occupiedBrickCount = 0u;
+            counters.brickOverflow      = 0u;
+            counters.haloDispatchArgs   = uvec4(0u, 1u, 1u, 0u);
+            counters.gridDispatchArgs   = uvec4(0u, 1u, 1u, 0u);
+        }
+        return;
+    }
+
+    if (push.passMode == ALLOC_PASS_INSERT_PARTS) {
+        uint nParts = U.domain.w;
+        if (gid >= nParts) return;
+        uvec3 cell = px_m[gid].xyz >> CELL_BITS;
+        uvec3 bCoord = cell >> BRICK_SHIFT;
+        tryInsertBrick(bCoord, true);
+        return;
+    }
+
+    if (push.passMode == ALLOC_PASS_EXPAND_HALO) {
+        uint maxBricks = min(U.counts.x, MAX_BRICKS);
+        uint nOcc = min(counters.occupiedBrickCount, maxBricks);
+        if (gid >= nOcc) return;
+
+        ivec3 b = ivec3(activeBricks[gid].xyz);
+        ivec3 lim = ivec3(domainBricks());
+        bool periodicXY = (U.counts.w & FLAG_PERIODIC_XY) != 0u;
+
+        int dzMin = (SLAB_2D != 0u) ? 0 : -1;
+        int dzMax = (SLAB_2D != 0u) ? 0 :  1;
+        for (int dz = dzMin; dz <= dzMax; ++dz) {
+            int nz = b.z + dz;
+            if (nz < 0 || nz >= lim.z) continue;
+            for (int dy = -1; dy <= 1; ++dy) {
+                int ny = b.y + dy;
+                if (periodicXY) ny = (ny + lim.y) % lim.y;
+                else if (ny < 0 || ny >= lim.y) continue;
+                for (int dx = -1; dx <= 1; ++dx) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    int nx = b.x + dx;
+                    if (periodicXY) nx = (nx + lim.x) % lim.x;
+                    else if (nx < 0 || nx >= lim.x) continue;
+                    tryInsertBrick(uvec3(nx, ny, nz), false);
+                }
+            }
+        }
+        return;
+    }
+
+    // ALLOC_PASS_BUILD_NEIGHBORS
+    uint maxBricks = min(U.counts.x, MAX_BRICKS);
+    uint totalBricks = min(counters.activeBrickCount, maxBricks);
+    if (gid == 0u) {
+        counters.activeBrickCount = totalBricks;
+        counters.gridDispatchArgs = uvec4(totalBricks, 1u, 1u, 0u);
+    }
+    if (gid >= totalBricks) return;
+
+    ivec3 b = ivec3(activeBricks[gid].xyz);
+    ivec3 lim = ivec3(domainBricks());
+    bool periodicXY = (U.counts.w & FLAG_PERIODIC_XY) != 0u;
+    uint baseOut = gid * NEIGHBOR_COUNT;
+
+    for (int dz = -1; dz <= 1; ++dz) {
+        int nz = b.z + dz;
+        for (int dy = -1; dy <= 1; ++dy) {
+            int ny = b.y + dy;
+            if (periodicXY) ny = (ny + lim.y) % lim.y;
+            for (int dx = -1; dx <= 1; ++dx) {
+                int nx = b.x + dx;
+                if (periodicXY) nx = (nx + lim.x) % lim.x;
+
+                uint nbIdx = neighborIndex(ivec3(dx, dy, dz));
+                if (dx == 0 && dy == 0 && dz == 0) {
+                    brickNeighbors[baseOut + nbIdx] = gid;
+                } else if (nx < 0 || nx >= lim.x || ny < 0 || ny >= lim.y || nz < 0 || nz >= lim.z) {
+                    brickNeighbors[baseOut + nbIdx] = INVALID_BRICK;
+                } else {
+                    uint nbKey = morton3D_24(uvec3(nx, ny, nz));
+                    brickNeighbors[baseOut + nbIdx] = hashLookupBrick(nbKey);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+{
+  "abi_version": 1,
+  "card_id": "nmc811_cathode",
+  "reference_composition_x_Li": 0.8,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_runaway_onset_K": 470.0,
+      "T_tol_K": 15.0,
+      "c_p_293K_J_kgK": 840.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.02
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 5428.97,
+      "cp_uniaxial_m_s": 5947.14,
+      "cs_shear_m_s": 3433.58,
+      "specific_acoustic_c0_over_rho": 1.1429,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "electrochem_thermal_runaway_3d": {
+      "x_Li_min": 0.2,
+      "x_Li_max": 1.0,
+      "delithiation_eigenstrain_dV_V": -0.045,
+      "Gc_intergranular_J_m2": 12.0,
+      "T_runaway_onset_K": 470.0,
+      "rel_tol": 0.12
+    }
+  }
+}

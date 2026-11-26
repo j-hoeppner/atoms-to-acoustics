@@ -1,0 +1,236 @@
+\begin{thebibliography}{29}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Banerjee(2005)]{banerjee2005taylor}
+Biswajit Banerjee.
+\newblock An evaluation of plastic flow stress models for the simulation of
+  high-temperature and high-strain-rate deformation of metals.
+\newblock \emph{arXiv preprint cond-mat/0512466}, 2005.
+
+\bibitem[Banerjee(2012)]{banerjee2012taylor}
+Biswajit Banerjee.
+\newblock Material point method simulations of {Taylor} impact.
+\newblock \emph{arXiv preprint arXiv:1201.2476}, 2012.
+
+\bibitem[Batatia et~al.(2022)Batatia, Kov{\'a}cs, Simm, Ortner, and
+  Cs{\'a}nyi]{batatia2022mace}
+Ilyes Batatia, D{\'a}vid~P{\'e}ter Kov{\'a}cs, Gregor N.~C. Simm, Christoph
+  Ortner, and G{\'a}bor Cs{\'a}nyi.
+\newblock {MACE}: Higher order equivariant message passing neural networks for
+  fast and accurate force fields.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~35, pages 11423--11436, 2022.
+
+\bibitem[Daviet(2026)]{daviet2026mixed}
+Gilles Daviet.
+\newblock Mixed material point methods for stiff elastoplasticity.
+\newblock \emph{ACM Transactions on Graphics (SIGGRAPH)}, 2026.
+\newblock NVIDIA Physics Research Lab; implemented in the Newton physics
+  engine.
+
+\bibitem[Fei et~al.(2021)Fei, Huang, and Gao]{fei2021mpm}
+Yun~Raymond Fei, Yizhou Huang, and Ming Gao.
+\newblock Revisiting integration in the material point method: A scheme for
+  easier separation and less dissipation.
+\newblock \emph{ACM Transactions on Graphics (SIGGRAPH Asia)}, 40\penalty0
+  (4):\penalty0 109:1--109:16, 2021.
+\newblock \doi{10.1145/3450626.3459678}.
+
+\bibitem[Gao et~al.(2018)Gao, Wang, Wu, Pradhana, Sifakis, Yuksel, and
+  Jiang]{gao2018gpu}
+Ming Gao, Xinlei Wang, Kui Wu, Andre Pradhana, Eftychios Sifakis, Cem Yuksel,
+  and Chenfanfu Jiang.
+\newblock {GPU} optimization of material point methods.
+\newblock \emph{ACM Transactions on Graphics (SIGGRAPH Asia)}, 37\penalty0
+  (6):\penalty0 254:1--254:12, 2018.
+\newblock \doi{10.1145/3272127.3275044}.
+
+\bibitem[Gibson(1998)]{gibson1998surfacenets}
+Sarah F.~F. Gibson.
+\newblock Constrained elastic surface nets: Generating smooth surfaces from
+  binary segmented data.
+\newblock In \emph{Medical Image Computing and Computer-Assisted Intervention
+  (MICCAI)}, pages 888--898. Springer, 1998.
+
+\bibitem[Holthusen et~al.(2024)Holthusen, Lamm, Brepols, Reese, and
+  Kuhl]{holthusen2024icann}
+Hagen Holthusen, Lukas Lamm, Tim Brepols, Stefanie Reese, and Ellen Kuhl.
+\newblock Theory and implementation of inelastic constitutive artificial neural
+  networks.
+\newblock \emph{Computer Methods in Applied Mechanics and Engineering},
+  428:\penalty0 117063, 2024.
+\newblock \doi{10.1016/j.cma.2024.117063}.
+
+\bibitem[Hu et~al.(2021)Hu, Liu, Spielberg, Tenenbaum, Freeman, Wu, Rus, and
+  Matusik]{hu2021quantaichi}
+Yuanming Hu, Jiafeng Liu, Andrew Spielberg, Joshua~B. Tenenbaum, William~T.
+  Freeman, Jiajun Wu, Daniela Rus, and Wojciech Matusik.
+\newblock {QuanTaichi}: A compiler for quantized simulations.
+\newblock \emph{ACM Transactions on Graphics (SIGGRAPH)}, 40\penalty0
+  (4):\penalty0 182:1--182:16, 2021.
+\newblock \doi{10.1145/3450626.3459671}.
+
+\bibitem[Kawulok et~al.(2022)Kawulok, Op{\v{e}}la, Schindler, Rusz, Sauer, and
+  Kawulok]{kawulok2022}
+Petr Kawulok, Petr Op{\v{e}}la, Ivo Schindler, Stanislav Rusz, Michal Sauer,
+  and Rostislav Kawulok.
+\newblock Hot deformation behavior of non-alloyed carbon steels.
+\newblock \emph{Materials}, 15\penalty0 (2):\penalty0 595, 2022.
+\newblock \doi{10.3390/ma15020595}.
+
+\bibitem[Koistinen and Marburger(1959)]{koistinen1959martensite}
+D.~P. Koistinen and R.~E. Marburger.
+\newblock A general equation prescribing the extent of the austenite-martensite
+  transformation in pure iron-carbon alloys and plain carbon steels.
+\newblock \emph{Acta Metallurgica}, 7\penalty0 (1):\penalty0 59--60, 1959.
+\newblock \doi{10.1016/0001-6160(59)90170-1}.
+
+\bibitem[Linden et~al.(2023)Linden, Klein, Kalina, Brummund, Weeger, and
+  K{\"a}stner]{linden2023picnn}
+Lennart Linden, Dominik~K. Klein, Karl~A. Kalina, J{\"o}rg Brummund, Oliver
+  Weeger, and Markus K{\"a}stner.
+\newblock Neural networks meet hyperelasticity: A guide to enforcing physics.
+\newblock \emph{Journal of the Mechanics and Physics of Solids}, 179:\penalty0
+  105363, 2023.
+\newblock \doi{10.1016/j.jmps.2023.105363}.
+
+\bibitem[Ma et~al.(2023)Ma, Chen, Deng, Tenenbaum, Du, Gan, and
+  Matusik]{ma2023nclaw}
+Pingchuan Ma, Peter~Yichen Chen, Bolei Deng, Joshua~B. Tenenbaum, Tao Du,
+  Chuang Gan, and Wojciech Matusik.
+\newblock Learning neural constitutive laws from motion observations for
+  generalizable {PDE} dynamics.
+\newblock In \emph{Proceedings of the 40th International Conference on Machine
+  Learning (ICML)}, volume 202, pages 23279--23300, 2023.
+
+\bibitem[McGreivy and Hakim(2024)]{mcgreivy2024weak}
+Nick McGreivy and Ammar Hakim.
+\newblock Weak baselines and reporting biases lead to overoptimism in machine
+  learning for fluid-related partial differential equations.
+\newblock \emph{Nature Machine Intelligence}, 6:\penalty0 1256--1269, 2024.
+\newblock \doi{10.1038/s42256-024-00897-5}.
+
+\bibitem[Otis and Liu(2017)]{otis2017pycalphad}
+Richard Otis and Zi-Kui Liu.
+\newblock pycalphad: {CALPHAD}-based computational thermodynamics in {Python}.
+\newblock \emph{Journal of Open Research Software}, 5\penalty0 (1):\penalty0 1,
+  2017.
+\newblock \doi{10.5334/jors.140}.
+
+\bibitem[Perrin et~al.(1983)Perrin, Charnley, and dePont]{perrin1983bell}
+R.~Perrin, T.~Charnley, and J.~dePont.
+\newblock Normal modes of the modern {English} church bell.
+\newblock \emph{Journal of Sound and Vibration}, 90\penalty0 (1):\penalty0
+  29--49, 1983.
+\newblock \doi{10.1016/0022-460X(83)90401-7}.
+
+\bibitem[Rhodes et~al.(2025)Rhodes, Vandenhaute, {\v{S}}imkus, Gin, Godwin,
+  Duignan, and Neumann]{rhodes2025orbv3}
+Benjamin Rhodes, Sander Vandenhaute, Vaidotas {\v{S}}imkus, James Gin, Jonathan
+  Godwin, Tim Duignan, and Mark Neumann.
+\newblock Orb-v3: atomistic simulation at scale.
+\newblock \emph{arXiv preprint arXiv:2504.06231}, 2025.
+
+\bibitem[Rice and Thomson(1974)]{rice1974ductile}
+James~R. Rice and Robb Thomson.
+\newblock Ductile versus brittle behaviour of crystals.
+\newblock \emph{Philosophical Magazine}, 29\penalty0 (1):\penalty0 73--97,
+  1974.
+\newblock \doi{10.1080/14786437408213555}.
+
+\bibitem[Rochman-Sharabi et~al.(2024)Rochman-Sharabi, Lewin, and
+  Louppe]{rochman2024neuralmpm}
+Omer Rochman-Sharabi, Sacha Lewin, and Gilles Louppe.
+\newblock A neural material point method for particle-based emulation.
+\newblock \emph{arXiv preprint arXiv:2408.15753}, 2024.
+
+\bibitem[Simo and Rifai(1990)]{simo1990eas}
+Juan~C. Simo and M.~S. Rifai.
+\newblock A class of mixed assumed strain methods and the method of
+  incompatible modes.
+\newblock \emph{International Journal for Numerical Methods in Engineering},
+  29\penalty0 (8):\penalty0 1595--1638, 1990.
+\newblock \doi{10.1002/nme.1620290802}.
+
+\bibitem[Taubin(1995)]{taubin1995smooth}
+Gabriel Taubin.
+\newblock A signal processing approach to fair surface design.
+\newblock In \emph{Proceedings of the 22nd Annual Conference on Computer
+  Graphics and Interactive Techniques (SIGGRAPH)}, pages 351--358, 1995.
+\newblock \doi{10.1145/218380.218473}.
+
+\bibitem[Taylor et~al.(1976)Taylor, Beresford, and Wilson]{taylor1976qm6}
+Robert~L. Taylor, Peter~J. Beresford, and Edward~L. Wilson.
+\newblock A non-conforming element for stress analysis.
+\newblock \emph{International Journal for Numerical Methods in Engineering},
+  10\penalty0 (6):\penalty0 1211--1219, 1976.
+\newblock \doi{10.1002/nme.1620100602}.
+
+\bibitem[Terwagne and Bush(2011)]{terwagne2011bowl}
+Denis Terwagne and John W.~M. Bush.
+\newblock Tibetan singing bowls.
+\newblock \emph{Nonlinearity}, 24\penalty0 (8):\penalty0 R51--R66, 2011.
+\newblock \doi{10.1088/0951-7715/24/8/R01}.
+
+\bibitem[{Theophilus Presbyter}(1979)]{theophilus1120}
+{Theophilus Presbyter}.
+\newblock \emph{De Diversis Artibus ({On Divers Arts}: The Foremost Medieval
+  Treatise on Painting, Glassmaking and Metalwork)}.
+\newblock Dover Publications, New York, 1979.
+\newblock Original Latin manuscript c.\ 1120; Book III, Chapter 85 describes
+  lost-loam bell founding and \emph{Luftpfeifen} gas vents.
+
+\bibitem[Wang et~al.(2020)Wang, Qiu, Slattery, Fang, Li, Zhu, Zhu, Tang,
+  Manocha, and Jiang]{wang2020g2p2g}
+Xinlei Wang, Yuxing Qiu, Stuart~R. Slattery, Yu~Fang, Minchen Li, Song-Chun
+  Zhu, Yixin Zhu, Min Tang, Dinesh Manocha, and Chenfanfu Jiang.
+\newblock A massively parallel and scalable multi-{GPU} material point method.
+\newblock \emph{ACM Transactions on Graphics (SIGGRAPH)}, 39\penalty0
+  (4):\penalty0 30:1--30:15, 2020.
+\newblock \doi{10.1145/3386569.3392442}.
+
+\bibitem[Wilson et~al.(1973)Wilson, Taylor, Doherty, and
+  Ghaboussi]{wilson1973qm6}
+Edward~L. Wilson, Robert~L. Taylor, William~P. Doherty, and Jamshid Ghaboussi.
+\newblock Incompatible displacement models.
+\newblock In S.~J. Fenves, N.~Perrone, A.~R. Robinson, and W.~C. Schnobrich,
+  editors, \emph{Numerical and Computer Methods in Structural Mechanics}, pages
+  43--57. Academic Press, 1973.
+
+\bibitem[Wood et~al.(2025)Wood, Dzamba, Fu, Gao, Shuaibi, Barroso-Luque,
+  Abdelmaqsoud, Gharakhanyan, Kitchin, Levine, Michel, Sriram, Cohen, Das,
+  Rizvi, Sahoo, Ulissi, and Zitnick]{wood2025uma}
+Brandon~M. Wood, Misko Dzamba, Xiang Fu, Meng Gao, Muhammed Shuaibi, Luis
+  Barroso-Luque, Kareem Abdelmaqsoud, Vahe Gharakhanyan, John~R. Kitchin,
+  Daniel~S. Levine, Kyle Michel, Anuroop Sriram, Taco Cohen, Abhishek Das,
+  Ammar Rizvi, Sushree~Jagriti Sahoo, Zachary~W. Ulissi, and C.~Lawrence
+  Zitnick.
+\newblock {UMA}: A family of universal models for atoms.
+\newblock \emph{arXiv preprint arXiv:2506.23971}, 2025.
+
+\bibitem[Zeni et~al.(2025)Zeni, Pinsler, Z{\"u}gner, Fowler, Horton, Fu, Wang,
+  Shysheya, Crabb{\'e}, Ueda, Sordillo, Sun, Smith, Nguyen, Schulz, Lewis,
+  Huang, Lu, Zhou, Yang, Hao, Li, Yang, Li, Tomioka, and
+  Xie]{zeni2025mattergen}
+Claudio Zeni, Robert Pinsler, Daniel Z{\"u}gner, Andrew Fowler, Matthew Horton,
+  Xiang Fu, Zilong Wang, Aliaksandra Shysheya, Jonathan Crabb{\'e}, Shoko Ueda,
+  Roberto Sordillo, Lixin Sun, Jake~A. Smith, Bichlien Nguyen, Hannes Schulz,
+  Sarah Lewis, Chin-Wei Huang, Ziheng Lu, Yichi Zhou, Han Yang, Hongxia Hao,
+  Jielan Li, Chunlei Yang, Wenjie Li, Ryota Tomioka, and Tian Xie.
+\newblock A generative model for inorganic materials design.
+\newblock \emph{Nature}, 639:\penalty0 624--632, 2025.
+\newblock \doi{10.1038/s41586-025-08628-5}.
+
+\bibitem[Zerilli and Armstrong(1987)]{zerilli1987za}
+Frank~J. Zerilli and Ronald~W. Armstrong.
+\newblock Dislocation-mechanics-based constitutive relations for material
+  dynamics calculations.
+\newblock \emph{Journal of Applied Physics}, 61\penalty0 (5):\penalty0
+  1816--1825, 1987.
+\newblock \doi{10.1063/1.338024}.
+
+\end{thebibliography}

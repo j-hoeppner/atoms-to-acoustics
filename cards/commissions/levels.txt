@@ -1,0 +1,518 @@
+# Commissions for the bell pit, one block per level. The app reads this file at start
+# (src/levels.cpp); edit it and restart. Everything historical here is taken from
+# ../DESIGN.md (sections 5, 8, 10) and ../recherche/*.md, where every number has its source.
+# Where a value is not in the sources and the game still needs one, the line says
+# [assumed] and why. Nothing is locked: every playable commission can be started at any time.
+#
+# Keys (repeatable keys: text, source, bell, charge):
+#   era, year, place, title, ask        what the card shows; ask is the one-line commission
+#   text                                the story, one paragraph per line
+#   lesson                              the rule the level is about
+#   source                              where the facts come from
+#   process = bell|forge|boiler|print|repair   only bell is built so far
+#   missing                             why a non-bell level cannot be played yet
+#   unit = <name> <kg>                  mass unit of the period (lb, cwt, Zentner, Pud)
+#   currency = d|fl|pf                  pence (shown as £ s d), Gulden, Pfennig; empty = no account
+#   budget                              money for buying metal, in that currency (0 = none recorded)
+#   pay = <money> <units>               what the founder is paid per mass (shown, not enforced)
+#   scale                               linear scale of the bell in the pit (1 = full size). The pit
+#                                       holds bells of up to about half a metre, so a big bell is
+#                                       cast as a model: metal, money and weight are reckoned at
+#                                       full size (x scale^3), the note at full size (/ scale), by
+#                                       the sourced rule f ~ 1/d, m ~ d^3 for one profile (DESIGN 8).
+#   bell = name | mass in units (0 = not recorded) | note   note: - | E3+25 (±10 ct) |
+#                                       class E (any octave) | octave-below 1 | answer 1
+#   mass_tol                            accepted mass error (fraction, default 0.1) [assumed]
+#   tin, tin_tol                        prescribed tin in % (judged ± tin_tol, default 1.5)
+#   charge = name | most units (0 = any) | tin % or lo-hi (hidden, unknown) | price per unit | note
+#   furnace = name | kg per hour per furnace (real) | fuel kg per kg metal | fuel
+#   furnaces                            how many furnaces or kettles melt at once
+#   loss                                melting loss (Abbrand), fraction
+#   deadline = hours on the heat clock | what the date is
+#   assay = 1                           the tin of the melt can be tested with shavings
+#   event = roof-fire                   the burning roof falls into the pit once the bell is cold
+#   ready = model kg | tin              a melt that is already in the crucible (sandbox)
+#   pit = x0 x1 ground                  the pit in metres (default 0.62 1.38 0.86)
+
+[sandbox]
+era = Free pit
+year = any time
+place = the bell pit
+title = Free pit
+ask = No commission: the pit, the loam, the bronze, and you
+text = A sandbox with no patron, no money and no deadline. The crucible holds 80 kg of bronze that you can melt again and again, and the tin slider sets the alloy.
+lesson = Anything you like. The physics judges.
+source = DESIGN.md section 14
+scale = 1
+unit = kg 1
+ready = 80 | 20
+tin_tol = 0
+furnace = Theophilus' kettle | 11 | 0.82 | charcoal
+furnaces = 1
+
+# --------------------------------------------------------------------------------------------
+# First generation: the High Middle Ages
+
+[theophilus-1120]
+era = High Middle Ages
+year = c. 1120
+place = an abbey
+title = A bell for the abbey
+ask = A small bell of 40-80 kg that rings clear
+text = An abbey orders a small bell. Theophilus' recipe: four parts copper, the fifth tin. Shape the core and the mould in loam, dry each layer "omnino sicca", fire the mould a day and a night, bury it, melt the bronze in an iron kettle lined with loam, and pour until the bronze stands in the funnel.
+text = If you hear a soft rumble like thunder while pouring, hold back. When the bronze in the funnel is firm, dig the earth out as fast as you can and knock the core out, or the bell will crack.
+text = Copies cast after Theophilus in 2015-2023 weighed 44 kg; the furnace melted 44 kg in 4 hours on 36 kg of charcoal.
+lesson = Dry the mould, bury it, listen while pouring, dig the core out early.
+source = Theophilus, De diversis artibus III.85 (Hendrie 1847, pp. 354-371); copies 2015-2023 (DESIGN 5, 8)
+scale = 1
+unit = kg 1
+bell = Abbey bell | 60 | -
+mass_tol = 0.34
+tin = 20
+charge = Copper | 0 | 0 | 0 | provided by the abbey
+charge = Tin | 0 | 100 | 0 | provided by the abbey
+furnace = Theophilus' kettle (44 kg in 4 h, 36 kg charcoal) | 11 | 0.82 | charcoal
+furnaces = 1
+loss = 0.07
+
+[cymbala-1120]
+era = High Middle Ages
+year = c. 1120
+place = an abbey
+title = Cymbala: the wax rule
+ask = Two small bells, the second an octave below the first
+text = Theophilus tunes small bells (cymbala) by the weight of their wax models in Pythagorean ratios: a whole tone for an eighth more wax, a fourth for a third more, and for the octave below, double the wax. Then he files: under the lip to raise the note, round the rim to lower it.
+text = Cast a first bell, then a second with double the metal that should sound an octave lower.
+lesson = For one shape the note falls only with the cube root of the weight: double the metal gives about a major third, not an octave. The old recipe misses; find the profile that does it.
+source = Theophilus III.85 (Hendrie pp. 368-370); recherche/glocken-geschichte.md
+scale = 1
+unit = kg 1
+bell = First cymbalum | 0 | -
+bell = Second cymbalum, an octave lower | 0 | octave-below 1
+tin = 18
+tin_tol = 2
+charge = Copper | 0 | 0 | 0 | provided
+charge = Tin | 0 | 100 | 0 | Theophilus: a fifth to a sixth for small bells
+furnace = Theophilus' kettle | 11 | 0.82 | charcoal
+furnaces = 1
+loss = 0.07
+
+[westminster-1251]
+era = High Middle Ages
+year = 1249-1251
+place = Westminster
+title = The king's answering bell
+ask = A bell that answers the great bell "in sono"
+text = October 1249: Henry III sends 4,000 pounds of tin "for the king's great bell". July 1250: a bell larger than last year's, "quia rex non vult quod aliqua de veteribus campanis frangatur": the king will not have any of the old bells broken. February 1251: a bell that answers the great one "in sono", in tone.
+text = Cast the great bell, then a second bell that answers it. Here that means a unison, fourth, fifth or octave within 10 cents [assumed: how close "in sono" had to be is not recorded].
+lesson = Hit a note relative to a bell you already made.
+source = Calendar of Liberate Rolls III-IV, Close Rolls 1247-51 (recherche/glocken-geschichte.md)
+scale = 1
+unit = lb 0.437
+bell = The great bell | 0 | -
+bell = The answering bell | 0 | answer 1
+charge = Copper | 0 | 0 | 0 | the king's
+charge = Tin | 4000 | 100 | 0 | 4,000 pounds sent in October 1249
+furnace = Theophilus' kettle | 11 | 0.82 | charcoal
+furnaces = 3
+loss = 0.07
+
+[dover-1252]
+era = High Middle Ages
+year = 1252
+place = Dover Castle
+title = Three bells for Dover Castle
+ask = Three bells from 1,500 lb of copper and 500 lb of tin
+text = The king orders 1,500 pounds of copper and 500 pounds of tin to be bought. Master Hugh le Seinter is to make three bells from it and from the broken old bell, and two men from Canterbury are to examine them. His wage: 10 marks.
+text = The weight of the broken old bell is not recorded, so it is not in this charge.
+lesson = Share a fixed charge among three bells; the examiners from the next town only accept bells that ring clear.
+source = Calendar of Liberate Rolls (recherche/glocken-geschichte.md); DESIGN 8, 10
+scale = 2
+unit = lb 0.437
+bell = First bell | 0 | -
+bell = Second bell | 0 | -
+bell = Third bell | 0 | -
+charge = Copper | 1500 | 0 | 0 | bought on the king's order
+charge = Tin | 500 | 100 | 0 | bought on the king's order
+furnace = Kettles after Theophilus [assumed rate] | 11 | 0.82 | charcoal
+furnaces = 3
+loss = 0.07
+
+# --------------------------------------------------------------------------------------------
+# Second generation: the late Middle Ages
+
+[bridgwater-1318]
+era = Late Middle Ages
+year = probably 1318/19
+place = Bridgwater
+title = A bell from pots and plates
+ask = The parish bell, 1,780 lb, from what the town brings
+text = The parish collects £8 18s 10½d and sells old vessels for 36s 2½d. People bring 180 pounds of pots and plates and 425 pounds of the old bell; the rest is bought: 896 pounds of copper for £7 17s 3d, 40 pounds of brass and 320 pounds of tin. Of 1,861 pounds of metal, 1,780 went into the bell.
+text = Nobody knows what is in the pots and plates or the old bell. Cast a small trial bell first, or trust your luck.
+lesson = Scrap metal of unknown composition: the tin you think you have is not the tin you have.
+source = Walters, Church Bells of England (1912) pp. 23-24, 34 after Notes and Queries 1875 (recherche/glocken-geschichte.md)
+scale = 2.5
+unit = lb 0.437
+currency = d
+budget = 2581
+bell = Parish bell | 1780 | -
+charge = Old bell | 425 | 18-25 | 0 | donated; tin unknown [assumed range: bell metal recipes 19-26 %]
+charge = Pots and plates | 180 | 0-15 | 0 | donated; brass, bronze and lead unknown [assumed range]
+charge = Copper | 0 | 0 | 2.106 | 896 lb cost £7 17s 3d
+charge = Brass | 40 | 0 | 2.106 | price not recorded; reckoned as copper, its zinc is not modelled
+charge = Tin | 0 | 100 | 1.45 | 320 lb bought
+furnace = Kettles after Theophilus [assumed rate] | 11 | 0.82 | charcoal
+furnaces = 3
+loss = 0.04
+
+[ely-1345]
+era = Late Middle Ages
+year = 1345/46
+place = Ely
+title = Three bells for Ely
+ask = IHS 3,792 lb, Johannis 2,704 lb, Maria 2,180 lb
+text = John of Gloucester casts three bells for the sacrist of Ely, paid ½d for every pound of bell, moulds included. Metal bought: 4,272 pounds of copper, tin and "white copper" for £30 10s 4d, at 14-16 shillings the hundred. 8,676 pounds were cast, so most of the metal was old metal, probably old bells.
+text = The master rides to Lynn "pro dicta terra eligenda", to choose the loam himself, for 5s. On the day the great bell is cast the beer costs 4s 7d.
+lesson = The loam counts: a mould that cracks or steams spoils the bell. (Choosing between loams is not built yet; dry yours well.)
+source = Chapman, Sacrist Rolls of Ely II (1907) pp. 138-139, checked on the page image (recherche/glocken-geschichte.md)
+scale = 3
+unit = lb 0.437
+currency = d
+budget = 7324
+pay = 1 2
+bell = IHS | 3792 | -
+bell = Johannis | 2704 | -
+bell = Maria | 2180 | -
+charge = Old metal | 4404 | 18-25 | 0 | cast 8,676 lb, bought 4,272 lb: the rest was old metal [assumed tin range]
+charge = Copper | 0 | 0 | 1.8 | 15s the hundred
+charge = Tin | 0 | 100 | 1.8 | 14-15s the hundred
+furnace = Furnace [assumed: melts the charge in about 9 h, as at Erfurt 1497] | 420 | 0.25 | charcoal, sea coal and faggots
+furnaces = 1
+loss = 0.07
+
+[xanten-1372]
+era = Late Middle Ages
+year = 1372
+place = Xanten
+title = Two bells by Ascension Day
+ask = Two bells of 1,250 pounds together, by Ascension Day
+text = "1372 wurden vom dritten Sonntag nach Ostern bis Christi Himmelfahrt zwei Glocken gegossen, die 1250 Pfund wogen." The master gets 9⅓ shillings per hundred pounds. The furnace is built of turf and fired with wood and charcoal; the bellows are hired from Wesel; Latin-school boys help for beer and rolls.
+text = From the third Sunday after Easter to Ascension Day is 18 days. The pound is taken as the Cologne pound of about 468 g [assumed].
+lesson = A deadline: two moulds, dried and cast in 18 days.
+source = Beissel, Baugeschichte der Kirche des hl. Victor zu Xanten (1883) pp. 115-116 (recherche/glocken-geschichte.md)
+scale = 2
+unit = lb 0.468
+currency = pf
+pay = 112 100
+bell = First bell | 0 | -
+bell = Second bell | 0 | -
+total = 1250
+charge = Copper | 0 | 0 | 0 | provided by the chapter
+charge = Tin | 0 | 100 | 0 | provided by the chapter
+furnace = Turf furnace, hired bellows [assumed rate] | 65 | 0.82 | wood and charcoal
+furnaces = 1
+loss = 0.07
+deadline = 432 | Ascension Day, 18 days after the third Sunday after Easter
+
+[exeter-1372]
+era = Late Middle Ages
+year = 1372/73
+place = Exeter Cathedral
+title = The clock bell of Exeter
+ask = The cathedral's clock bell, after the plague
+text = Copper comes from John Brasyer of Dartmouth at 3½d a pound, tin from William Ryka of Ashburton at 2d, and 232 pounds of "metal" for 57s 2d. Master Thomas Karoun is paid £10 19s "pro labore suo". In 1345 Ely paid 1.7-1.9d for copper: after the Black Death it costs about twice as much.
+text = The weight of the bell is not recorded.
+lesson = Prices: the same bell costs twice the copper money it did a generation before.
+source = Ellacombe, The Bells of the Cathedral Church of St. Peter, Exeter (1874) pp. 4-5 (recherche/glocken-geschichte.md)
+scale = 3
+unit = lb 0.454
+currency = d
+budget = 8092
+bell = Clock bell | 0 | -
+charge = Copper | 0 | 0 | 3.5 | from Dartmouth
+charge = Tin | 0 | 100 | 2 | from Ashburton, 616 lb
+charge = Metal | 232 | 15-25 | 2.96 | 232 lb "metal" for 57s 2d; tin unknown [assumed range]
+furnace = Furnace with borrowed bellows [assumed rate] | 120 | 0.6 | charcoal and sea coal
+furnaces = 1
+loss = 0.07
+
+[york-1475]
+era = Late Middle Ages
+year = probably 1475/76
+place = York
+title = Two bells for the Minster
+ask = Two finished bells: 7½ cwt 6 lb, and 17½ cwt for the clock
+text = John Hoton of York sells the Minster two finished bells at 30 shillings the hundred (of 112 pounds): one of 7½ hundred and 6 pounds for £11 6s 7½d, one of 17½ hundred for the clock for £26 5s.
+text = You are paid by weight.
+lesson = Selling by the hundredweight: every pound counts, but only if the bell rings.
+source = Raine, Fabric Rolls of York Minster (1859) pp. 80-82 (recherche/glocken-geschichte.md)
+scale = 2.5
+unit = lb 0.4536
+currency = d
+pay = 360 112
+bell = Small bell | 846 | -
+bell = Clock bell | 1960 | -
+charge = Copper | 0 | 0 | 0 | your own stock
+charge = Tin | 0 | 100 | 0 | your own stock
+furnace = Furnace [assumed rate] | 120 | 0.6 | charcoal
+furnaces = 1
+loss = 0.07
+
+[weingarten-1490]
+era = Late Middle Ages
+year = 1490
+place = Weingarten
+title = Osanna
+ask = Osanna, 138 Zentner 65 Pfund, metal provided
+text = The abbey provides the metal, board and lodging; the founder is paid one Rhenish gold gulden per Zentner of bell.
+text = After Otte, Glockenkunde (1884), from a parish paper of 1882; the original account has not been found. A Zentner is taken as about 47 kg, as worked out for Erfurt [assumed].
+lesson = Paid by weight again, with the metal given: the only thing you can lose is the bell.
+source = Otte, Glockenkunde, 2nd ed. 1884, p. 77 (recherche/glocken-geschichte.md)
+scale = 4.5
+unit = Zentner 47
+currency = fl
+pay = 1 1
+bell = Osanna | 138.65 | -
+charge = Bell metal | 0 | 18-25 | 0 | provided by the abbey; tin unknown [assumed range]
+furnace = Furnace [assumed: melts the charge in about 9 h] | 750 | 0.25 | charcoal
+furnaces = 1
+loss = 0.07
+
+[erfurt-1497]
+era = Late Middle Ages
+year = 1497
+place = Erfurt
+title = Gloriosa
+ask = Gloriosa, about 250 Zentner, and a second bell of 69-80 Zentner
+text = Gerhard van Wou stays from 16 May to 25 August with free board. On 7 July at one in the afternoon two furnaces "wol dry manne langk hoch" are fired; at ten at night the metal is ready; at one he knocks out the first plug, and when one furnace is not enough, the second; by two the work is done "lobelichen unnd follekomen".
+text = He is paid 400 Rhenish and 4 Hungarian gulden for the two bells. Copper: 325 gulden for 52 Zentner. Tin was bought in Leipzig and Nuremberg for 180 gulden, amount not recorded. Her predecessor of about 200 Zentner was cast in 1477 by Claus von Muehlhausen. Gloriosa still rings, strike note e0 +4/16.
+lesson = Two furnaces in time, and one note to hit with the biggest bell.
+source = Tettau 1866 (the account of 1496/97); Konrad Stolle, Memoriale ch. 364; Helmholtz 1877 (recherche/glocken-geschichte.md, glockenklang.md)
+scale = 5.5
+unit = Zentner 46
+currency = fl
+budget = 325
+bell = Gloriosa | 250 | E3+25
+bell = Second bell | 75 | -
+charge = Old metal | 200 | 18-25 | 0 | probably the old bell [assumed]
+charge = Copper | 0 | 0 | 6.25 | 52 Zentner for 325 gulden
+charge = Tin | 0 | 100 | 0 | bought for 180 gulden, amount not recorded: here provided
+furnace = Furnace "three men high" (both melt about 15 t in 9 h) | 840 | 0.25 | charcoal
+furnaces = 2
+loss = 0.07
+deadline = 2424 | 25 August, when van Wou leaves
+
+# --------------------------------------------------------------------------------------------
+# Third generation: the early modern founders
+
+[zar-1735]
+era = Early modern
+year = 1730-1737
+place = Moscow
+title = The Tsar Bell
+ask = Recast the broken 8,000-pud bell to about 12,000 pud
+text = July 1730: the broken 8,000-pud bell is to be recast at up to 10,000 pud. Ivan Motorin works under guard. November 1734: all four furnaces are fired; after 43 hours the hearths of two rise and the copper runs out underneath. Ivan dies in 1735; his son Mikhail casts in the night of 24 to 25 November 1735, in 36 minutes. The bell weighs about 12,000 pud.
+text = 29 May 1737: the Trinity fire. The burning roof of the casting house falls on the bell, still in its pit. Water is poured on it. It cracks, and a piece of about 700 pud breaks off. It never rang.
+text = Here the fire comes once your bell is cold. What you do then is up to you.
+lesson = Thermal shock: cold water on hot metal cracks it.
+source = Kostina 1993; Falkovsky 1950 after Zabelin 1891 (recherche/glocken-dramen.md)
+scale = 15
+unit = Pud 16.38
+bell = Tsar Bell | 12000 | -
+charge = The broken old bell | 8000 | 18-25 | 0 | tin unknown [assumed range]
+charge = Copper | 0 | 0 | 0 | the crown's
+charge = Tin | 0 | 100 | 0 | the crown's
+furnace = One of four furnaces [assumed: all four melt 15,312 pud in about 40 h] | 1570 | 0.5 | wood
+furnaces = 4
+loss = 0.04
+event = roof-fire
+
+[liberty-1753]
+era = Early modern
+year = 1752-1753
+place = Philadelphia
+title = The State House bell
+ask = Recast the cracked bell; not "too high & brittle"
+text = The bell from Whitechapel arrives in good order in September 1752 and cracks "by a stroke of the clapper without any other violence as it was hung up to try the sound". The judges in Philadelphia find it "too high & brittle" and "cast several little bells out of it to try the sound & strength", and fix the mixture: an ounce and a half of copper to a pound of the old bell.
+text = Pass and Stow recast it in March 1753; it sounds bad and they are "so teized by the witicisms of the Town" that they cast again in June: 2,080 pounds. The bell analysed in 1975 holds about 25 % tin (24-30 % at the rim) and 1.3-5.5 % lead, poorly mixed.
+lesson = Trial bells: cast small ones to find the mixture before you risk the big one.
+source = Norris letters (Paige, The Liberty Bell, NPS); Hanson et al. 1976 (recherche/glocken-dramen.md)
+scale = 2.5
+unit = lb 0.4536
+bell = State House bell | 2080 | -
+charge = The cracked Whitechapel bell | 2080 | 24-30 | 0 | tin as measured on the recast bell [assumed for the old one]; its lead is not modelled
+charge = Copper | 0 | 0 | 0 | "an ounce and a half to a pound": about 195 lb for the whole bell
+furnace = Furnace [assumed rate] | 120 | 0.6 | wood
+furnaces = 1
+loss = 0.05
+deadline = 1800 | June 1753, before the town's wit wins
+
+# --------------------------------------------------------------------------------------------
+# Fourth generation: the nineteenth century
+
+[bremm-1834]
+era = 19th century
+year = 1834
+place = Bremm on the Moselle, cast at Stadtkyll
+title = Three bells for Bremm
+ask = Three bells of 4,060, 2,900 and 2,055 pounds from 103 Zentner of metal
+text = "Am 10. wurde der Schmelzofen mit 103 Zentner Metall angefuellt." On 11 February the fire burns from noon to seven in the evening, and the master uses 5-6 Klafter of wood, "denn es hielt schwer, die Bloecke Rotkupfer zu schmelzen". On 14 February the biggest bell comes out of the pit. Weighed on 19 February: 4,060, 2,900 and 2,055 pounds.
+text = About 13 % stayed in funnel, overflow and melting loss (about 20 % if the Zentner had 110 pounds). The pound is taken as the Prussian pound of 467.7 g [assumed].
+lesson = Furnace power and time: big blocks of copper melt slowly.
+source = Protocol book of Martin Pellenz, ed. Kerckhoff (recherche/glocken-geschichte.md)
+scale = 3
+unit = lb 0.4677
+bell = Largest bell | 4060 | -
+bell = Middle bell | 2900 | -
+bell = Small bell | 2055 | -
+charge = Copper blocks | 0 | 0 | 0 | provided
+charge = Tin | 0 | 100 | 0 | provided
+furnace = Gaulard's furnace (103 Zentner in 7 h) | 690 | 1.5 | wood
+furnaces = 1
+loss = 0.13
+
+[bigben-1856]
+era = 19th century
+year = 1856-1857
+place = Norton near Stockton, for Westminster
+title = Big Ben, Warner's bell
+ask = The great clock bell: 14 tons, alloy 76 : 24
+text = Fourteen tons were ordered. Warner cast on 6 August 1856; the bell weighed 15 tons 18 cwt, the flank thicker than the template, and needed a clapper of 13 cwt. In October 1857 it cracked from the rim to about halfway up. Broken up, it showed "a place about 18 in. by 5 in. inside the sound-bow, where the two streams of metal had never united".
+lesson = Too thick is too heavy, and a heavier bell needs a heavier clapper. Two streams of metal that meet cold do not weld.
+source = Denison, Rudimentary Treatise (1860) pp. 350-376; Percy in the Commons 1862 (recherche/glocken-dramen.md)
+scale = 6
+unit = cwt 50.8
+bell = Great bell | 280 | -
+mass_tol = 0.05
+tin = 24
+tin_tol = 1
+charge = Copper | 0 | 0 | 0 | the contract's
+charge = Tin | 0 | 100 | 0 | the contract's
+furnace = Furnace [assumed rate] | 2000 | 0.5 | coal
+furnaces = 1
+loss = 0.05
+
+[bigben-1858]
+era = 19th century
+year = 1858-1859
+place = Whitechapel, for Westminster
+title = Big Ben, Mears' bell
+ask = 13½ tons, 9 feet across, note E, alloy 76 : 24
+text = Mears recasts on 10 April 1858: "13½ tons", 9 feet across, the note E. He kept "10 tons of the metal ... in one furnace for 22½ hours", fired with wood, and filled the mould in 20 minutes.
+text = In September 1859 two cracks and 40 holes stopped with resin and bell filings are found. Percy reports to the Commons that this part "contains about 2 per cent more tin, and consequently is more brittle, than the alloy prescribed to the founder, which should consist of 76 per cent of copper and 24 per cent of tin".
+lesson = Keep the alloy to the contract: two per cent of tin is the difference between ringing and cracking.
+source = Denison 1860, 1874; Hansard 10 April 1862 (recherche/glocken-dramen.md)
+scale = 6
+unit = cwt 50.8
+bell = Great bell | 270 | class E
+mass_tol = 0.05
+tin = 24
+tin_tol = 1
+charge = Copper | 0 | 0 | 0 | the contract's
+charge = Tin | 0 | 100 | 0 | the contract's
+furnace = One wood-fired furnace [assumed rate] | 1200 | 1.5 | wood
+furnaces = 1
+loss = 0.05
+
+[kaiserglocke-1874]
+era = 19th century
+year = 1873-1875
+place = Frankenthal, for Cologne Cathedral
+title = The Kaiserglocke
+ask = 540 Zentner, note C, from 22 cannons
+text = 19 August 1873, before about 3,000 people: "Ploetzlich ein Knall und haushoch wirbelten die ausstroemenden Gase die obere Schichte des Lehms auf." The vents were not enough; the core burst and only part of the mantle filled. 13 November 1873: 540 Zentner, "60 Centner mehr", but the mould leaks; Hamm casts again hours later. The commission hears "Cis statt C". Rejected.
+text = 3 October 1874: 22 cannons of 570 to 2,570 pounds go into the furnace, the tin is tested with sample shavings, and the coal furnace burns "200 Centner ... volle zwoelf Stunden". The bell cools for almost three weeks. In June 1875 the commission declares its note D, "nicht ganz das verlangte C".
+lesson = Vents, enough metal, and the note: all three, or the cathedral sends it back.
+source = Fuerther Tagblatt 24.8.1873; Augsburger Postzeitung 19.11.1873; Didaskalia 20.2.1875 (recherche/glocken-dramen.md)
+scale = 7.5
+unit = Zentner 50
+bell = Kaiserglocke | 540 | class C
+mass_tol = 0.05
+charge = Cannon bronze | 565 | 8-11 | 0 | 22 cannons, at most 22 x 2,570 lb; gun bronze is usually about a tenth tin [assumed range]
+charge = Tin | 0 | 100 | 0 | 60 Zentner were thrown in before the first cast
+assay = 1
+furnace = The coal furnace (27 t in about 8 h) | 3400 | 0.37 | coal
+furnaces = 1
+loss = 0.05
+
+[centennial-1876]
+era = 19th century
+year = 1876-1877
+place = Troy, for Philadelphia
+title = The Centennial Bell
+ask = 13,000 pounds for Independence Hall, to the donor's ear
+text = Meneely & Kimberly cast the bell on 23 April 1876: 13,000 pounds. The donor, Seybert, is "disappointed" by its sound; in September 1876 it goes back to the foundry and comes back recast, two months later by one account, in March 1877 by another. He wanted it heard 25 miles away.
+lesson = The patron judges the sound, not the weight.
+source = Frazier, PMHB 102 (1978); Paige (recherche/glocken-dramen.md)
+scale = 4.5
+unit = lb 0.4536
+bell = Centennial Bell | 13000 | -
+charge = Copper | 0 | 0 | 0 | foundry stock
+charge = Tin | 0 | 100 | 0 | foundry stock
+furnace = Furnace [assumed rate] | 2000 | 0.4 | coal
+furnaces = 1
+loss = 0.05
+
+# --------------------------------------------------------------------------------------------
+# The other crafts of the family. Their processes are not built yet; they are listed so the
+# family's whole story is in one table.
+
+[bordesley-1175]
+era = Late Middle Ages
+year = c. 1175-1188
+place = Bordesley Abbey
+title = The water hammer
+ask = Forge iron under a hammer the mill race lifts
+text = The oldest excavated water-powered hammer stood at the Cistercian abbey of Bordesley: first mill race 1174/75 by tree rings, rebuilt 1186-88. A good stream turns the shaft 25 times a minute, the hammer rises four times a turn: 2-3 kJ a blow.
+lesson = Work in the temperature window: weld at white heat, never hammer at blue heat.
+source = DESIGN 5, 6 (Schmieden); recherche/schmieden.md
+process = forge
+missing = Forging needs the water wheel, the hammer and the forge; not built yet.
+
+[mannheim-1865]
+era = 19th century
+year = 1865
+place = Mannheim
+title = The brewery boiler
+ask = A riveted boiler that passes the water test and then works under steam
+text = 28 January 1865: the boiler of the Mannheim Aktienbrauerei explodes "unter einem Getoese, als wenn ein grosses Geschuetz geloest worden waere". On 6 January 1866 the boiler owners found the inspection society, forerunner of the TUEV.
+lesson = The seam is the weak spot: plate, double and single riveted seam stand as 100, 70 and 56.
+source = DESIGN 6 (Nieten und Kessel); recherche/kessel.md
+process = boiler
+missing = Riveting, plates and the pressure test are not built yet.
+
+[isambert-1868]
+era = 19th century
+year = 1868
+place = Upper Rhine and Black Forest
+title = The inspector comes
+ask = Inspect 94 boilers like Carl Isambert
+text = November and December 1868: Isambert finds safety valves weighted to blow at 18-20 atmospheres, a pressure gauge stuck at 35 pounds, valves "festgebunden und gekeilt".
+lesson = Every find is a real trap.
+source = Zeitschrift des VDI 1869 (recherche/kessel.md)
+process = boiler
+missing = Boilers are not built yet.
+
+[erfurt-1985]
+era = Today
+year = 1984-1985
+place = Erfurt
+title = Gloriosa cracks
+ask = Weld the crack and bring her voice back
+text = On 24 December 1984 the Gloriosa cracks while ringing for Christmas, after being turned by 90 degrees in 1899 and given too heavy a clapper in 1927. In 1985 she is welded in the tower with 60 kg of bronze along a crack of 70 cm; her hum lasts 5 minutes instead of 3½.
+lesson = Damage with a known cause, a repair with a measurable sound.
+source = DESIGN 10 (recherche/glockenklang.md)
+process = repair
+missing = Welding a bell in place is not built yet.
+
+[print-today]
+era = Today
+year = now
+place = a workshop
+title = The printed hook
+ask = A PLA hook that holds the load
+text = A hook printed standing breaks far sooner than one printed lying down: across the layers PLA keeps 45-65 % of its strength along them (24 against 40 MPa).
+lesson = Layer direction decides the strength.
+source = DESIGN 6 (3D-Druck); recherche/3d-druck.md
+process = print
+missing = Printing and the layer bond are not built yet.

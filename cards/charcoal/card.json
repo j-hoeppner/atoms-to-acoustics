@@ -1,0 +1,66 @@
+{
+  "abi_version": 1,
+  "id": "charcoal",
+  "name": "Charcoal (lump bed)",
+  "symbol": "C (charcoal)",
+  "kind": "granular",
+  "color": [0.30, 0.28, 0.27],
+  "density_kg_m3": 280.0,
+  "density_range_kg_m3": [250.0, 300.0],
+  "youngs_modulus_Pa": 15000000.0,
+  "poisson_ratio": 0.30,
+  "bulk_modulus_Pa": 12500000.0,
+  "shear_modulus_Pa": 5769230.77,
+  "friction_angle_deg": 38.0,
+  "elasticity": {
+    "youngs_modulus_Pa": 15000000.0,
+    "poisson_ratio": 0.30,
+    "bulk_modulus_Pa": 12500000.0,
+    "shear_modulus_Pa": 5769230.77
+  },
+  "thermal": {
+    "conductivity_W_mK": 0.154,
+    "specific_heat_J_kgK": 1000.0,
+    "thermal_diffusivity_m2_s": 5.5e-07,
+    "expansion_1_K": 0.0
+  },
+  "combustion": {
+    "ignition_temp_K": 623.15,
+    "ignition_temp_C": 350.0,
+    "ignition_temp_range_K": [546.15, 697.15],
+    "heat_of_combustion_J_kg": 30000000.0,
+    "heat_of_combustion_range_J_kg": [27000000.0, 33000000.0],
+    "combustion_heat_K": 30000.0,
+    "burn_timescale_s": 3600.0,
+    "burn_rate_1_s": 0.00027777778,
+    "glow_cap_K": 1173.15,
+    "glow_cap_C": 900.0,
+    "ash_mass_fraction": 0.05,
+    "requires_air": true,
+    "air_smother_notes": "Burns only where air reaches the bed; smothers when packed beneath earth, loam, or melt. Unblown glow cap (~900 C) and 1 h lump burn timescale are estimates ([Schluss]); excess combustion heat leaves with exhaust gas."
+  },
+  "validity_bounds": {
+    "T_min_K": 250.0,
+    "T_max_K": 1400.0
+  },
+  "artifacts": {
+    "has_thermo_lut": false,
+    "has_kinetics_mlp": false
+  },
+  "provenance": {
+    "origin_git_tag": "archive/materials-levels-e4d1d0",
+    "origin_commit": "c6591e9",
+    "origin_files": [
+      "game/app/shaders/common.glsl",
+      "game/app/shaders/g2p.comp",
+      "game/app/shaders/particles_body.glsl",
+      "game/DESIGN.md"
+    ]
+  },
+  "notes": "Loose lump charcoal bed used for mould drying fires (core fire chamber), pit firing, and historical bell-melting furnaces. Bulk density 280 kg/m^3 (FAO range 250-300 kg/m^3), effective bed diffusivity 5.5e-7 m^2/s (~0.15 W/(m*K) over ~1000 J/(kg*K)). Granular continuum stiffness (E = 15 MPa, nu = 0.30, friction 38 deg) represents a packed lump bed.",
+  "sources": [
+    "FAO, Industrial charcoal making (bulk density 250-300 kg/m^3; ash ~5%)",
+    "Bioresources and Bioproducts 1 (2025), doi:10.3390/bioresourbioprod1020006 (ignition 273-424 C depending on carbonisation temperature; nominal 350 C = 623.15 K)",
+    "Lump charcoal higher heating value: 27-33 MJ/kg, nominal 30 MJ/kg (game/DESIGN.md section 14)"
+  ]
+}

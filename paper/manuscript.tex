@@ -1,0 +1,401 @@
+% Submission-ready arXiv (cs.GR + cond-mat.mtrl-sci + cs.SD) / ACM TOG-compatible manuscript.
+% To switch to ACM TOG format, replace \documentclass[10pt,twocolumn]{article} with
+% \documentclass[acmtog]{acmart} and remove geometry/titlesec overrides.
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.72in,columnsep=0.26in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{RGB}{31,78,121}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent
+}
+
+\title{\textbf{From Atoms to Acoustics: Real-Time 3D Multi-Domain Matter\\via Distilled Material Cards}}
+
+\author{Jonas H\"oppner\\ Independent Researcher\\ \texttt{contact@jonashoeppner.com} \quad ORCID: 0009-0004-4311-7708}
+\date{}
+
+\begin{document}
+\maketitle
+
+% =============================================================================
+\begin{abstract}
+Real-time graphics engines routinely soften metals by two to three orders of magnitude ($E \sim 10^8\,\mathrm{Pa}$ vs.\ $211\,\mathrm{GPa}$ for steel) and omit solid-state phase transformations, latent-heat conservation, and physically coupled modal acoustics. Conversely, atomistic potentials, CALPHAD thermodynamics, and crystal-plasticity finite elements (CPFEM) operate offline across disconnected timescales spanning femtoseconds to hours. We bridge these six silos in a single unified C++20/Vulkan~1.3 3D multi-domain matter engine driven by compact, ABI-locked \emph{Distilled Material Cards} (spanning 19 metals, additive polymers, battery cathodes, woods, ceramics, and glass). Offline, a two-tier compiler distills either open CALPHAD equilibria (Tier~1) or \texttt{.tdb}-free crystal-structure-prediction and quasi-harmonic models (Tier~2) into hardware-sampled \texttt{RGBA16F} thermodynamic lookup textures (\texttt{ALUT}) paired with 1.52\,KB FP16 quantization-aware residual Neural-ODEs (\texttt{AMLP}) integrated via an unconditionally stable exponential update $z \leftarrow z_\infty + (z - z_\infty)e^{-\Delta t/\tau}$. At runtime, our engine combines a cancellation-free $H = F - I$, 136-byte sparse-brick ($4\times 4\times 4$) GPU explicit SI Material Point Method (Mode~A, reference truth) with an FP64 3D QM6/EAS-9 incompatible-mode finite-element quasistatic and modal acoustics solver (Mode~B), per-body GPU Surface Nets crack-fissure meshing, and a lock-free 64-resonator 48\,kHz modal audio synthesizer. On a consumer RTX~3070~Ti Laptop GPU, our 42/42 automated CTest suite verifies 3D elastic waves to $0.36\%$ error, 3D aluminum Hugoniot elastic limit to $0.38\%$, 3D OFHC copper Taylor cylinder impact to $1.58\%/0.96\%$ ($L_f/D_f$), insulated enthalpy drift to $9.20\times 10^{-8}$, sparse-brick Mach-adaptive incompressible projection ($57{,}617\times$--$157{,}420\times$ divergence drop while leaving a $450\,\mathrm{m/s}$, $\mathrm{Ma}=0.305$ compressible jet untouched), mixed stiff $210\,\mathrm{GPa}$ elastoplasticity stable at $10\times$--$50\times$ explicit CFL ($2.67\times$ speedup at $50\times$ CFL), Perrin church-bell partials with $140.8$\,cent crack doublet splitting producing $22.00\,\mathrm{Hz}$ acoustic beating, and a bidirectional Sim-to-Physical fabrication and acoustic bridge ($0.000001\%$ binary STL volume parity, 1:1 millimeter strickle/blade SVGs, $-45\,\mathrm{dB}$ noisy bell partial recovery within $0.071$\,ct and $0.1\%$ $Q^{-1}$, and $0.015$\,ct blind $140.8$\,ct crack detection). The 1.52\,KB FP16 MLPs cut held-out microstructure and yield error by $77.0\%$--$92.6\%$ at $-1.37\,\mu\mathrm{s}$ to $+0.70\,\mathrm{ns/pt}$ GPU cost, while Mode~B achieves $84.6\times$--$144.6\times$ speedups over Mode~A at $0.29\%$--$1.34\%$ frequency error, powering a triple-bench interactive 3D forging, bell-founding, and live zero-copy GPU Surface Nets crucible workshop at $0.63$--$0.90\,\mathrm{ms}$ per GPU frame.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Simulating real metallic craft---forging a glowing carbon-steel blade, clay-quenching it into curved martensitic \emph{sori}, or casting a two-hundred-kilogram bronze church bell in a buried loam pit and listening for a hairline crack---requires coupling physics that normally live in six separate research communities:
+\begin{enumerate}
+  \item \textbf{Atomistics \& Crystal Structure Prediction (CSP):} Universal machine-learned interatomic potentials (uMLIPs) \cite{wood2025uma,rhodes2025orbv3,batatia2022mace} and generative crystal models \cite{zeni2025mattergen} compute elastic tensors $C_{ij}$, phonons, and cleavage energetics at \AA{}ngstr\"om scales.
+  \item \textbf{Thermodynamics \& Microstructure Metallurgy:} CALPHAD phase equilibria \cite{otis2017pycalphad}, non-isothermal continuous-cooling transformation (CCT) kinetics \cite{kawulok2022,koistinen1959martensite}, and crystal-plasticity finite elements (CPFEM) govern austenite, pearlite, martensite, and intermetallic evolution.
+  \item \textbf{Compact Neural Surrogates:} Physics-bounded, quantization-aware per-particle Neural-ODEs distilled into 1.52\,KB FP16 payloads evaluated directly inside GPU shared memory (SMEM).
+  \item \textbf{True-SI 3D Continuum GPU Mechanics:} A sparse-brick ($4\times 4\times 4$) Vulkan~1.3 Material Point Method (MPM) operating at true $E = 211\,\mathrm{GPa}$ metal stiffness, $c_p \approx 5.9\,\mathrm{km/s}$ wave speeds, and conservative enthalpy transport without softening hacks.
+  \item \textbf{Regime-Adaptive 3D FEM \& Modal Acoustics:} An FP64 3D QM6/EAS-9 incompatible-mode finite-element solver \cite{wilson1973qm6,simo1990eas} coupled to a lock-free 64-resonator complex-phasor 48\,kHz audio engine reproducing Perrin church-bell partials \cite{perrin1983bell} and Terwagne singing-bowl modes \cite{terwagne2011bowl}.
+  \item \textbf{Interactive 3D Multi-Scale Visualization:} Per-body zero-copy GPU Surface Nets crack-fissure extraction \cite{gibson1998surfacenets} and $0.63$--$0.90\,\mathrm{ms}$ interactive triple-bench rendering with stepped 3D cutaways, $100\,\mu\mathrm{m}$ metallographic grain loupes, and $5\,\mathrm{nm}$ 3D Bravais lattice views.
+\end{enumerate}
+
+The core computational obstacle is wave speed rather than grid resolution. Explicit MPM at true steel stiffness ($E = 210.04\,\mathrm{GPa}$, $\nu = 0.29$, $\rho = 7850\,\mathrm{kg/m^3}$, $c_p = 5921.4\,\mathrm{m/s}$) with $\Delta x = 2\,\mathrm{mm}$ requires $\Delta t \approx 8.4\times 10^{-8}\,\mathrm{s}$, or nearly $200{,}000$ substeps per $1/60\,\mathrm{s}$ frame. Meanwhile, graphics MPM systems routinely substitute $E \sim 10^8\,\mathrm{Pa}$ ($\sim 700\times$--$2000\times$ too soft), destroying acoustic pitch, Hugoniot shock onset, and elastic springback.
+
+Our central thesis is \emph{build true SI physics slowly, then earn speed honestly through regime adaptation and offline distillation}:
+\begin{itemize}
+  \item \textbf{Two-Tier Material Card ABI (\texttt{ALUT} + \texttt{AMLP}):} We lock a compact binary ABI separating offline atomistic/thermodynamic compilation from runtime Vulkan execution. An exact exponential integrator guarantees unconditional stability across nine orders of magnitude in $\Delta t$, while a 1.52\,KB FP16 QAT residual MLP reduces held-out phase/yield error by $77.0\%$--$92.6\%$ at $-1.37\,\mu\mathrm{s}$ to $+0.70\,\mathrm{ns/pt}$ GPU cost.
+  \item \textbf{Unified 3D Sparse-Brick MPM + QM6/EAS-9 Hybrid:} We maintain both a verified 3D explicit SI MPM reference solver (Mode~A) and an FP64 QM6/EAS-9 incompatible-mode quasistatic/modal FEM solver (Mode~B) inside one codebase, curing $+72.34\%$ Q1 thin-wall shear locking and delivering $84.6\times$--$144.6\times$ speedups on matched 3D bars with $0.29\%$--$1.34\%$ frequency error.
+  \item \textbf{End-to-End Headless Verification \& Reproducibility:} Every physics, mixed-solver, acoustics, meshing, ablation, Sim-to-Physical bridge, and interactive visual gate executes headlessly under CTest (42/42 passing with zero Vulkan validation errors/warnings) and is reproducible via a single Python script verified directly inside CTest.
+\end{itemize}
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{GPU Material Point Methods \& Stiff Solids.}
+High-throughput explicit GPU MPM builds on sparse particle-to-block sorting \cite{gao2018gpu}, fused G2P2G kernels \cite{wang2020g2p2g}, warp/subgroup P2G reductions \cite{fei2021mpm}, and quantized fixed-point storage \cite{hu2021quantaichi}. While implicit and mixed formulations---culminating in Daviet's mixed velocity--stress MPM for stiff elastoplasticity \cite{daviet2026mixed}---push stable step sizes toward the CFL limit, no prior real-time GPU MPM paper reports quantitative acoustic, Hugoniot elastic limit, and thermomechanical phase-transformation benchmarks at full $211\,\mathrm{GPa}$ metal stiffness. We therefore keep a true-SI explicit sparse-brick MPM core (Mode~A) as permanent ground truth, pair it with an exact FP64 QM6/EAS-9 finite-element solver \cite{wilson1973qm6,taylor1976qm6,simo1990eas} for stiff quasistatic warp and 3D modal acoustics (Mode~B), and report honest matched-scene error--speedup Pareto frontiers rather than softening $E$.
+
+\paragraph{Learned PDE Surrogates \& Constitutive Networks.}
+McGreivy and Hakim \cite{mcgreivy2024weak} demonstrated that $79\%$ ($60/76$) of ML-for-PDE papers claiming speedups over numerical solvers relied on weak baselines. Grid-emulation methods such as NeuralMPM \cite{rochman2024neuralmpm} achieve impressive particle counts against learned baselines but do not enforce SI conservation laws or $211\,\mathrm{GPa}$ wave speeds. Constitutive networks such as NCLaw \cite{ma2023nclaw}, polyconvex input-convex networks (pICNN) \cite{linden2023picnn}, and inelastic CANNs \cite{holthusen2024icann} embed physical invariance directly into stress laws. Rather than replacing the continuum momentum solver or differentiating a neural elastic potential at $211\,\mathrm{GPa}$, we keep exact cancellation-free Hencky elasticity and radial return in FP32, and restrict our 1.52\,KB FP16 Neural-ODE strictly to bounded microstructure relaxation targets $(z_\infty, \tau^{-1})$ and a clamped yield multiplier $r_y$, evaluated against strong compiled GPU baselines on the same RTX~3070~Ti.
+
+\paragraph{Atomistics, CALPHAD \& Metallurgy.}
+Universal interatomic potentials---including MACE \cite{batatia2022mace}, conservative Orb-v3 \cite{rhodes2025orbv3}, and FAIRChem UMA \cite{wood2025uma}---alongside generative crystal models like MatterGen \cite{zeni2025mattergen} enable rapid calculation of single-crystal $C_{ij}$ tensors, phonon spectra, and quasi-harmonic thermal properties. Open CALPHAD tools such as \texttt{pycalphad} \cite{otis2017pycalphad} supply multi-phase equilibrium enthalpy $H(T,x)$ and phase fractions, while Banerjee \cite{banerjee2005taylor,banerjee2012taylor} established validated MPM metal plasticity benchmarks (Zerilli--Armstrong \cite{zerilli1987za}, Taylor impact) and Kawulok et al.\ \cite{kawulok2022} characterized hot-deformation carbon-steel kinetics. Our Material Card compiler bridges these offline pipelines directly into hardware-sampled Vulkan textures and SMEM MLPs.
+
+\paragraph{Modal Acoustics \& Historical Metallurgy.}
+Perrin et al.\ \cite{perrin1983bell} established the canonical five-partial spectrum (Hum, Prime, Tierce, Quint, Nominal) of the Taylor church bell and showed how symmetry breaking splits degenerate $(m,n)$ doublets; Terwagne and Bush \cite{terwagne2011bowl} characterized the $236\,\mathrm{Hz}$ $(2,0)$ mode of Tibetan bronze singing bowls. Medieval treatise \emph{De Diversis Artibus} by Theophilus Presbyter \cite{theophilus1120} documents loam bell founding and \emph{Luftpfeifen} gas vents. Our engine couples 3D thermomechanical metallurgy directly to 3D QM6/EAS-9 eigenmodes and lock-free modal DSP so forging elongation, quench martensite, casting porosity, and localized cracks are heard immediately as physical pitch, decay, and doublet-beating shifts.
+
+% =============================================================================
+\section{Offline Two-Tier Material Card Compiler}
+\label{sec:compiler}
+
+Every alloy in our engine is compiled offline into a self-contained ABI~v1 directory (\texttt{cards/<alloy>/}) comprising four files: (1)~\texttt{card.json} (SI metadata, provenance, validity envelope, cubic $C_{ij}$, Tait liquid EOS, plasticity/fracture constants), (2)~\texttt{thermo\_lut.bin} (\texttt{ALUT}), (3)~\texttt{kinetics\_mlp.bin} (\texttt{AMLP}), and (4)~\texttt{validation\_ref.json} (automated CTest regression tolerances).
+
+\subsection{Tier~1 (CALPHAD) vs.\ Tier~2 (\texttt{.tdb}-Free CSP/uMLIP)}
+Our Colab-backed and local compiler supports two provenance tiers sharing the exact same binary ABI:
+\begin{itemize}
+  \item \textbf{Tier~1 (Open CALPHAD + uMLIP):} Uses \texttt{pycalphad} \cite{otis2017pycalphad} Gibbs energies (or SGTE-calibrated analytical equilibria in headless CI) to evaluate equilibrium enthalpy $H(T,x)$ including latent heat $L_f$, liquid fraction $f_{\text{liq}}$, and equilibrium solid phases across $(T, x)$, augmented with cubic $C_{ij}$ and Inden--Hillert--Jarl magnetism. Implemented for \texttt{fe\_c} ($0$--$1.5\,\mathrm{wt\%\,C}$, $E=210.04\,\mathrm{GPa}$, $A_1=1000.15\,\mathrm{K}$, $T_C=1043\,\mathrm{K}$) and \texttt{cu\_sn\_bronze} ($0$--$28\,\mathrm{wt\%\,Sn}$, $E=103.0\,\mathrm{GPa}$, $\rho=8850\,\mathrm{kg/m^3}$).
+  \item \textbf{Tier~2 (\texttt{.tdb}-Free CSP + uMLIP + QHA + SGTE Liquid):} For alloys lacking public thermodynamic databases, the compiler relaxes candidate crystal phases via conservative uMLIPs (Orb-v3/MACE/UMA), computes Voigt--Reuss--Hill moduli and quasi-harmonic $C_p(T),\alpha(T)$, anchors liquid free energy to SGTE unaries, and applies an explicit Rice--Thomson \cite{rice1974ductile} brittle cleavage override where slip systems fall short of the five-system von~Mises ductility criterion. Demonstrated on \texttt{fe\_ti} ($0$--$55\,\mathrm{at\%\,Ti}$: ordered B2~FeTi with $C_{11}=325, C_{12}=121, C_{44}=69\,\mathrm{GPa}$, VRH $E=212\,\mathrm{GPa}, \nu=0.27, \rho=6500\,\mathrm{kg/m^3}$, only $3$ $\langle 001\rangle\{110\}$ slip systems, and brittle C14~$\mathrm{Fe_2Ti}$ Laves with $G_c=18\,\mathrm{J/m^2}$).
+\end{itemize}
+
+\subsection{Hardware-Sampled \texttt{ALUT} Texture Layout}
+The binary \texttt{thermo\_lut.bin} begins with a 64-byte little-endian header (\texttt{"ALUT"}, version~1, grid dimensions $W\times H\times L$, bitflags, and FP32 domain bounds $[T_{\min},T_{\max}]$, $[x_{\min},x_{\max}]$, $[h_{\min},h_{\max}]$), followed by $L=3$ arrayed \texttt{VK\_FORMAT\_R16G16B16A16\_SFLOAT} layers ($256\times 32\times 3$ baseline = $196{,}672\,\mathrm{B}$):
+\begin{itemize}
+  \item \textbf{Layer 0:} $(H_{\text{excess}}\,[\mathrm{kJ/kg}],\; T_{\text{inv}}(H,x)\,[\mathrm{K}],\; f_{\text{liq}},\; \rho)$. Storing $H$ in $\mathrm{kJ/kg}$ (\texttt{ALUT\_FLAG\_H\_IN\_KJ\_KG}) avoids IEEE-754 FP16 overflow ($65{,}504$) where molten steel enthalpy reaches $\sim 1.4\,\mathrm{MJ/kg}$. Channel~G stores the pre-inverted $T(H,x)$ indexed by normalized enthalpy $u_H$, giving $O(1)$ hardware-filtered temperature recovery with zero Newton iterations in the shader.
+  \item \textbf{Layer 1:} $(E\,[\mathrm{GPa}],\; \nu,\; \alpha\,[10^{-5}\,\mathrm{K}^{-1}],\; k\,[\mathrm{W/(m\cdot K)}])$.
+  \item \textbf{Layer 2:} $(f_{\text{aust,eq}},\; f_{\text{ferr/pearl,eq}},\; f_{\text{cem/intermet,eq}},\; \Delta G)$.
+\end{itemize}
+Card validators enforce strict monotonicity $H(i_x+1,i_y) > H(i_x,i_y)$ (guaranteeing $C_p > 0$ and unique inversion), non-decreasing $T_{\text{inv}}(H,x)$, and phase-fraction partition of unity within $\pm 0.02$.
+
+\subsection{Exact Exponential-Integrator Neural-ODE (\texttt{AMLP})}
+Solid-state kinetics span timescales from milliseconds (martensitic shear below $M_s$) to hours (tempering and coarsening). Explicit Euler updates $z^{n+1} = z^n + \Delta t\,\dot{z}$ blow up under interactive time-lapse acceleration ($\Delta t_{\text{kin}} \gg \tau$). Instead, each particle's microstructure state $(f_1, f_2, f_3, \ln d_{\mu\mathrm{m}})$ evolves via an exact exponential integrator:
+\begin{equation}
+  z^{n+1} = z_\infty(\mathbf{x}) + \bigl(z^n - z_\infty(\mathbf{x})\bigr)\exp\!\bigl(-\Delta t_{\text{kin}}\,\tau^{-1}(\mathbf{x})\bigr),
+  \label{eq:exp_integrator}
+\end{equation}
+with $\tau^{-1}(\mathbf{x}) = \operatorname{softplus}(y_k) > 0$, bounded equilibrium targets $f_{1,\infty}, f_{2,\infty} = \frac{1}{2} + \frac{1}{2}\tanh(y_{0,1}) \in [0,1]$, simplex closure $f_3 = \max(1 - f_1 - f_2, 0)$, and clamped log-grain target $d_\infty \in [-4,8]$. For any $\Delta t_{\text{kin}} \ge 0$, Eq.~\eqref{eq:exp_integrator} is unconditionally contractionary and invariant-preserving, completely eliminating stiff time-lapse blowup.
+
+The 16-feature normalized input vector $\mathbf{x} \in [-8,8]^{16}$ maps directly to the 136\,B particle state:
+\begin{equation}
+  \mathbf{x} = \bigl[T, \dot{T}, x_{\text{alloy}}, f_1, f_2, f_3, \ln d, \ln \rho_{\text{disl}}, \varepsilon_p, \ln \dot{\varepsilon}, p, \sigma_{\text{vM}}, \cos 3\theta_L, s_{\text{tex}}, (\mathbf{n}\cdot \mathbf{e}_{\max})^2, D\bigr].
+  \label{eq:mlp_input}
+\end{equation}
+A $16 \to 16 \to 16 \to 8$ $\tanh$-hidden MLP outputs $(f_{1,\infty}, f_{2,\infty}, d_\infty, \tau_1^{-1}, \tau_2^{-1}, \tau_3^{-1}, r_y)$ where $r_y \in [-0.75, 3.0]$ multiplicatively modulates the backbone yield stress $\sigma_y = \sigma_{\text{backbone}}\max(1 + r_y, 0.25)$ (encoding phase-composite, Hall--Petch, Taylor dislocation, Lode-angle, fiber-anisotropy, and Rice--Thomson cleavage effects without ever differentiating the MLP for elasticity). Its binary \texttt{AMLP}~v1 payload totals exactly \textbf{1,520 bytes} ($32\,\mathrm{B}$ header $+ 128\,\mathrm{B}$ FP32 normalization $+ 1{,}360\,\mathrm{B}$ packed FP16 weights).
+
+We train all weights using a deterministic FP16 quantization-aware straight-through estimator (QAT-STE) Adam loop (\texttt{baker/train\_kinetics\_mlp.py}): FP32 master weights clamped to $[-6,6]$ are rounded to exact IEEE-754 binary16 on every forward and backward pass, with binary cross-entropy gradients on $f_{1,2,\infty}$ (preventing $\tanh$ vanishing gradients near $0$ and $1$), log-rate MSE across decades, simplex excess penalties, and extreme out-of-distribution (OOD) stress/temperature bounds verification.
+
+% =============================================================================
+\section{Unified 3D Sparse-Brick Engine \& Regime-Adaptive Solver}
+\label{sec:engine}
+
+\subsection{Locked 136\,B Particle ABI \& Precision Hygiene}
+At $E = 211\,\mathrm{GPa}$ and $\Delta t \sim 10^{-7}\,\mathrm{s}$, a particle moving at $1\,\mathrm{m/s}$ advances by $10^{-7}\,\mathrm{m}$ per substep---below FP32 ULP rounding at meter scales---while elastic strains remain $\mathcal{O}(10^{-3})$. Our \texttt{ParticleSoA} structure (locked to exactly $136\,\mathrm{B}$ via \texttt{static\_assert} across C++20 and GLSL) addresses both traps:
+\begin{itemize}
+  \item \textbf{Fixed-Point Position (\texttt{px\_m}, 16\,B):} 11-bit cell coordinate ($[0,2047]$) plus 21-bit fractional offset ($\approx 0.95\,\mathrm{nm}$ precision at $\Delta x = 2\,\mathrm{mm}$), plus packed metadata (\texttt{mat\_id[8]} $|$ \texttt{body\_id[10]} $|$ \texttt{regime[6]} $|$ \texttt{seed[8]}).
+  \item \textbf{Cancellation-Free Deformation (\texttt{ph0/ph1/ph2\_s}, 48\,B):} Stores $H = F - I$ rather than $F$, updating $H \leftarrow H + \Delta t\,C(I + H)$ and extracting Hencky log-strains via cancellation-free polar/eigen decomposition, alongside $\varepsilon_p$, damage $D$, and hot-tear strain.
+  \item \textbf{Conservative Enthalpy (\texttt{pv\_h}, 16\,B):} Velocity $\mathbf{v}$ plus exact FP32 excess enthalpy $h_{\text{excess}} = h - h_{293.15\,\mathrm{K}}$.
+  \item \textbf{Packed Microstructure (\texttt{pz}, 16\,B):} $8\times\text{FP16}$ via \texttt{packHalf2x16}: $[x_{\text{alloy}}, f_1, f_2, f_3, \ln d_{\mu\mathrm{m}}, \ln \rho_{\text{disl}}, T_{\text{cached}}, \text{oxide}_{\text{nm}}]$.
+  \item \textbf{Affine Velocity \& Forging/Layer Fiber (\texttt{pc0/pc1/pc2\_f}, 40\,B):} APIC matrix $C$ plus a 4-byte fiber descriptor (24-bit octahedral reference-frame unit axis $\mathbf{n}_0$ evaluated drift-free via $(\mathbf{R}\mathbf{n}_0)\cdot(\mathbf{R}\mathbf{V}_{k_{\max}}) \equiv \mathbf{n}_0\cdot\mathbf{V}_{k_{\max}}$ plus 8-bit texture/weld strength $s$).
+\end{itemize}
+A separate 16\,B render-only \texttt{x0\_crack} buffer stores rest coordinates $\mathbf{X}_0$ and crack-plane normals, never touched by G2P2G bandwidth.
+
+\subsection{Sparse $4\times 4\times 4$ Brick Grid, Radix Sort \& Fused G2P2G}
+Active 3D domain cells are grouped into sparse $4\times 4\times 4$ bricks ($64$ nodes/brick; \texttt{GNode3D} $= 80\,\mathrm{B}$ holding two multi-body contact slots, \texttt{GVel3D} $= 32\,\mathrm{B}$) indexed by an open-addressed 65,536-slot hash table and a precomputed 27-neighbor indirection table (\texttt{brickNeighbors[brick*27]}). Particles are sorted on the GPU by composite \texttt{(brick\_id, body\_id)} keys via a zero-CPU-readback 8-pass 4-bit LSD radix sort (\texttt{radix\_sort.comp}) into contiguous \texttt{BrickRun} ranges.
+
+Each fused \texttt{g2p2g.comp} workgroup ($256$ threads) processes one \texttt{(brick\_id, body\_id)} run in 256-particle batches:
+\begin{enumerate}
+  \item \textbf{Cooperative SMEM AMLP Load:} Threads collaboratively copy the active material's 1.52\,KB \texttt{AMLP} payload once per workgroup into shared memory (\texttt{sMlpWords}), completely amortizing global memory traffic across all particles in the brick.
+  \item \textbf{$7\times 7\times 7$ SMEM Halo Accumulation:} Quadratic B-spline P2G scatters into a 343-node local SMEM halo ($[-1..5]^3$ around the $4^3$ brick). Whenever accumulated maximum particle displacement exceeds $0.35\,\Delta x$ (maintaining a $0.15\,\Delta x$ safety margin inside the $0.5\,\Delta x$ halo limit), \texttt{SimEngine} executes a bit-consistent \texttt{G2P-only} $\to$ brick rebuild + GPU radix sort $\to$ \texttt{P2G-only} refresh.
+  \item \textbf{CAS-Only Tag Flush:} At batch end, threads flush non-zero halo nodes to global \texttt{GNode3D} slots using lock-free \texttt{atomicCompSwap} on \texttt{tag0}/\texttt{tag1} before \texttt{atomicAdd}, supporting two-body contact separation and sliding friction without race conditions.
+  \item \textbf{\texttt{SLAB\_2D} Specialization Constant:} A single SPIR-V shader codebase compiles both full 3D (\texttt{SLAB\_2D=0}, $27$-node stencil) and quasi-2D validation slabs (\texttt{SLAB\_2D=1}, $9$-node stencil) with zero runtime branch penalty.
+\end{enumerate}
+
+\subsection{Mode~B: FP64 3D QM6/EAS-9 FEM \& Modal Acoustics}
+For stiff quasistatic deformation (differential-quench blade \emph{sori}) and high-Q 3D modal vibration (bells, singing bowls, blades), explicit $c_p$-limited substeps waste orders of magnitude of compute resolving sub-millisecond transients. Our zero-dependency C++20 FP64 finite-element module (\texttt{fem\_3d.cpp}) implements 8-node hexahedral elements enhanced with Wilson--Taylor QM6 / Simo--Rifai EAS-9 incompatible modes \cite{wilson1973qm6,taylor1976qm6,simo1990eas}. Using element-center Jacobian scaling $(\det J_0 / \det J_g) J_0^{-T}\nabla_\xi M_i$ so curved revolved shells pass the constant-strain patch test, we perform exact $9\times 9$ FP64 Cholesky static condensation locally per element:
+\begin{equation}
+  \mathbf{K}_e = \mathbf{K}_{uu} - \mathbf{K}_{u\alpha}\mathbf{K}_{\alpha\alpha}^{-1}\mathbf{K}_{\alpha u}, \qquad
+  \mathbf{f}_e = \mathbf{f}_u - \mathbf{K}_{u\alpha}\mathbf{K}_{\alpha\alpha}^{-1}\mathbf{f}_\alpha,
+  \label{eq:eas9}
+\end{equation}
+adding \emph{zero} global DOFs while curing thin-wall shear locking ($+72.34\%$ Q1 error reduced to $+1.24\%$ on a single-hex-thick 3D blade). Global systems are factored via a custom upper-triangular sparse CSC $LDL^T$ solver with automatic flop-based selection between Nodal Reverse Cuthill--McKee and Nodal Minimum Degree, supporting both SPD quasistatic solves (with 3-2-1 isostatic pinning for free bodies) and shifted indefinite solves $\mathbf{K} - \sigma\mathbf{M}$.
+
+Modal spectra are computed via Thick-Restart Shift-Invert Block Lanczos (\texttt{block\_size = 3} to capture degenerate 2-fold axisymmetric bell doublets natively) with exact $\mathbf{M}$-orthonormal deflation of the 6 rigid-body modes. Microstructure internal friction $Q^{-1}(z,T)$ enters via strain-energy-weighted modal damping $\zeta_k = \frac{1}{2}(\boldsymbol{\phi}_k^T \mathbf{K}_{Q^{-1}} \boldsymbol{\phi}_k)/(\boldsymbol{\phi}_k^T \mathbf{K} \boldsymbol{\phi}_k)$, localized 3D cracks enter via smeared damage knockdown $E_{\text{eff}} = ((1-D)^2 + 10^{-4})E$, and impact excitation amplitudes follow $A_k = |\boldsymbol{\phi}_k(\mathbf{x}_{\text{hit}})\cdot \mathbf{n}_{\text{hit}}|$.
+
+\subsection{GPU Surface Nets Meshing \& Lock-Free Modal Audio}
+To render deforming, cracking 3D particle bodies without CPU readbacks, \texttt{surface\_nets.comp} runs a 4-stage GPU Surface Nets extractor \cite{gibson1998surfacenets} directly over \texttt{SimEngine}'s $4\times 4\times 4$ bricks: (1)~per-body SMEM occupancy and microstructure-attribute splatting with anisotropic fissure carving along \texttt{x0\_crack} normals wherever $D > 0.65$; (2)~dual vertex placement and central-difference outward normals into 64\,B \texttt{SurfaceVertex} records; (3)~$+X/+Y/+Z$ quad/triangle emission via \texttt{brickNeighbors[brick*27]} populating a \texttt{VkDrawIndexedIndirectCommand}; and (4)~optional volume-preserving Taubin $\lambda/\mu$ smoothing \cite{taubin1995smooth}.
+
+Simultaneously, \texttt{ModalAudioEngine} synthesizes real-time 48\,kHz mono/stereo audio using up to 64 exact complex-phasor resonators,
+\begin{equation}
+  z_k[n] = \exp\!\bigl((-\sigma_k + i\omega_{d,k})\Delta t_{\text{audio}}\bigr)\,z_k[n-1] + d_k[n],
+  \label{eq:phasor}
+\end{equation}
+driven by 32-pulse overlapping half-sine mallet contact pulses ($0.2\,\mathrm{ms}$ iron to $2.0\,\mathrm{ms}$ soft wood), TPT state-variable-filter Leidenfrost quench steam hiss, and 4-mode crystalline quench crack \emph{pings}, fed through a wait-free 512-slot SPSC ring buffer with zero heap allocations or mutexes on the audio callback.
+
+% =============================================================================
+\section{Quantitative Verification, Ablation \& Pareto Evaluation}
+\label{sec:eval}
+
+All experiments were executed on a Windows workstation with an NVIDIA GeForce RTX~3070~Ti Laptop GPU (8\,GB VRAM, Vulkan~1.3) and MSVC~2022 Release (\texttt{/O2 /W4}). The root CMake build compiles all 10 targets and 20 SPIR-V shaders with zero errors and zero warnings; \texttt{ctest} passes \textbf{42/42 tests (100\%)} including 24/24 Python baker unit tests, 19 Material Cards (17 binary \texttt{ALUT}+\texttt{AMLP} ABI~v1 cards plus 2 legacy scalar JSON profiles), the Sim-to-Physical fabrication/acoustic bridge (\texttt{verify\_physical}) and real-world object lab (\texttt{verify\_real\_lab}) gates, the manuscript/figure self-check, and \texttt{VK\_LAYER\_KHRONOS\_validation} gates with \textbf{0 validation errors and 0 warnings}.
+
+\subsection{3D Continuum Mechanics, Thermodynamics \& Acoustics Gates}
+
+Table~\ref{tab:physics_gates} summarizes the verified headless physics, FEM, acoustics, and meshing benchmarks. Highlights include:
+\begin{itemize}
+  \item \textbf{True 3D Elasticity \& Shock Onset:} Full 3D steel waves ($N = 79{,}872$) match analytic $c_p$ and $c_s$ within $0.36\%$ and $0.41\%$ with $1.73\times 10^{-6}$ momentum drift. Two-body periodic-XY plate impacts recover the true 3D uniaxial-strain Hugoniot elastic limit $\mathrm{HEL} = Y(1-\nu)/(1-2\nu)$ to $0.375\%$ on both steel ($933.25$ vs.\ $929.76\,\mathrm{MPa}$) and aluminum 6061 ($545.92$ vs.\ $543.88\,\mathrm{MPa}$), resolving the $-14.1\%$ 2D plane-strain discrepancy of earlier prototypes.
+  \item \textbf{3D Taylor Cylinder Impact:} Against Banerjee's \cite{banerjee2005taylor,banerjee2012taylor} OFHC copper benchmark ($N = 34{,}128$, $1{,}700$ steps to $KE/KE_0 = 0.0019$), our 3D MPM solver achieves $L_f = 15.944\,\mathrm{mm}$ ($1.58\%$ err) and mushroom diameter $D_f = 13.629\,\mathrm{mm}$ ($0.96\%$ err) with adiabatic Taylor--Quinney heating $\max\Delta T = 188.1\,\mathrm{K}$.
+  \item \textbf{Conservative Enthalpy \& Jominy/Sori Coupling:} Insulated enthalpy transport drifts by only $9.20\times 10^{-8}$ over $1{,}000$ steps, while Neumann solidification matches theory within $1.67\%$ at $t=16\,\mathrm{s}$. Coupled 3D \texttt{fe\_c} water quenching yields $f_M = 0.952$ at the quenched Jominy face ($f_P = 0.999$ at the slow far end) using the live GPU-evaluated 1.52\,KB FP16 MLP, and maps a differentially quenched 3D blade ($f_M = 0.960$ edge vs.\ $f_P = 1.000$ spine) into \texttt{fem3d} to produce $+4.361\,\mathrm{mm}$ positive edge-convex \emph{sori} (coupled GPU$\to$FEM Jominy blade scene, distinct from the $4.742\,\mathrm{mm}$ analytical Euler--Bernoulli benchmark in Table~\ref{tab:physics_gates} and the $+3.148\,\mathrm{mm}$ interactive Bench~1 blade in \S\ref{sec:showcase}) and $-14.13\%$ damping reduction.
+  \item \textbf{3D Modal Acoustics \& Crack Doublet Beating:} QM6/EAS-9 reproduces Terwagne \& Bush's \cite{terwagne2011bowl} bronze singing bowl at $235.11\,\mathrm{Hz}$ ($-0.38\%$ vs.\ $236\,\mathrm{Hz}$) and all five partials of Perrin et al.'s \cite{perrin1983bell} 214\,kg Taylor bell within $1.7\%$--$4.0\%$ (intact doublet split $0.000$\,cents). Introducing a 3-hex localized soundbow crack ($D=0.99$) splits the Hum doublet to $258.70/280.62\,\mathrm{Hz}$ ($140.8$\,cents, $\Delta f = 21.93\,\mathrm{Hz}$), Prime by $135.0$\,cents, and Tierce by $9.6$\,cents. Striking the cracked bell through \texttt{ModalAudioEngine} produces real $22.00\,\mathrm{Hz}$ acoustic envelope beating (\texttt{mod\_rms} $= 0.3415$ vs.\ $0.0048$ intact, SNR $29.3\times$), while quenching a steel blade extends $T_{60}$ by $5.36\times$ ($1.374 \to 7.363\,\mathrm{s}$) and raises spectral centroid $3.35\times$ ($564.7 \to 1889.0\,\mathrm{Hz}$).
+  \item \textbf{Watertight GPU Surface Nets:} On a 268,096-particle 3D sphere ($R=40\,\mathrm{mm}$), GPU Surface Nets extracts $7{,}472$ vertices and $14{,}940$ triangles in $1.11$--$1.75\,\mathrm{ms}$ with zero boundary/non-manifold edges, $0.46\%$ volume error, and $0.9969$ normal alignment. On a quenched+cracked blade ($0.45$--$0.48\,\mathrm{ms}$), anisotropic damage carving opens opposing fissure walls ($3.26\,\mathrm{cm}^2$) and cleanly splits a through-crack into two watertight components.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{End-to-end verified quantitative gates from the 42/42 CTest suite on RTX~3070~Ti (all Vulkan validation gates: 0 errors, 0 warnings).}
+\label{tab:physics_gates}
+\small
+\begin{tabular}{@{}llllr@{}}
+\toprule
+\textbf{Benchmark Gate} & \textbf{Solver / Domain} & \textbf{Measured} & \textbf{Reference / Target} & \textbf{Error / Cost} \\
+\midrule
+3D Elastic P-Wave (\texttt{fe\_c}) & MPM 3D ($N=79{,}872$) & $c_p = 5900.14\,\mathrm{m/s}$ & $5921.42\,\mathrm{m/s}$ & $0.359\%$ ($259.1\,\mu\mathrm{s/sub}$) \\
+3D Elastic S-Wave (\texttt{fe\_c}) & MPM 3D ($N=79{,}872$) & $c_s = 3207.12\,\mathrm{m/s}$ & $3220.37\,\mathrm{m/s}$ & $0.412\%$ ($269.1\,\mu\mathrm{s/sub}$) \\
+Plate Impact HEL (\texttt{fe\_c}) & MPM 2-body ($N=7{,}296$) & $933.25\,\mathrm{MPa}$ & $929.76\,\mathrm{MPa}$ & $0.375\%$ ($61.2\,\mu\mathrm{s/sub}$) \\
+Plate Impact HEL (\texttt{al\_6061}) & MPM 2-body & $545.92\,\mathrm{MPa}$ & $543.88\,\mathrm{MPa}$ & $0.375\%$ (plat.\ $0.056\%$) \\
+3D Water Jet ($450\,\mathrm{m/s}$) & MPM 3D (\texttt{water+al}) & $L_{\text{jet}}=6.000\,\mathrm{cm}$, $1102.4\,\mathrm{MPa}$ & $6.000\,\mathrm{cm}$, 0 overflow & $0.00\%$ ($4{,}060$ plast.\ pts) \\
+3D Cu Taylor Cylinder \cite{banerjee2012taylor} & MPM 3D ($N=34{,}128$) & $L_f=15.944$, $D_f=13.629\,\mathrm{mm}$ & $16.200$, $13.500\,\mathrm{mm}$ & $1.58\% / 0.96\%$ ($236.2\,\mu\mathrm{s}$) \\
+Insulated Enthalpy (\texttt{ALUT}) & MPM Thermal (1k steps) & $663.32507 \to 663.32513\,\mathrm{J}$ & Conserved & $9.20\times 10^{-8}$ ($29.3\,\mu\mathrm{s}$) \\
+Neumann Stefan Front & MPM Thermal ($t=16\,\mathrm{s}$) & $x_m = 14.584\,\mathrm{mm}$ & $14.832\,\mathrm{mm}$ & $1.67\%$ ($33.5\,\mu\mathrm{s/sub}$) \\
+Live GPU Jominy + \texttt{AMLP} & MPM 3D (\texttt{fe\_c}, $20\,\mathrm{s}$) & Face $f_M=0.952$, Far $f_P=0.999$ & $>0.90$, $>0.50$ & phase err $2\times 10^{-4}$ \\
+Thin 3D Cantilever ($5\,\mathrm{mm}$) & QM6/EAS-9 vs.\ Q1 (630 DOFs) & $-0.7803$ vs.\ $-0.2186\,\mathrm{mm}$ & $-0.7901\,\mathrm{mm}$ & $+1.24\%$ vs.\ $+72.34\%$ \\
+Differential Quench \emph{Sori} (Analyt.\ EB) & QM6/EAS-9 (2,079 DOFs) & $4.742\,\mathrm{mm}$ (res $4.49\times 10^{-14}$) & $4.745\,\mathrm{mm}$ (EB) & $-0.08\%$ ($23.87\,\mathrm{ms}$) \\
+Terwagne Singing Bowl \cite{terwagne2011bowl} & QM6/EAS-9 (1,512 DOFs) & $f_{(2,0)} = 235.11\,\mathrm{Hz}$ & $236\,\mathrm{Hz}$ & $-0.38\%$ ($39.26\,\mathrm{ms}$) \\
+Perrin Taylor Bell \cite{perrin1983bell} & QM6/EAS-9 (3,024 DOFs) & Nominal $1192.0\,\mathrm{Hz}$ (5 partials) & $1172\,\mathrm{Hz}$ & $+1.71\%$ ($147.7\,\mathrm{ms}$) \\
+Cracked Bell $\to$ Audio & FEM + 48\,kHz Modal DSP & Hum split $140.8$\,ct $\to 22.00\,\mathrm{Hz}$ & $\Delta f = 21.93\,\mathrm{Hz}$ & SNR $29.3\times$ (0 clips) \\
+GPU Surface Nets Sphere & 4-stage Compute (268k pts) & 14,940 tris, 0 non-manifold & $R=40\,\mathrm{mm}$ & vol $0.46\%$ ($1.11$--$1.75\,\mathrm{ms}$) \\
+GPU Surface Nets Crack & 4-stage Compute (Blade) & 2 watertight components & Through-crack split & $0.45$--$0.48\,\mathrm{ms}$ \\
+3D Mach-Adaptive Slosh & \texttt{project\_3d.comp} ($10\times$ CFL) & Div.\ drop $57{,}617\times$ & $>100\times$, $<2.0\,\mathrm{ms}$ & $1.175\,\mathrm{ms}$ GPU (0 NaNs) \\
+3D Mach Split (Pool+Jet) & \texttt{project\_3d.comp} ($\mathrm{Ma}<0.1$) & Pool $157{,}420\times$; Jet $450.0\,\mathrm{m/s}$ & Jet $\mathrm{Ma}=0.305$ untouched & $\max|\Delta v|=3.05\times 10^{-5}\,\mathrm{m/s}$ \\
+Mixed Stiff Steel ($210\,\mathrm{GPa}$) & \texttt{MixedStiffSolver3D} ($50\times$ CFL) & $2.67\times$ speedup, FP64 $1.41\times 10^{-11}$ & Expl.\ $10\times$ div.\ $4.89\times 10^{14}$ & 0 NaNs (FP32 $1.28\times 10^{-7}$) \\
+Live Zero-Copy Crucible & Bench~3 (\texttt{fe\_ti}, \texttt{AMLP}) & $0.314$--$0.337\,\mathrm{ms}$ SN ($0.896\,\mathrm{ms}$) & Intact$\to$Fissure$\to$Split & $7568.9\to 6948.9\to 5587.3\,\mathrm{Hz}$ \\
+Sim-to-Physical STL Export & \texttt{verify\_physical} (SN / FEM) & $5{,}556$ tris ($39.8955\,\mathrm{cm}^3$) & GPU / HexMesh vol. & $0.000001\%$ / $0.0000\%$ (0 bad) \\
+1:1 Printable Craft SVGs & \texttt{verify\_physical} (mm XML) & Bell $436\times 684$, Blade $402\times 187\,\mathrm{mm}$ & 50\,mm cal. bar & Valid XML (4 / 5 paths) \\
+Noisy Acoustic Match ($-45\,\mathrm{dB}$) & 65k FFT + Blackman $Q^{-1}$ & Intact 5/5 ($100.0/100$), Crack $140.83$\,ct & $<3.0$\,ct, $\pm 15\%$ $Q^{-1}$ & $\le 0.071$\,ct, $0.1\%$ $Q^{-1}$, $0.015$\,ct crack \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{FP16 Residual MLP Ablation \& Live GPU Overhead}
+
+Table~\ref{tab:mlp_ablation} and Figure~\ref{fig:mlp_ablation} evaluate our 1.52\,KB FP16 QAT-STE residual MLPs across all three multi-phase alloys (\texttt{fe\_c}, \texttt{cu\_sn\_bronze}, and Tier-2 \texttt{fe\_ti}). On held-out non-isothermal and multiaxial states, enabling the 1.52\,KB MLP cuts total normalized error by \textbf{$-77.0\%$}, \textbf{$-92.6\%$}, and \textbf{$-88.9\%$} MAE (and $-70.8\%$ to $-90.7\%$ RMSE), with all extreme OOD probes remaining strictly finite and within physical bounds.
+
+On the live RTX~3070~Ti ($N = 16{,}384$ 3D particles), CPU$\leftrightarrow$GPU FP16 parity agrees to $1.90\text{--}1.95\times 10^{-3}$ in microstructure fractions and $8.24\text{--}8.66\times 10^{-8}$ in plastic strain. Remarkably, on \texttt{fe\_c}, the SMEM-cached FP16 MLP runs \textbf{$1.37\,\mu\mathrm{s/sub}$ faster} ($-1.05\%$, $-0.08\,\mathrm{ns/pt}$) than the analytic steel backbone because compact FP16 multiply-adds replace texture fetches and transcendental \texttt{pow/exp/log} calls in \texttt{stepAnalyticSteelKinetics}. On \texttt{cu\_sn\_bronze} and \texttt{fe\_ti}, the live overhead is only $+11.46\,\mu\mathrm{s}$ ($+0.70\,\mathrm{ns/pt}$) and $+9.76\,\mu\mathrm{s}$ ($+0.60\,\mathrm{ns/pt}$).
+
+\begin{table*}[t]
+\centering
+\caption{Offline FP16-QAT ablation (Analytic Backbone $\to$ +1.52\,KB FP16 MLP) and live RTX~3070~Ti GPU execution cost ($N=16{,}384$ 3D particles, 0 NaNs).}
+\label{tab:mlp_ablation}
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Alloy} & \textbf{Phase MAE} & \textbf{Yield $r_y$ MAE} & \textbf{Total MAE (Red.)} & \textbf{GPU Parity ($\mu / \varepsilon_p$)} & \textbf{OFF / ON ($\mu\mathrm{s}$)} & \textbf{$\Delta\mu\mathrm{s}$ (ns/pt)} \\
+\midrule
+\texttt{fe\_c} & $0.1176 \to 0.0307$ & $0.5316 \to 0.0709$ & $0.2237 \to 0.0515$ (\textbf{$-77.0\%$}) & $1.90\text{e-}3 / 8.48\text{e-}8$ & $130.86 / 129.49$ & \textbf{$-1.37$} (\textbf{$-0.08$}) \\
+\texttt{cu\_sn\_bronze} & $0.1205 \to 0.0151$ & $0.4253 \to 0.0431$ & $0.2683 \to 0.0199$ (\textbf{$-92.6\%$}) & $1.93\text{e-}3 / 8.24\text{e-}8$ & $109.03 / 120.48$ & $+11.46$ ($+0.70$) \\
+\texttt{fe\_ti} (Tier-2) & $0.1367 \to 0.0277$ & $0.4240 \to 0.0679$ & $0.2666 \to 0.0295$ (\textbf{$-88.9\%$}) & $1.95\text{e-}3 / 8.66\text{e-}8$ & $109.26 / 119.02$ & $+9.76$ ($+0.60$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{figures/mlp_ablation.pdf}{%
+  \includegraphics[width=\textwidth]{figures/mlp_ablation.pdf}%
+}{%
+  \fbox{\parbox{0.96\textwidth}{\centering\vspace{1.2em}\textbf{Vector Figure Asset:} \texttt{paper/figures/mlp\_ablation.svg}\\ {\small Convert to PDF via \texttt{inkscape paper/figures/mlp\_ablation.svg --export-filename=paper/figures/mlp\_ablation.pdf} (see \texttt{paper/README.md}).}\vspace{1.2em}}}%
+}
+\caption{Offline accuracy ablation and live RTX~3070~Ti GPU substep cost for the 1.52\,KB FP16 residual Neural-ODE MLP across \texttt{fe\_c}, \texttt{cu\_sn\_bronze}, and Tier-2 \texttt{fe\_ti}. Generated deterministically by \texttt{paper/reproduce\_all.py}.}
+\label{fig:mlp_ablation}
+\end{figure*}
+
+\subsection{Mode~A vs.\ Mode~B Error--Speedup Pareto Frontier}
+
+Following McGreivy and Hakim's discipline \cite{mcgreivy2024weak}, we benchmark Mode~B (QM6/EAS-9 hybrid) directly against our own optimized GPU Mode~A reference (3D Explicit SI MPM, $N=55{,}296$ particles at $\Delta x=2\,\mathrm{mm}$) on identical $144\times 24\times 16\,\mathrm{mm}$ free-free 3D bars across all three alloys under both longitudinal (3D Axial) and bending (3D Flexural) excitation (Table~\ref{tab:pareto}, Figure~\ref{fig:pareto}).
+
+On 3D Axial vibration, Mode~B (351~DOFs) delivers \textbf{$84.6\times$--$118.1\times$} speedups ($5.84\text{--}7.32\,\mathrm{ms}$ vs.\ $613.8\text{--}689.2\,\mathrm{ms}$) with $0.34\%$--$0.38\%$ frequency error, $0.22\%$--$0.35\%$ peak displacement error, and $2.18\%$--$2.46\%$ stress error. On 3D Flexural vibration, Coarse Mode~B (351~DOFs) achieves \textbf{$129.8\times$--$144.6\times$} speedups ($8.60\text{--}8.94\,\mathrm{ms}$, well inside a $16.67\,\mathrm{ms}$ 60\,Hz budget) at $1.31\%$--$1.34\%$ frequency error, while Fine Mode~B (1,200~DOFs) refines frequency error to $0.29\%$--$0.36\%$ at $28.7\times$--$31.1\times$ speedup ($40.4\text{--}41.9\,\mathrm{ms}$). The $3.4\%$--$11.9\%$ outer-fiber flexural stress difference reflects quadratic B-spline boundary-layer softening in explicit MPM relative to exact surface evaluation in QM6/EAS-9.
+
+\begin{table*}[t]
+\centering
+\caption{Matched-scene Pareto frontier: Mode~A (Reference 3D Explicit SI MPM, $55{,}296$ particles on RTX~3070~Ti) vs.\ Mode~B (FP64 QM6/EAS-9 Hybrid) on $144\times 24\times 16\,\mathrm{mm}$ free-free 3D bars.}
+\label{tab:pareto}
+\small
+\begin{tabular}{@{}lllrrrrrrr@{}}
+\toprule
+\textbf{Alloy} & \textbf{Case} & \textbf{Solver Mode} & \textbf{Pts/DOFs} & \textbf{Wall (ms)} & \textbf{Speedup} & \textbf{$f_1$ (Hz)} & \textbf{Freq Err} & \textbf{Disp Err} & \textbf{Stress Err} \\
+\midrule
+\texttt{fe\_c} & 3D Axial & Mode~A (MPM Ref) & 55,296 & 618.83 & $1.0\times$ & 17936.1 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
+\texttt{fe\_c} & 3D Axial & Mode~B (QM6/EAS-9) & 351 & 7.32 & \textbf{84.6$\times$} & 17998.8 & \textbf{0.35\%} & $0.29\%$ & $2.30\%$ \\
+\texttt{fe\_c} & 3D Flexural & Mode~A (MPM Ref) & 55,296 & 1209.41 & $1.0\times$ & 5647.2 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
+\texttt{fe\_c} & 3D Flexural & Mode~B (Coarse / Fine) & 351 / 1200 & 8.60 / 41.89 & \textbf{140.7$\times$} / 28.9$\times$ & 5722.0 / 5666.0 & 1.32\% / \textbf{0.33\%} & 2.32\% / 3.40\% & 11.91\% / 11.49\% \\
+\midrule
+\texttt{cu\_sn} & 3D Axial & Mode~A (MPM Ref) & 55,296 & 689.24 & $1.0\times$ & 11822.9 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
+\texttt{cu\_sn} & 3D Axial & Mode~B (QM6/EAS-9) & 351 & 5.84 & \textbf{118.1$\times$} & 11867.9 & \textbf{0.38\%} & $0.35\%$ & $2.18\%$ \\
+\texttt{cu\_sn} & 3D Flexural & Mode~A (MPM Ref) & 55,296 & 1262.25 & $1.0\times$ & 3722.2 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
+\texttt{cu\_sn} & 3D Flexural & Mode~B (Coarse / Fine) & 351 / 1200 & 8.73 / 40.54 & \textbf{144.6$\times$} / 31.1$\times$ & 3770.9 / 3733.1 & 1.31\% / \textbf{0.29\%} & 2.35\% / 3.45\% & 3.41\% / 4.37\% \\
+\midrule
+\texttt{fe\_ti} & 3D Axial & Mode~A (MPM Ref) & 55,296 & 613.81 & $1.0\times$ & 19807.0 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
+\texttt{fe\_ti} & 3D Axial & Mode~B (QM6/EAS-9) & 351 & 5.96 & \textbf{103.0$\times$} & 19873.6 & \textbf{0.34\%} & $0.22\%$ & $2.46\%$ \\
+\texttt{fe\_ti} & 3D Flexural & Mode~A (MPM Ref) & 55,296 & 1160.49 & $1.0\times$ & 6235.9 & $0.00\%$ & $0.00\%$ & $0.00\%$ \\
+\texttt{fe\_ti} & 3D Flexural & Mode~B (Coarse / Fine) & 351 / 1200 & 8.94 / 40.41 & \textbf{129.8$\times$} / 28.7$\times$ & 6319.5 / 6258.1 & 1.34\% / \textbf{0.36\%} & 2.20\% / 3.27\% & 11.49\% / 10.69\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{figures/pareto_frontier.pdf}{%
+  \includegraphics[width=\textwidth]{figures/pareto_frontier.pdf}%
+}{%
+  \fbox{\parbox{0.96\textwidth}{\centering\vspace{1.2em}\textbf{Vector Figure Asset:} \texttt{paper/figures/pareto\_frontier.svg}\\ {\small Convert to PDF via \texttt{inkscape paper/figures/pareto\_frontier.svg --export-filename=paper/figures/pareto\_frontier.pdf} (see \texttt{paper/README.md}).}\vspace{1.2em}}}%
+}
+\caption{Regime-adaptive Pareto frontier comparing Reference 3D Explicit SI MPM (Mode~A, 55,296 particles) against FP64 QM6/EAS-9 Hybrid (Mode~B) across all three alloys. Generated deterministically by \texttt{paper/reproduce\_all.py}.}
+\label{fig:pareto}
+\end{figure*}
+
+\subsection{3D Mach-Adaptive Projection \& Mixed Stiff Elastoplasticity}
+
+To bridge explicit sub-microsecond wave mechanics and large-timestep incompressible/elastoplastic regimes without softening material moduli, our engine integrates two Wave~4 solvers verified headlessly under \texttt{verify\_mixed --validate}:
+\begin{itemize}
+  \item \textbf{3D Sparse-Brick Mach-Adaptive Projection (\texttt{project\_3d.comp}):} Bound directly to \texttt{SimEngine}'s zero-hash sparse-brick buffers, a MAC-adjoint PCG solver with in-SMEM $4\times 4\times 4$ Brick-SSOR and Galerkin coarse-brick preconditioning enforces $\nabla\cdot\mathbf{v}=0$ selectively on low-Mach bricks ($\mathrm{Ma} < 0.1$) at $10\times$ explicit Tait CFL. On a 3D sloshing basin it achieves a \textbf{$57{,}617\times$} divergence drop in \textbf{$1.175\,\mathrm{ms}$} GPU time. On a combined quiet pool ($\mathrm{Ma}\approx 0.001$) and $450\,\mathrm{m/s}$ compressible water-hammer jet ($\mathrm{Ma}=0.305$), it reduces pool divergence by \textbf{$157{,}420\times$} while skipping high-Mach bricks so the compressible jet passes through untouched ($\max|\Delta v| = 3.05\times 10^{-5}\,\mathrm{m/s}$).
+  \item \textbf{Mixed Stiff Elastoplasticity (\texttt{MixedStiffSolver3D}):} Inspired by Daviet's mixed velocity--stress formulation \cite{daviet2026mixed}, our primal--dual solver handles full $210\,\mathrm{GPa}$ steel cantilever impact with two-way 6-DOF rigid striker rebound stably across \textbf{$10\times$--$50\times$ explicit CFL} with \textbf{$0$ NaNs}---achieving a \textbf{$2.67\times$} wall-clock speedup at $50\times$ CFL where explicit MPM at $10\times$ CFL diverges to $E_{\text{mech}}/E_0 = 4.89\times 10^{14}$. At $50\times$ CFL and $210\,\mathrm{GPa}$, FP64 Krylov iteration reaches a true relative residual of \textbf{$1.41\times 10^{-11}$} versus \textbf{$1.28\times 10^{-7}$} in FP32 ($\sim 9{,}000\times$ tighter conditioning).
+\end{itemize}
+
+\subsection{Bidirectional Sim-to-Physical Fabrication \& Acoustic Bridge}
+To close the loop between digital simulation and physical craft workshops without external CAD or DSP dependencies, our Wave~5 physical bridge (\texttt{engine/src/physical\_bridge.cpp}, verified under \texttt{verify\_physical --validate}) provides three deterministic pathways:
+\begin{itemize}
+  \item \textbf{Millimeter-Scaled Binary STL Export:} Exports watertight IEEE-754 binary \texttt{.stl} meshes directly from live GPU Surface Nets extractions and 3D FEM \texttt{HexMesh} boundaries. On a 43,200-particle quenched/cracked GPU blade ($2{,}780$ vertices, $5{,}556$ triangles, $277{,}884\,\mathrm{B}$), readback verification confirms zero NaN, degenerate, or flipped-normal facets and \textbf{$0.000001\%$} enclosed volume parity ($39.8955\,\mathrm{cm}^3$ vs.\ GPU mesh, $107.99\,\mathrm{cm}^2$ surface area); on the 214\,kg Perrin bell FEM shell ($2{,}016$ triangles, $100{,}884\,\mathrm{B}$), volume matches \texttt{HexMesh} to \textbf{$0.0000\%$} ($23{,}882.4\,\mathrm{cm}^3$).
+  \item \textbf{1:1 True-Millimeter Printable Craft SVGs:} Emits self-contained, XML-validated SVG templates with true-millimeter \texttt{viewBox} scaling, a 50\,mm calibration bar, and annotated metallurgy recipes: a Perrin bell strickle sweep board ($436.0\times 684.0\,\mathrm{mm}$, 4 geometry paths, spindle bore and gas-vent markers) and a differential-quench blade profile template ($402.0\times 186.7\,\mathrm{mm}$, 5 geometry paths, pre-quench vs.\ predicted \emph{sori} curvature, clay-coat \emph{hamon} wave, and heat-treatment schedule).
+  \item \textbf{Real-World Strike Audio $\leftrightarrow$ 3D QM6 FEM Matching:} Reads 16-bit PCM WAV files (or captures 2.0\,s live microphone input via \texttt{winmm}), performs Hann-windowed $N_{\text{FFT}}=65{,}536$ ($\Delta f = 0.732\,\mathrm{Hz}$) parabolic log-magnitude sub-bin peak estimation plus narrowband Blackman demodulated log-envelope regression for per-partial $T_{60}$ and $Q^{-1}$, and matches against 3D QM6 eigenmodes. Under realistic $-45\,\mathrm{dB}$ broadband noise, all five intact Perrin partials (Hum, Prime, Tierce, Quint, Nominal) are recovered within \textbf{$0.071$\,ct} ($+0.071 / -0.016 / -0.016 / -0.018 / -0.007$\,ct, score $100.0/100$) and $Q^{-1}$ within \textbf{$0.1\%$}. On a 3-hex cracked Perrin bell (FEM Hum split $140.85$\,ct, $21.93\,\mathrm{Hz}$ beat), the matcher blindly flags the crack against the intact FEM blueprint and recovers the split at \textbf{$140.83$\,ct} ($21.92\,\mathrm{Hz}$ beat, \textbf{$0.015$\,ct} error vs.\ cracked FEM, score $99.8/100$) with cracked-doublet $Q^{-1}$ within $+0.1\%$ / $+0.8\%$.
+\end{itemize}
+
+\subsection{Live Colab Tesla T4 Atomistic Verification \& 19-Card Multi-Domain Library}
+
+To validate our offline Tier-2 \texttt{.tdb}-free atomistic compiler end-to-end on real cloud GPU hardware under 100\% commercially permissive licenses, we executed \texttt{baker/colab\_live\_umlip.py} live on an NVIDIA Tesla~T4 GPU via \texttt{colab run --gpu T4} using \texttt{MACE-MPA-0} (MIT \cite{batatia2022mace}) paired with \texttt{Phonopy 4.11.0} (BSD-3-Clause) and \texttt{ASE 3.29.0} (archived verbatim in \texttt{paper/data/colab\_mace\_qha\_results.json}). All six crystal systems---cell relaxation, central-difference $6\times 6$ Voigt $C_{ij}$, relaxed $(110)$ cleavage slabs, 5-volume $2\times 2\times 2$ supercell Phonopy quasi-harmonic approximation (QHA), and cathode delithiation---completed in \textbf{$66.5\,\mathrm{s}$} total wall-clock time (Table~\ref{tab:colab_umlip}):
+\begin{itemize}
+  \item \textbf{\texttt{.tdb}-Free Intermetallics (\texttt{FeTi\_B2} \& \texttt{Fe2Ti\_C14}):} Ordered B2~FeTi yields $E = 257.35\,\mathrm{GPa}$ (0\,K static PBE stiffening relative to our $300\,\mathrm{K}$ calibrated runtime card $E = 212\,\mathrm{GPa}$ in \S\ref{sec:compiler}, analogous to BCC~Fe below), Pugh ratio $K/G = 1.699 < 1.75$ confirming intrinsic brittleness alongside Rice--Thomson cleavage \cite{rice1974ductile} ($\gamma_s^{(110)} = 2.394\,\mathrm{J/m^2}$), and 5-volume Phonopy-QHA thermal properties $C_p(300\,\mathrm{K}) = 438.3\,\mathrm{J/(kg\cdot K)}$ ($C_v = 431.8$, rising to $C_p = 497.7\,\mathrm{J/(kg\cdot K)}$ at $1100\,\mathrm{K}$) and $\alpha_L(300\,\mathrm{K}) = 0.777\times 10^{-5}\,\mathrm{K}^{-1}$ ($0.857\times 10^{-5}\,\mathrm{K}^{-1}$ at $1100\,\mathrm{K}$). Hexagonal C14~$\mathrm{Fe_2Ti}$ Laves relaxes to $a = 4.7991\,\text{\AA}, c = 7.7655\,\text{\AA}$ with $E = 183.30\,\mathrm{GPa}$ and $K/G = 1.943$.
+  \item \textbf{Elemental Benchmarks \& Thermal Softening Discipline:} FCC~Cu recovers $E = 121.91\,\mathrm{GPa}$ ($-1.69\%$ vs.\ experimental $124\,\mathrm{GPa}$) and FCC~Al recovers $E = 74.02\,\mathrm{GPa}$. By contrast, 0\,K static PBE-trained BCC~Fe predicts $E = 256.63\,\mathrm{GPa}$ ($\gamma_s^{(110)} = 2.329\,\mathrm{J/m^2}$), directly illustrating why room-temperature thermal and magnetic softening calibration (to $210.04\,\mathrm{GPa}$ at $300\,\mathrm{K}$) remains essential before baking runtime acoustic cards.
+  \item \textbf{Battery Intercalation Eigenstrain (\texttt{LiNiO2}):} Relaxing layered $\alpha$-$\mathrm{NaFeO_2}$ $\mathrm{LiNiO_2}$ ($E = 112.90\,\mathrm{GPa}$, $a=2.8982\,\text{\AA}, c=14.3495\,\text{\AA}$) against $67\%$ delithiated $\mathrm{Li_{0.33}NiO_2}$ ($a=2.8350\,\text{\AA}, c=14.0688\,\text{\AA}$) yields a live volumetric breathing contraction of \textbf{$\Delta V/V = -6.19\%$}, which Mn/Co doping moderates to $-4.5\%$ in our runtime \texttt{nmc811\_cathode} card.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Live Google Colab NVIDIA Tesla~T4 GPU atomistic + Phonopy-QHA execution (\texttt{baker/colab\_live\_umlip.py}, \texttt{MACE-MPA-0} MIT \cite{batatia2022mace} + \texttt{Phonopy 4.11.0}, total wall-clock \textbf{66.5\,s}, archived in \texttt{paper/data/colab\_mace\_qha\_results.json}).}
+\label{tab:colab_umlip}
+\small
+\begin{tabular}{@{}llrrrrrl@{}}
+\toprule
+\textbf{Crystal System} & \textbf{Lattice (\AA{})} & \textbf{$\rho$ ($\mathrm{kg/m^3}$)} & \textbf{$C_{11}/C_{12}/C_{44}$ (GPa)} & \textbf{$E$ (GPa)} & \textbf{$\nu$} & \textbf{$K/G$} & \textbf{Cleavage / QHA / Eigenstrain} \\
+\midrule
+\texttt{Fe\_bcc} & $a=2.8766$ & 7791.2 & $295.0/162.5/130.1$ & 256.63 & 0.2931 & 2.083 & $\gamma_s^{(110)}=2.329\,\mathrm{J/m^2}$; 0\,K PBE baseline \\
+\texttt{Cu\_fcc} & $a=3.6392$ & 8757.7 & $157.0/117.8/78.6$ & 121.91 & 0.3447 & 2.887 & $-1.69\%$ vs.\ exp.\ $124\,\mathrm{GPa}$ \\
+\texttt{Al\_fcc} & $a=4.0387$ & 2720.6 & $114.7/64.8/29.3$ & 74.02 & 0.3484 & 2.965 & Ductile FCC matrix ($K/G>1.75$) \\
+\texttt{FeTi\_B2} & $a=2.9550$ & 6674.3 & $340.3/91.4/90.2$ & 257.35 & 0.2540 & \textbf{1.699} & $\gamma_s^{(110)}=2.394$; $C_p(300)=438.3$, $\alpha_L=0.777\text{e-}5$ \\
+\texttt{Fe2Ti\_C14} & $a=4.7991, c=7.7655$ & 6842.2 & $235.7/92.1/63.9$ & 183.30 & 0.2803 & 1.943 & Hex.\ Laves ($C_{33}=268.2\,\mathrm{GPa}$) \\
+\texttt{LiNiO2\_cathode} & $a=2.8982, c=14.3495$ & --- & $206.4/92.7/40.2$ & 112.90 & 0.3210 & 2.460 & $67\%$ delith.: \textbf{$\Delta V/V = -6.19\%$} ($C_{33}=196.8$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Expanded 19-Card Multi-Domain Library.}
+Without altering a single byte of the 136\,B \texttt{ParticleSoA}, \texttt{ALUT}, or 1.52\,KB \texttt{AMLP} ABI, we expanded the library from 8 core alloys to \textbf{19 Material Cards} (17 binary \texttt{ALUT}+\texttt{AMLP} ABI~v1 cards plus 2 legacy scalar JSON profiles) verified across \textbf{42/42 automated CTest gates}. Beyond metals and 304 stainless steel, the expanded library spans FDM additive polymers (\texttt{PLA}, \texttt{PETG}, \texttt{ABS}, and carbon-fiber \texttt{PA12-CF}) encoding Z-layer inter-bead adhesion anisotropy directly through the existing $(\mathbf{n}\cdot\mathbf{e}_{\max})^2$ feature in Eq.~\eqref{eq:mlp_input}, orthotropic tonewoods (\texttt{Oak} and \texttt{Spruce}), industrial vs.\ handmade ceramics, soda-lime glass, and the \texttt{NMC811} Li-ion layered cathode informed by the live \texttt{LiNiO2} eigenstrain run above.
+
+\subsection{Real-World Household Physical Validation via Smartphone Microphone}
+\label{sec:kitchen_validation}
+
+To test whether our 3D QM6/EAS-9 modal solver and acoustic matcher generalize beyond synthetic benchmarks to uncalibrated everyday objects, we captured four physical household kitchen artifacts via our local smartphone companion (\texttt{apps/capture\_bridge}, 48\,kHz lossless mono PCM WAV) and evaluated them headlessly in \texttt{real\_lab} using only kitchen-scale mass ($V = m/\rho$) and millimeter dimensions (Table~\ref{tab:kitchen_validation}):
+\begin{itemize}
+  \item \textbf{Drinking Glass (Soda-Lime, 395\,g):} Tapered tumbler ($D=85, H=135\,\mathrm{mm}$, taper $0.80 \to$ mass-inferred wall $t=3.86\,\mathrm{mm}$, mesh $397.6\,\mathrm{g}$). Predicted $m=2$ is \textbf{$1939.74\,\mathrm{Hz}$} ($Q^{-1}=6.00\times 10^{-4}$, $T_{60}=1.89\,\mathrm{s}$) vs.\ measured \textbf{$1946.29\,\mathrm{Hz}$} (\textbf{$+5.8$\,ct} / $+0.34\%$; main lobe $1991.5\,\mathrm{Hz}$ / $-2.6\%$; real $Q^{-1}=7.51\times 10^{-4}$, $T_{60}=1.51\,\mathrm{s}$).
+  \item \textbf{Stainless Dinner Knife (304/316, 110\,g):} Modeled as an equivalent $L=250, W=14, t=3.98\,\mathrm{mm}$ free-free bar supported on paper-towel nodes at $\sim 22\%$ from the ends. Mode~1 matches at $325.50$ vs.\ $310.89\,\mathrm{Hz}$ ($-4.5\%$), Mode~8 at \textbf{$4447.49$ vs.\ $4454.46\,\mathrm{Hz}$} (\textbf{$+2.7$\,ct} / $+0.16\%$), with \textbf{$8/14$} partials matched.
+  \item \textbf{Stainless Mixing Bowl (175\,g):} Spherical shell ($R=90, H=74, t=0.65\,\mathrm{mm}$) matches $m=3$ at \textbf{$416.33$ vs.\ $417.74\,\mathrm{Hz}$} (\textbf{$+5.9$\,ct} / $+0.34\%$, $59.3\,\mathrm{dB}$ SNR) and resolves the spun-rim asymmetry doublet at $414.59 / 417.74\,\mathrm{Hz}$ ($13.1$\,ct, $3.15\,\mathrm{Hz}$ beat).
+  \item \textbf{Stoneware Coffee Mug with Handle (326\,g incl.\ handle):} Axisymmetric mug body ($D=88, H=90, t=4.8, t_b=9.0\,\mathrm{mm}$, mesh $321.0\,\mathrm{g}$) matches $m=2$ at \textbf{$2372.08$ vs.\ $2368.67\,\mathrm{Hz}$} (\textbf{$-2.5$\,ct} / $-0.14\%$, $68.9\,\mathrm{dB}$ SNR; predicted $Q^{-1}=1.50\times 10^{-3}$, $T_{60}=0.62\,\mathrm{s}$ vs.\ real $Q^{-1}=1.67\times 10^{-3}$, $T_{60}=0.56\,\mathrm{s}$). Crucially, the automatic asymmetry detector blindly recovered the handle-induced doublet $2224.73 / 2368.67\,\mathrm{Hz}$ (\textbf{$108.5$\,ct} split), yielding an effective modal mass perturbation $(f_{\mathrm{hi}}/f_{\mathrm{lo}})^2 - 1 = +13.3\%$ that closely matches the $\sim 12\%$ physical handle-to-body mass ratio.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Real-world physical validation of four household kitchen objects captured with a consumer smartphone microphone (\texttt{apps/capture\_bridge}, 48\,kHz) and evaluated headlessly against 3D QM6/EAS-9 eigenmodes (\texttt{real\_lab}).}
+\label{tab:kitchen_validation}
+\small
+\begin{tabular}{@{}llllrrl@{}}
+\toprule
+\textbf{Physical Object} & \textbf{Mass \& Geometry (mm)} & \textbf{Mode} & \textbf{QM6 Pred.} & \textbf{Measured} & \textbf{Error} & \textbf{Damping / Asymmetry Finding} \\
+\midrule
+Drinking Glass (Soda-Lime) & $395\,\mathrm{g}$ ($D85, H135$, taper $0.80, t3.86$) & $m=2$ & $1939.74\,\mathrm{Hz}$ & $1946.29\,\mathrm{Hz}$ & \textbf{$+5.8$\,ct} ($+0.34\%$) & $Q^{-1}\!:\,6.00\text{ vs.\ }7.51\times 10^{-4}$ ($T_{60}\!:\,1.89\text{ vs.\ }1.51\,\mathrm{s}$) \\
+Stainless Knife (304/316) & $110\,\mathrm{g}$ ($L250, W14, t3.98$; $\sim 22\%$ nodes) & M1 / M8 & $325.50 / 4447.49$ & $310.89 / 4454.46$ & $-4.5\%$ / \textbf{$+2.7$\,ct} & $8/14$ partials matched ($+0.16\%$ on M8) \\
+Stainless Bowl (304/316) & $175\,\mathrm{g}$ ($R90, H74, t0.65$) & $m=3$ & $416.33\,\mathrm{Hz}$ & $417.74\,\mathrm{Hz}$ & \textbf{$+5.9$\,ct} ($+0.34\%$) & $59.3\,\mathrm{dB}$ SNR; spun-rim doublet $13.1$\,ct ($3.15\,\mathrm{Hz}$) \\
+Stoneware Mug w/ Handle & $326\,\mathrm{g}$ ($D88, H90, t4.8, t_b9.0$) & $m=2$ & $2372.08\,\mathrm{Hz}$ & $2368.67\,\mathrm{Hz}$ & \textbf{$-2.5$\,ct} ($-0.14\%$) & $68.9\,\mathrm{dB}$ SNR; \textbf{$108.5$\,ct} handle split ($+13.3\%$ mass) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =============================================================================
+\section{Interactive 3D Showcase \& Honest Limitations}
+\label{sec:showcase}
+
+\subsection{Triple-Bench 3D Workshop (\texttt{living\_blade})}
+To demonstrate end-to-end physical interactivity, we built a triple-bench Vulkan~1.3 workshop (\texttt{apps/bench/}, toggled live via \texttt{F1}/\texttt{F2}/\texttt{F3}) verified headlessly at $1280\times 720$ with zero Vulkan validation errors:
+\begin{itemize}
+  \item \textbf{Bench 1 --- \emph{The Living Blade \& 3D Forging Hammer} ($0.63\,\mathrm{ms}$ GPU frame):} Users austenitize a 3D \texttt{fe\_c} billet, forge it with a 3D hammer ($4$ hot blows above $1050\,\mathrm{K}$ elongate the blade from $250.0 \to 273.0\,\mathrm{mm}$ at $0.9986$ mass conservation, refining austenite grains via dynamic recrystallization from $55.2 \to 8.9\,\mu\mathrm{m}$ and aligning $29\%$ forging fiber), paint refractory clay on the spine, quench in water/oil ($73.8\%$ edge martensite, $+3.148\,\mathrm{mm}$ interactive Bench~1 \emph{sori} curvature), temper to $26.5\,\mathrm{nm}$ interference oxide tint, and strike the blade to hear its modal pitch drop from $397.10 \to 244.65\,\mathrm{Hz}$ alongside a live stepped 3D cutaway, $100\,\mu\mathrm{m}$ elongated-grain metallograph, $5\,\mathrm{nm}$ Fe+C Bravais lattice, and CCT overlay.
+  \item \textbf{Bench 2 --- \emph{The 3D Bell Pit} ($0.765\,\mathrm{ms}$ GPU frame):} Players fulfill 18 historical commissions plus Free Pit (e.g., \emph{Gloriosa}, 1497 Erfurt) in a sunken 3D foundry pit with stone reverberatory furnace and timber gantry. Punching $0 \to 4$ vertical 3D \emph{Luftpfeifen} gas vents through the continuous loam cope \cite{theophilus1120} drops casting porosity from $15.60\%$ to $0.80\%$. Striking the poured Cu--20Sn Perrin bell yields crisp intact partials ($0.35$\,ct split); toggling a localized soundbow crack splits Hum by $140.0$\,ct, Prime by $136.7$\,ct, and Tierce by $6.7$\,ct with audible doublet beating, accompanied by Cu--Sn $\alpha/\delta$ dendrite and FCC Cu+Sn lattice loupes.
+  \item \textbf{Bench 3 --- \emph{The Live Zero-Copy GPU Surface Nets Crucible} ($0.896\,\mathrm{ms}$ GPU frame):} Runs live 3D GPU \texttt{SimEngine} directly on \texttt{.tdb}-free Tier-2 \texttt{fe\_ti} with \texttt{AMLP} 1.52\,KB FP16 active (plus hot-swappable \texttt{fe\_c} and \texttt{cu\_sn\_bronze}) and renders the deforming, fracturing particle body via shared-device zero-copy GPU-to-GPU \texttt{vkCmdDrawIndexedIndirect} Surface Nets extraction ($0.314$--$0.337\,\mathrm{ms}$ meshing, $3{,}784$--$4{,}026$ vertices, $7{,}564$--$8{,}044$ triangles across intact, fissured, and split states) with solid metallic cutaway section shading. Live arbitrary-shape Voxel-to-QM6 3D modal extraction tracks the fundamental resonant ring directly across brittle fracture ($7568.9\,\mathrm{Hz}$ intact $\to 6948.9\,\mathrm{Hz}$ fissured $\to 5587.3\,\mathrm{Hz}$ split), paired with 3D raymarched B2~CsCl / C14~$\mathrm{Fe_2Ti}$ Laves dual loupes. Across all three benches, hotkey \texttt{X} exports millimeter-scaled binary \texttt{.stl} meshes (and 1:1 printable \texttt{.svg} blade/strickle templates) to \texttt{exports/}, while hotkey \texttt{R} (or CLI \texttt{--match-wav=<path.wav>}) compares real recorded strikes directly against the active bench's 3D QM6 eigenmodes.
+\end{itemize}
+
+\subsection{Honest Limitations \& Future Work}
+To uphold scientific transparency, we highlight three explicit boundaries of our current prototype:
+\begin{enumerate}
+  \item \textbf{Colab uMLIP/CALPHAD vs.\ Local CI Calibration Baselines:} While our live Google Colab T4 benchmark (\texttt{baker/colab\_live\_umlip.py}, Table~\ref{tab:colab_umlip}) and notebooks (\texttt{baker/*.ipynb}) execute real \texttt{MACE-MPA-0}/\texttt{Phonopy} and \texttt{pycalphad} atomistic/thermodynamic baking, our offline deterministic CI trainer (\texttt{baker/train\_kinetics\_mlp.py}) trains the 1.52\,KB FP16 MLPs against analytical/synthetic CPFEM-calibrated non-isothermal physical reference models so the entire repository builds and verifies reproducibly without cloud GPUs or proprietary \texttt{.tdb} files. Replacing those synthetic trajectories with full GPU CPFEM (e.g., JAX-CPFEM) and DFT/uMLIP datasets requires zero runtime ABI changes.
+  \item \textbf{Absolute $T_m$ Unary Anchoring:} Universal MLIPs exhibit systematic phonon/modulus softening and cannot reliably predict absolute melting points $T_m$ from small supercells alone. Tier-2 cards therefore anchor solidus/liquidus temperatures to SGTE unary data or experimental invariant reactions rather than pure zero-shot MD coexistence.
+  \item \textbf{GPU Porting of Mixed Stiff Plasticity:} Mode~B accelerates stiff elastic vibration and quasistatic eigenstrain warp by $84\times$--$145\times$, \texttt{project\_3d.comp} runs Mach-adaptive fluid projection natively on GPU sparse bricks, and \texttt{MixedStiffSolver3D} demonstrates Daviet-inspired \cite{daviet2026mixed} $210\,\mathrm{GPa}$ elastoplastic stability at $10\times$--$50\times$ CFL in FP64 on CPU ($2.67\times$ speedup). Porting the mixed primal--dual Krylov solver to native GPU sparse bricks for continuous 60\,FPS large-strain 3D plastic forging and accelerating \texttt{AMLP} evaluation via \texttt{VK\_NV\_cooperative\_vector} are direct next milestones.
+\end{enumerate}
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented a unified C++20/Vulkan~1.3 3D multi-domain matter engine that compiles atomistic, thermodynamic, and microstructural physics into ABI-locked 1.52\,KB FP16 exponential-integrator Material Cards, verifies full-stiffness $211\,\mathrm{GPa}$ continuum mechanics against analytical and experimental benchmarks, extends stability via sparse-brick Mach-adaptive projection and mixed stiff elastoplasticity, and bridges into $0.63$--$0.90\,\mathrm{ms}$ interactive triple-bench 3D forging, casting, live zero-copy Surface Nets crucible fracture, cutaway metallography, physically coupled modal acoustics, and consumer-smartphone household object verification. By pairing a permanent true-SI explicit reference solver (Mode~A) with a shear-locking-free QM6/EAS-9 modal/quasistatic hybrid (Mode~B) and mixed-formulation extensions, our architecture demonstrates that real metallurgical science and interactive visual-acoustic craft can coexist cleanly in one verified engine.
+
+\paragraph{Methodology \& Independence Disclosure.}
+This work was conducted independently in personal time via an AI-directed open-science workflow, combining human problem formulation and steering of multi-agent prototyping with strict physics-grounded falsification across analytical, numerical, and real physical-object benchmarks. The author takes full responsibility for all methodology, implementation, measurements, and scientific claims in this paper.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
