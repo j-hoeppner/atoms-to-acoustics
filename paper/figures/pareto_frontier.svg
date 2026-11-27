@@ -21,7 +21,7 @@
   <text x="490.00" y="40.00" class="subtitle" text-anchor="middle">Matched 144 x 24 x 16 mm 3D free-free bars across Fe-C, Cu-Sn Bronze, and Tier-2 CSP Fe-Ti (RTX 3070 Ti)</text>
   <rect class="panel-bg" x="18" y="54" width="492" height="354" rx="6" />
   <text x="32.00" y="76.00" class="axis-label" text-anchor="start">(a) Speedup vs. Modal Frequency Error (Top-Left is Ideal)</text>
-  <rect x="74.00" y="106.00" width="416.00" height="96.20" fill="#e6f4ea" fill-opacity="0.45" />
+  <rect x="74.00" y="106.00" width="416.00" height="108.11" fill="#e6f4ea" fill-opacity="0.45" />
   <text x="484.00" y="120.00" class="badge" text-anchor="end" fill="#1b5e43">Interactive Hybrid Regime (&gt;25x speedup, &lt;1.5% err)</text>
   <line x1="74.00" y1="106.00" x2="74.00" y2="346.00" class="grid" />
   <text x="74.00" y="361.00" class="tick" text-anchor="middle">0.0%</text>
@@ -33,43 +33,43 @@
   <text x="386.00" y="361.00" class="tick" text-anchor="middle">1.2%</text>
   <line x1="490.00" y1="106.00" x2="490.00" y2="346.00" class="grid" />
   <text x="490.00" y="361.00" class="tick" text-anchor="middle">1.6%</text>
-  <line x1="74.00" y1="336.68" x2="490.00" y2="336.68" class="grid" />
-  <text x="67.00" y="340.18" class="tick" text-anchor="end">1x</text>
-  <line x1="74.00" y1="240.48" x2="490.00" y2="240.48" class="grid" />
-  <text x="67.00" y="243.98" class="tick" text-anchor="end">10x</text>
-  <line x1="74.00" y1="194.58" x2="490.00" y2="194.58" class="grid" />
-  <text x="67.00" y="198.08" class="tick" text-anchor="end">30x</text>
-  <line x1="74.00" y1="144.28" x2="490.00" y2="144.28" class="grid" />
-  <text x="67.00" y="147.78" class="tick" text-anchor="end">100x</text>
-  <line x1="74.00" y1="115.32" x2="490.00" y2="115.32" class="grid" />
-  <text x="67.00" y="118.82" class="tick" text-anchor="end">200x</text>
+  <line x1="74.00" y1="337.45" x2="490.00" y2="337.45" class="grid" />
+  <text x="67.00" y="340.95" class="tick" text-anchor="end">1x</text>
+  <line x1="74.00" y1="249.22" x2="490.00" y2="249.22" class="grid" />
+  <text x="67.00" y="252.72" class="tick" text-anchor="end">10x</text>
+  <line x1="74.00" y1="207.12" x2="490.00" y2="207.12" class="grid" />
+  <text x="67.00" y="210.62" class="tick" text-anchor="end">30x</text>
+  <line x1="74.00" y1="160.99" x2="490.00" y2="160.99" class="grid" />
+  <text x="67.00" y="164.49" class="tick" text-anchor="end">100x</text>
+  <line x1="74.00" y1="134.43" x2="490.00" y2="134.43" class="grid" />
+  <text x="67.00" y="137.93" class="tick" text-anchor="end">200x</text>
   <line x1="74.00" y1="106.00" x2="74.00" y2="346.00" class="axis" />
   <line x1="74.00" y1="346.00" x2="490.00" y2="346.00" class="axis" />
   <text x="282.00" y="379.00" class="axis-label" text-anchor="middle">Fundamental Frequency Error vs. Reference 3D MPM (%)</text>
   <text x="34.00" y="226.00" class="axis-label" text-anchor="middle" transform="rotate(-90.0 34.00 226.00)">Wall-Clock Speedup (log scale)</text>
-  <rect x="69.00" y="331.68" width="10.00" height="10.00" fill="#334155" stroke="#ffffff" stroke-width="1.20" />
-  <text x="84.00" y="339.68" class="val" text-anchor="start">Mode A: 3D Explicit SI MPM Ref (55,296 pts, 1.0x)</text>
-  <polyline points="159.80,196.14 417.20,130.02" fill="none" stroke="#1f4e79" stroke-width="1.60" stroke-dasharray="4,3" />
-  <polyline points="149.40,193.08 414.60,128.87" fill="none" stroke="#c86d1f" stroke-width="1.60" stroke-dasharray="4,3" />
-  <polyline points="167.60,196.43 422.40,133.38" fill="none" stroke="#2b7a5b" stroke-width="1.60" stroke-dasharray="4,3" />
-  <circle cx="165.00" cy="151.27" r="5.50" fill="#1f4e79" stroke="#ffffff" stroke-width="1.40" />
-  <text x="174.00" y="163.27" class="val" text-anchor="start" fill="#1f4e79">Fe-C 84.6x (0.35%)</text>
-  <polygon points="417.20,123.52 423.40,130.02 417.20,136.52 411.00,130.02" fill="#1f4e79" stroke="#ffffff" stroke-width="1.30" />
-  <text x="409.20" y="134.02" class="val" text-anchor="end" fill="#1f4e79">Fe-C 140.7x (1.32%)</text>
-  <polygon points="159.80,189.94 165.60,200.94 154.00,200.94" fill="#1f4e79" stroke="#ffffff" stroke-width="1.30" />
-  <text x="169.80" y="200.14" class="val" text-anchor="start" fill="#1f4e79">Fe-C 28.9x (0.33%)</text>
-  <circle cx="172.80" cy="137.33" r="5.50" fill="#c86d1f" stroke="#ffffff" stroke-width="1.40" />
-  <text x="181.80" y="129.33" class="val" text-anchor="start" fill="#c86d1f">Cu-Sn 118.1x (0.38%)</text>
-  <polygon points="414.60,122.37 420.80,128.87 414.60,135.37 408.40,128.87" fill="#c86d1f" stroke="#ffffff" stroke-width="1.30" />
-  <text x="406.60" y="118.87" class="val" text-anchor="end" fill="#c86d1f">Cu-Sn 144.6x (1.31%)</text>
-  <polygon points="149.40,186.88 155.20,197.88 143.60,197.88" fill="#c86d1f" stroke="#ffffff" stroke-width="1.30" />
-  <text x="159.40" y="185.08" class="val" text-anchor="start" fill="#c86d1f">Cu-Sn 31.1x (0.29%)</text>
-  <circle cx="162.40" cy="143.05" r="5.50" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.40" />
-  <text x="171.40" y="145.05" class="val" text-anchor="start" fill="#2b7a5b">Fe-Ti 103.0x (0.34%)</text>
-  <polygon points="422.40,126.88 428.60,133.38 422.40,139.88 416.20,133.38" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.30" />
-  <text x="414.40" y="149.38" class="val" text-anchor="end" fill="#2b7a5b">Fe-Ti 129.8x (1.34%)</text>
-  <polygon points="167.60,190.23 173.40,201.23 161.80,201.23" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.30" />
-  <text x="177.60" y="211.43" class="val" text-anchor="start" fill="#2b7a5b">Fe-Ti 28.7x (0.36%)</text>
+  <rect x="69.00" y="332.45" width="10.00" height="10.00" fill="#334155" stroke="#ffffff" stroke-width="1.20" />
+  <text x="84.00" y="340.45" class="val" text-anchor="start">Mode A: 3D Explicit SI MPM Ref (55,296 pts, 1.0x)</text>
+  <polyline points="159.80,208.55 417.20,147.91" fill="none" stroke="#1f4e79" stroke-width="1.60" stroke-dasharray="4,3" />
+  <polyline points="149.40,205.74 414.60,146.86" fill="none" stroke="#c86d1f" stroke-width="1.60" stroke-dasharray="4,3" />
+  <polyline points="167.60,208.82 422.40,151.00" fill="none" stroke="#2b7a5b" stroke-width="1.60" stroke-dasharray="4,3" />
+  <circle cx="165.00" cy="167.40" r="5.50" fill="#1f4e79" stroke="#ffffff" stroke-width="1.40" />
+  <text x="174.00" y="179.40" class="val" text-anchor="start" fill="#1f4e79">Fe-C 84.6x (0.35%)</text>
+  <polygon points="417.20,141.41 423.40,147.91 417.20,154.41 411.00,147.91" fill="#1f4e79" stroke="#ffffff" stroke-width="1.30" />
+  <text x="409.20" y="152.91" class="val" text-anchor="end" fill="#1f4e79">Fe-C 140.7x (1.32%)</text>
+  <polygon points="159.80,202.35 165.60,213.35 154.00,213.35" fill="#1f4e79" stroke="#ffffff" stroke-width="1.30" />
+  <text x="169.80" y="224.55" class="val" text-anchor="start" fill="#1f4e79">Fe-C 28.9x (0.33%)</text>
+  <circle cx="172.80" cy="154.61" r="5.50" fill="#c86d1f" stroke="#ffffff" stroke-width="1.40" />
+  <text x="181.80" y="146.61" class="val" text-anchor="start" fill="#c86d1f">Cu-Sn 118.1x (0.38%)</text>
+  <polygon points="414.60,140.36 420.80,146.86 414.60,153.36 408.40,146.86" fill="#c86d1f" stroke="#ffffff" stroke-width="1.30" />
+  <text x="406.60" y="138.86" class="val" text-anchor="end" fill="#c86d1f">Cu-Sn 144.6x (1.31%)</text>
+  <polygon points="149.40,199.54 155.20,210.54 143.60,210.54" fill="#c86d1f" stroke="#ffffff" stroke-width="1.30" />
+  <text x="159.40" y="209.74" class="val" text-anchor="start" fill="#c86d1f">Cu-Sn 31.1x (0.29%)</text>
+  <circle cx="162.40" cy="159.86" r="5.50" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.40" />
+  <text x="171.40" y="161.86" class="val" text-anchor="start" fill="#2b7a5b">Fe-Ti 103.0x (0.34%)</text>
+  <polygon points="422.40,144.50 428.60,151.00 422.40,157.50 416.20,151.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.30" />
+  <text x="414.40" y="168.00" class="val" text-anchor="end" fill="#2b7a5b">Fe-Ti 129.8x (1.34%)</text>
+  <polygon points="167.60,202.62 173.40,213.62 161.80,213.62" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.30" />
+  <text x="177.60" y="236.82" class="val" text-anchor="start" fill="#2b7a5b">Fe-Ti 28.7x (0.36%)</text>
   <circle cx="80.00" cy="391.00" r="4.20" fill="#475569" stroke="#ffffff" stroke-width="1.40" />
   <text x="89.00" y="394.00" class="legend" text-anchor="start">3D Axial (351 DOFs)</text>
   <polygon points="206.00,386.00 211.00,395.00 201.00,395.00" fill="#475569" stroke="#ffffff" stroke-width="1.30" />
@@ -78,9 +78,6 @@
   <text x="351.00" y="394.00" class="legend" text-anchor="start">3D Flex Coarse (351)</text>
   <rect class="panel-bg" x="522" y="54" width="440" height="354" rx="6" />
   <text x="536.00" y="76.00" class="axis-label" text-anchor="start">(b) End-to-End Solve Time (ms, Log Scale)</text>
-  <line x1="586.00" y1="283.44" x2="944.00" y2="283.44" stroke="#dc2626" stroke-width="1.20" stroke-dasharray="5,3" />
-  <rect x="810.00" y="266.44" width="130.00" height="14.00" fill="#fff5f5" stroke="#fecaca" stroke-width="0.80" rx="4.00" />
-  <text x="875.00" y="276.44" class="badge" text-anchor="middle" fill="#b91c1c">16.67 ms (60 Hz budget)</text>
   <line x1="586.00" y1="324.65" x2="944.00" y2="324.65" class="grid" />
   <text x="579.00" y="328.15" class="tick" text-anchor="end">5</text>
   <line x1="586.00" y1="300.93" x2="944.00" y2="300.93" class="grid" />
@@ -132,4 +129,7 @@
   <text x="884.33" y="117.26" class="badge" text-anchor="middle" fill="#1b5e43">129.8x</text>
   <text x="884.33" y="374.00" class="axis-label" text-anchor="middle">Fe-Ti (Tier-2)</text>
   <text x="884.33" y="388.00" class="tick" text-anchor="middle">3D Flexural Bar</text>
+  <line x1="586.00" y1="283.44" x2="944.00" y2="283.44" stroke="#dc2626" stroke-width="1.25" stroke-dasharray="5,3" />
+  <rect x="810.00" y="265.44" width="130.00" height="15.00" fill="#fff5f5" stroke="#dc2626" stroke-width="0.85" rx="4.00" />
+  <text x="875.00" y="275.94" class="badge" text-anchor="middle" fill="#b91c1c">16.67 ms (60 Hz budget)</text>
 </svg>

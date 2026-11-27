@@ -637,7 +637,7 @@ def generate_pareto_frontier_svg(
     ax_t, ax_b = p1y + 52, p1y + p1h - 62
 
     x_min, x_max = 0.0, 1.60  # Frequency error %
-    log_y_min, log_y_max = math.log10(0.8), math.log10(250.0)
+    log_y_min, log_y_max = math.log10(0.8), math.log10(420.0)
 
     def x_map_a(err_pct: float) -> float:
         return ax_l + (err_pct - x_min) / (x_max - x_min) * (ax_r - ax_l)
@@ -693,12 +693,12 @@ def generate_pareto_frontier_svg(
         ("cu_sn_bronze", "3D Axial", "Mode B (QM6/EAS-9)"): (9, -8, "start"),
         ("fe_ti", "3D Axial", "Mode B (QM6/EAS-9)"): (9, 2, "start"),
         ("fe_c", "3D Axial", "Mode B (QM6/EAS-9)"): (9, 12, "start"),
-        ("cu_sn_bronze", "3D Flexural", "Mode B (QM6/EAS-9 Coarse)"): (-8, -10, "end"),
-        ("fe_c", "3D Flexural", "Mode B (QM6/EAS-9 Coarse)"): (-8, 4, "end"),
-        ("fe_ti", "3D Flexural", "Mode B (QM6/EAS-9 Coarse)"): (-8, 16, "end"),
-        ("cu_sn_bronze", "3D Flexural", "Mode B (QM6/EAS-9 Fine)"): (10, -8, "start"),
-        ("fe_c", "3D Flexural", "Mode B (QM6/EAS-9 Fine)"): (10, 4, "start"),
-        ("fe_ti", "3D Flexural", "Mode B (QM6/EAS-9 Fine)"): (10, 15, "start"),
+        ("cu_sn_bronze", "3D Flexural", "Mode B (QM6/EAS-9 Coarse)"): (-8, -8, "end"),
+        ("fe_c", "3D Flexural", "Mode B (QM6/EAS-9 Coarse)"): (-8, 5, "end"),
+        ("fe_ti", "3D Flexural", "Mode B (QM6/EAS-9 Coarse)"): (-8, 17, "end"),
+        ("cu_sn_bronze", "3D Flexural", "Mode B (QM6/EAS-9 Fine)"): (10, 4, "start"),
+        ("fe_c", "3D Flexural", "Mode B (QM6/EAS-9 Fine)"): (10, 16, "start"),
+        ("fe_ti", "3D Flexural", "Mode B (QM6/EAS-9 Fine)"): (10, 28, "start"),
     }
 
     for p in pareto_rows:
@@ -743,11 +743,8 @@ def generate_pareto_frontier_svg(
         lv = math.log10(max(ms, 2.0))
         return bx_b - (lv - log_ms_min) / (log_ms_max - log_ms_min) * (bx_b - bx_t)
 
-    # 16.67 ms (60 Hz frame budget) reference line (label placed in open whitespace at top-right)
+    # 16.67 ms (60 Hz frame budget) y-position (drawn on top after bars below)
     y_60hz = y_map_b(16.67)
-    svg.line(bx_l, y_60hz, bx_r, y_60hz, stroke="#dc2626", stroke_width=1.2, dasharray="5,3")
-    svg.rect(bx_r - 134, y_60hz - 17, 130, 14, fill="#fff5f5", stroke="#fecaca", stroke_width=0.8, rx=4.0)
-    svg.text(bx_r - 69, y_60hz - 7, "16.67 ms (60 Hz budget)", cls="badge", anchor="middle", fill="#b91c1c")
 
     for tick_ms in (5, 10, 50, 100, 500, 1000):
         yy = y_map_b(float(tick_ms))
@@ -807,6 +804,11 @@ def generate_pareto_frontier_svg(
 
         svg.text(cx, bx_b + 18, ALLOY_LABELS[alloy_id], cls="axis-label", anchor="middle")
         svg.text(cx, bx_b + 32, "3D Flexural Bar", cls="tick", anchor="middle")
+
+    # Draw 16.67 ms (60 Hz frame budget) reference line & pill ON TOP of bars for zero occlusion
+    svg.line(bx_l, y_60hz, bx_r, y_60hz, stroke="#dc2626", stroke_width=1.25, dasharray="5,3")
+    svg.rect(bx_r - 134, y_60hz - 18, 130, 15, fill="#fff5f5", stroke="#dc2626", stroke_width=0.85, rx=4.0)
+    svg.text(bx_r - 69, y_60hz - 7.5, "16.67 ms (60 Hz budget)", cls="badge", anchor="middle", fill="#b91c1c")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(svg.render(), encoding="utf-8")

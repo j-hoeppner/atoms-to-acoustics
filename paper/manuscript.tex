@@ -12,7 +12,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{microtype}
-\usepackage{natbib}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 
 \definecolor{accent}{RGB}{31,78,121}
@@ -93,7 +93,7 @@ The binary \texttt{thermo\_lut.bin} begins with a 64-byte little-endian header (
 \begin{itemize}
   \item \textbf{Layer 0:} $(H_{\text{excess}}\,[\mathrm{kJ/kg}],\; T_{\text{inv}}(H,x)\,[\mathrm{K}],\; f_{\text{liq}},\; \rho)$. Storing $H$ in $\mathrm{kJ/kg}$ (\texttt{ALUT\_FLAG\_H\_IN\_KJ\_KG}) avoids IEEE-754 FP16 overflow ($65{,}504$) where molten steel enthalpy reaches $\sim 1.4\,\mathrm{MJ/kg}$. Channel~G stores the pre-inverted $T(H,x)$ indexed by normalized enthalpy $u_H$, giving $O(1)$ hardware-filtered temperature recovery with zero Newton iterations in the shader.
   \item \textbf{Layer 1:} $(E\,[\mathrm{GPa}],\; \nu,\; \alpha\,[10^{-5}\,\mathrm{K}^{-1}],\; k\,[\mathrm{W/(m\cdot K)}])$.
-  \item \textbf{Layer 2:} $(f_{\text{aust,eq}},\; f_{\text{ferr/pearl,eq}},\; f_{\text{cem/intermet,eq}},\; \Delta G)$.
+  \item \textbf{Layer 2:} $(f_{\text{aust,eq}}, f_{\text{ferr/pearl,eq}}, f_{\text{cem/int,eq}}, \Delta G)$.
 \end{itemize}
 Card validators enforce strict monotonicity $H(i_x+1,i_y) > H(i_x,i_y)$ (guaranteeing $C_p > 0$ and unique inversion), non-decreasing $T_{\text{inv}}(H,x)$, and phase-fraction partition of unity within $\pm 0.02$.
 
@@ -107,7 +107,10 @@ with $\tau^{-1}(\mathbf{x}) = \operatorname{softplus}(y_k) > 0$, bounded equilib
 
 The 16-feature normalized input vector $\mathbf{x} \in [-8,8]^{16}$ maps directly to the 136\,B particle state:
 \begin{equation}
-  \mathbf{x} = \bigl[T, \dot{T}, x_{\text{alloy}}, f_1, f_2, f_3, \ln d, \ln \rho_{\text{disl}}, \varepsilon_p, \ln \dot{\varepsilon}, p, \sigma_{\text{vM}}, \cos 3\theta_L, s_{\text{tex}}, (\mathbf{n}\cdot \mathbf{e}_{\max})^2, D\bigr].
+\begin{aligned}
+  \mathbf{x} = \bigl[&T, \dot{T}, x_{\text{alloy}}, f_1, f_2, f_3, \ln d, \ln \rho_{\text{disl}}, \\
+  &\varepsilon_p, \ln \dot{\varepsilon}, p, \sigma_{\text{vM}}, \cos 3\theta_L, s_{\text{tex}}, (\mathbf{n}\cdot \mathbf{e}_{\max})^2, D\bigr].
+\end{aligned}
   \label{eq:mlp_input}
 \end{equation}
 A $16 \to 16 \to 16 \to 8$ $\tanh$-hidden MLP outputs $(f_{1,\infty}, f_{2,\infty}, d_\infty, \tau_1^{-1}, \tau_2^{-1}, \tau_3^{-1}, r_y)$ where $r_y \in [-0.75, 3.0]$ multiplicatively modulates the backbone yield stress $\sigma_y = \sigma_{\text{backbone}}\max(1 + r_y, 0.25)$ (encoding phase-composite, Hall--Petch, Taylor dislocation, Lode-angle, fiber-anisotropy, and Rice--Thomson cleavage effects without ever differentiating the MLP for elasticity). Its binary \texttt{AMLP}~v1 payload totals exactly \textbf{1,520 bytes} ($32\,\mathrm{B}$ header $+ 128\,\mathrm{B}$ FP32 normalization $+ 1{,}360\,\mathrm{B}$ packed FP16 weights).
@@ -143,8 +146,10 @@ Each fused \texttt{g2p2g.comp} workgroup ($256$ threads) processes one \texttt{(
 \subsection{Mode~B: FP64 3D QM6/EAS-9 FEM \& Modal Acoustics}
 For stiff quasistatic deformation (differential-quench blade \emph{sori}) and high-Q 3D modal vibration (bells, singing bowls, blades), explicit $c_p$-limited substeps waste orders of magnitude of compute resolving sub-millisecond transients. Our zero-dependency C++20 FP64 finite-element module (\texttt{fem\_3d.cpp}) implements 8-node hexahedral elements enhanced with Wilson--Taylor QM6 / Simo--Rifai EAS-9 incompatible modes \cite{wilson1973qm6,taylor1976qm6,simo1990eas}. Using element-center Jacobian scaling $(\det J_0 / \det J_g) J_0^{-T}\nabla_\xi M_i$ so curved revolved shells pass the constant-strain patch test, we perform exact $9\times 9$ FP64 Cholesky static condensation locally per element:
 \begin{equation}
-  \mathbf{K}_e = \mathbf{K}_{uu} - \mathbf{K}_{u\alpha}\mathbf{K}_{\alpha\alpha}^{-1}\mathbf{K}_{\alpha u}, \qquad
-  \mathbf{f}_e = \mathbf{f}_u - \mathbf{K}_{u\alpha}\mathbf{K}_{\alpha\alpha}^{-1}\mathbf{f}_\alpha,
+\begin{aligned}
+  \mathbf{K}_e &= \mathbf{K}_{uu} - \mathbf{K}_{u\alpha}\mathbf{K}_{\alpha\alpha}^{-1}\mathbf{K}_{\alpha u}, \\
+  \mathbf{f}_e &= \mathbf{f}_u - \mathbf{K}_{u\alpha}\mathbf{K}_{\alpha\alpha}^{-1}\mathbf{f}_\alpha,
+\end{aligned}
   \label{eq:eas9}
 \end{equation}
 adding \emph{zero} global DOFs while curing thin-wall shear locking ($+72.34\%$ Q1 error reduced to $+1.24\%$ on a single-hex-thick 3D blade). Global systems are factored via a custom upper-triangular sparse CSC $LDL^T$ solver with automatic flop-based selection between Nodal Reverse Cuthill--McKee and Nodal Minimum Degree, supporting both SPD quasistatic solves (with 3-2-1 isostatic pinning for free bodies) and shifted indefinite solves $\mathbf{K} - \sigma\mathbf{M}$.

@@ -2355,7 +2355,7 @@
     ctx.fillStyle = "#fcfbf9";
     ctx.fillRect(0, 0, w, h);
 
-    const padL = 62, padR = 24, padT = 46, padB = 54;
+    const padL = 62, padR = 24, padT = 66, padB = 54;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
 
@@ -2370,7 +2370,19 @@
 
     ctx.fillStyle = "#181a1f";
     ctx.font = "700 13px system-ui, sans-serif";
-    ctx.fillText(title, padL, 24);
+    ctx.fillText(title, padL, 22);
+
+    // Legend cleanly on its own row below the title (zero collision at any width)
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(padL, 33, 12, 12);
+    ctx.fillStyle = "#434956";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.fillText("Analytic Only (OFF)", padL + 17, 43);
+
+    ctx.fillStyle = "#d96b27";
+    ctx.fillRect(padL + 144, 33, 12, 12);
+    ctx.fillStyle = "#181a1f";
+    ctx.fillText("+ 1.52 KB MLP", padL + 161, 43);
 
     // Horizontal grid
     ctx.font = "600 10.5px ui-monospace, monospace";
@@ -2386,18 +2398,6 @@
       ctx.fillText(isGpu ? tickV.toFixed(0) : tickV.toFixed(2), padL - 8, y + 4);
     }
     ctx.textAlign = "left";
-
-    // Legend
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(w - 265, 11, 12, 12);
-    ctx.fillStyle = "#434956";
-    ctx.font = "600 11px system-ui, sans-serif";
-    ctx.fillText("Analytic Only (OFF)", w - 248, 21);
-
-    ctx.fillStyle = "#d96b27";
-    ctx.fillRect(w - 128, 11, 12, 12);
-    ctx.fillStyle = "#181a1f";
-    ctx.fillText("+ 1.52 KB MLP", w - 111, 21);
 
     const groupW = plotW / MLP_DATA.length;
     const barW = Math.min(48, groupW * 0.28);
