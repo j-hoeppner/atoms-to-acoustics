@@ -714,6 +714,40 @@ class TestDiverseMaterialLibrary(unittest.TestCase):
         self.assertLess(probe_ry("nmc811_cathode", nmc_hot), probe_ry("nmc811_cathode", nmc_cool) - 0.35)
 
 
+class TestExtendedPolymerSuiteAndTiers(unittest.TestCase):
+    EXTENDED_POLYMER_IDS = (
+        "pla_white_tio2_fdm",
+        "pla_matte_fdm",
+        "pla_silk_fdm",
+        "pla_black_cb_fdm",
+        "asa_fdm",
+        "pa12_fdm",
+        "pc_fdm",
+        "tpu_95a_fdm",
+    )
+
+    def test_repo_8_extended_polymers_and_1x_2x_3x_fp16_tiers(self) -> None:
+        all_12 = ("pla_fdm", "petg_fdm", "abs_fdm", "pa_cf_fdm") + self.EXTENDED_POLYMER_IDS
+        for cid in all_12:
+            cdir = REPO_ROOT / "cards" / cid
+            if not cdir.is_dir():
+                self.skipTest(f"cards/{cid} not generated")
+            self.assertEqual(cp.validate_card_directory(cdir), [], f"cards/{cid} failed validation")
+            for fname, exp_bytes, exp_h in (
+                ("kinetics_mlp_1x.bin", 1520, 16),
+                ("kinetics_mlp_2x.bin", 2576, 24),
+                ("kinetics_mlp_3x.bin", 3888, 32),
+            ):
+                p = cdir / fname
+                self.assertTrue(p.is_file(), f"Missing {cid}/{fname}")
+                blob = p.read_bytes()
+                self.assertEqual(len(blob), exp_bytes, f"{cid}/{fname} size mismatch")
+                mlp = cp.unpack_kinetics_mlp(blob)
+                self.assertEqual(mlp.hidden_dim, exp_h)
+                self.assertEqual(cp.validate_kinetics_mlp(mlp), [])
+                self.assertTrue(bool(mlp.flags & cp.AMLP_FLAG_RESIDUAL_ENABLED))
+
+
 class TestColabNotebooks(unittest.TestCase):
     def test_notebooks_valid_json_and_python_syntax(self) -> None:
         for nb_name in ("fe_c_baker.ipynb", "csp_alloy_baker.ipynb", "cu_sn_baker.ipynb"):

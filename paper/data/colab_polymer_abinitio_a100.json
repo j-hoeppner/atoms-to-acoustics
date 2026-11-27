@@ -1,0 +1,883 @@
+{
+  "metadata": {
+    "backend": "MACE-OFF23(small) [MIT] + MACE-MPA-0 [MIT] + RDKit [BSD-3] + ASE [LGPL-2.1]",
+    "method": "Clash-guarded 5-point fixed-cell EOS densification + same-topology H2O insertion + relaxed VRH C_ij + Berendsen NPT",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "timestamp_utc": "2026-11-27T10:01:05Z",
+    "total_wall_s": 396.9
+  },
+  "polymers": {
+    "PLA": {
+      "name": "Polylactic Acid (PLA)",
+      "n_atoms_dry": 120,
+      "rho_exp_kg_m3": 1240.0,
+      "Tg_exp_K": 333.0,
+      "Tm_exp_K": 448.0,
+      "dry_eq": {
+        "rho_kg_m3": 1075.7,
+        "vol_A3": 1446.19,
+        "E_pot_eV": -95632.98438,
+        "K_eos_GPa": 8.93,
+        "E_GPa": 8.916,
+        "G_GPa": 3.716,
+        "K_GPa": 4.946,
+        "nu": 0.1996,
+        "peak_stress_MPa": 2942.1,
+        "strains": [
+          0.0,
+          0.03,
+          0.06,
+          0.1,
+          0.14
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          0.8083,
+          1.0424,
+          1.9932,
+          2.9421
+        ]
+      },
+      "thermal_sweep_dry": {
+        "250": {
+          "T_avg_K": 214.0,
+          "rho_kg_m3": 995.5,
+          "vol_A3": 1562.88
+        },
+        "300": {
+          "T_avg_K": 274.3,
+          "rho_kg_m3": 970.9,
+          "vol_A3": 1602.27
+        },
+        "400": {
+          "T_avg_K": 373.7,
+          "rho_kg_m3": 952.1,
+          "vol_A3": 1634.0
+        }
+      },
+      "alpha_L_glassy_1e5_K": 16.8,
+      "alpha_L_rubbery_1e5_K": 6.6,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_water": 2,
+          "water_wt_pct": 3.7,
+          "rho_kg_m3": 996.6,
+          "vol_swelling_pct": 12.09,
+          "dE_bind_H2O_eV": -0.7578,
+          "dE_bind_H2O_kJ_mol": -73.12,
+          "E_GPa": 3.065,
+          "E_ratio_vs_dry": 0.344,
+          "peak_stress_MPa": 2103.7,
+          "peak_ratio_vs_dry": 0.715
+        },
+        "wet_5p5wt": {
+          "n_water": 4,
+          "water_wt_pct": 7.14,
+          "rho_kg_m3": 1084.3,
+          "vol_swelling_pct": 6.84,
+          "dE_bind_H2O_eV": -0.5762,
+          "dE_bind_H2O_kJ_mol": -55.59,
+          "E_GPa": 3.508,
+          "E_ratio_vs_dry": 0.393,
+          "peak_stress_MPa": 2439.4,
+          "peak_ratio_vs_dry": 0.829
+        }
+      },
+      "wall_s": 51.4
+    },
+    "PETG": {
+      "name": "Glycol-Modified PET (PETG)",
+      "n_atoms_dry": 128,
+      "rho_exp_kg_m3": 1270.0,
+      "Tg_exp_K": 353.0,
+      "Tm_exp_K": 503.0,
+      "dry_eq": {
+        "rho_kg_m3": 1065.3,
+        "vol_A3": 1585.21,
+        "E_pot_eV": -99888.90625,
+        "K_eos_GPa": 11.62,
+        "E_GPa": 7.884,
+        "G_GPa": 2.762,
+        "K_GPa": 18.042,
+        "nu": 0.4272,
+        "peak_stress_MPa": 1110.7,
+        "strains": [
+          0.0,
+          0.03,
+          0.06,
+          0.1,
+          0.14
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          -0.1272,
+          0.2479,
+          0.9529,
+          1.1107
+        ]
+      },
+      "thermal_sweep_dry": {
+        "250": {
+          "T_avg_K": 197.8,
+          "rho_kg_m3": 994.1,
+          "vol_A3": 1698.85
+        },
+        "300": {
+          "T_avg_K": 271.7,
+          "rho_kg_m3": 966.9,
+          "vol_A3": 1746.56
+        },
+        "400": {
+          "T_avg_K": 373.2,
+          "rho_kg_m3": 959.9,
+          "vol_A3": 1759.23
+        }
+      },
+      "alpha_L_glassy_1e5_K": 18.72,
+      "alpha_L_rubbery_1e5_K": 2.42,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_water": 2,
+          "water_wt_pct": 3.42,
+          "rho_kg_m3": 971.8,
+          "vol_swelling_pct": 13.5,
+          "dE_bind_H2O_eV": -0.6836,
+          "dE_bind_H2O_kJ_mol": -65.96,
+          "E_GPa": 4.984,
+          "E_ratio_vs_dry": 0.632,
+          "peak_stress_MPa": 523.1,
+          "peak_ratio_vs_dry": 0.471
+        },
+        "wet_5p5wt": {
+          "n_water": 4,
+          "water_wt_pct": 6.62,
+          "rho_kg_m3": 1013.5,
+          "vol_swelling_pct": 12.56,
+          "dE_bind_H2O_eV": -0.4453,
+          "dE_bind_H2O_kJ_mol": -42.97,
+          "E_GPa": 3.654,
+          "E_ratio_vs_dry": 0.463,
+          "peak_stress_MPa": 497.2,
+          "peak_ratio_vs_dry": 0.448
+        }
+      },
+      "wall_s": 49.7
+    },
+    "ABS": {
+      "name": "Acrylonitrile-Butadiene-Styrene (ABS)",
+      "n_atoms_dry": 114,
+      "rho_exp_kg_m3": 1040.0,
+      "Tg_exp_K": 378.0,
+      "Tm_exp_K": 503.0,
+      "dry_eq": {
+        "rho_kg_m3": 916.2,
+        "vol_A3": 1236.23,
+        "E_pot_eV": -55305.71875,
+        "K_eos_GPa": 13.3,
+        "E_GPa": 5.945,
+        "G_GPa": 2.064,
+        "K_GPa": 16.615,
+        "nu": 0.4404,
+        "peak_stress_MPa": 1951.5,
+        "strains": [
+          0.0,
+          0.03,
+          0.06,
+          0.1,
+          0.14
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          0.946,
+          1.4858,
+          1.9515,
+          1.7054
+        ]
+      },
+      "thermal_sweep_dry": {
+        "250": {
+          "T_avg_K": 298.2,
+          "rho_kg_m3": 745.7,
+          "vol_A3": 1520.11
+        },
+        "300": {
+          "T_avg_K": 274.2,
+          "rho_kg_m3": 722.9,
+          "vol_A3": 1566.62
+        },
+        "400": {
+          "T_avg_K": 377.4,
+          "rho_kg_m3": 686.8,
+          "vol_A3": 1649.11
+        }
+      },
+      "alpha_L_glassy_1e5_K": 20.4,
+      "alpha_L_rubbery_1e5_K": 17.55,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_water": 2,
+          "water_wt_pct": 5.02,
+          "rho_kg_m3": 754.5,
+          "vol_swelling_pct": 27.84,
+          "dE_bind_H2O_eV": -2.6855,
+          "dE_bind_H2O_kJ_mol": -259.11,
+          "E_GPa": 1.253,
+          "E_ratio_vs_dry": 0.211,
+          "peak_stress_MPa": 370.9,
+          "peak_ratio_vs_dry": 0.19
+        },
+        "wet_5p5wt": {
+          "n_water": 4,
+          "water_wt_pct": 9.56,
+          "rho_kg_m3": 754.5,
+          "vol_swelling_pct": 34.25,
+          "dE_bind_H2O_eV": -1.4658,
+          "dE_bind_H2O_kJ_mol": -141.43,
+          "E_GPa": 3.729,
+          "E_ratio_vs_dry": 0.627,
+          "peak_stress_MPa": 655.7,
+          "peak_ratio_vs_dry": 0.336
+        }
+      },
+      "wall_s": 51.4
+    },
+    "PA12": {
+      "name": "Nylon-12 Polyamide (PA12)",
+      "smiles": "CCCC(=O)NCCCCCC",
+      "n_chains": 4,
+      "n_atoms_dry": 132,
+      "rho_exp_kg_m3": 1020.0,
+      "Tg_exp_K": 321.0,
+      "Tm_exp_K": 451.0,
+      "hygro_sat_wt_pct": 2.2,
+      "dry": {
+        "rho_kg_m3": 321.9,
+        "vol_A3": 3534.61,
+        "E_pot_eV": -57042.82422,
+        "K_eos_GPa": 4.0,
+        "E_GPa": 0.145,
+        "G_GPa": 0.05,
+        "K_GPa": 0.473,
+        "nu": 0.449,
+        "peak_stress_MPa": 15.9,
+        "strains": [
+          0.0,
+          0.03,
+          0.07,
+          0.12
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          0.0139,
+          -0.0449,
+          0.0159
+        ]
+      },
+      "thermal_npt": {
+        "250": {
+          "T_avg_K": 187.4,
+          "rho_kg_m3": 321.1,
+          "vol_A3": 3543.46
+        },
+        "300": {
+          "T_avg_K": 256.4,
+          "rho_kg_m3": 322.3,
+          "vol_A3": 3529.5
+        },
+        "400": {
+          "T_avg_K": 374.6,
+          "rho_kg_m3": 327.5,
+          "vol_A3": 3473.89
+        }
+      },
+      "alpha_L_glassy_1e5_K": -2.63,
+      "alpha_L_rubbery_1e5_K": -5.25,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_H2O": 2,
+          "water_wt_pct": 5.0,
+          "dE_bind_H2O_kJ_mol": -1.13,
+          "vol_swelling_pct": 19.1,
+          "rho_kg_m3": 284.5,
+          "E_GPa": 0.145,
+          "E_ratio_vs_dry": 1.0,
+          "peak_stress_MPa": 34.7,
+          "peak_ratio_vs_dry": 2.182,
+          "nu": 0.449
+        },
+        "wet_5p5wt": {
+          "n_H2O": 4,
+          "water_wt_pct": 9.52,
+          "dE_bind_H2O_kJ_mol": -2.83,
+          "vol_swelling_pct": 19.1,
+          "rho_kg_m3": 298.7,
+          "E_GPa": 0.145,
+          "E_ratio_vs_dry": 1.0,
+          "peak_stress_MPa": 409.6,
+          "peak_ratio_vs_dry": 25.761,
+          "nu": 0.449
+        }
+      },
+      "wall_s": 41.0
+    },
+    "PA6": {
+      "name": "Nylon-6 Polyamide (PA6)",
+      "n_atoms_dry": 111,
+      "rho_exp_kg_m3": 1140.0,
+      "Tg_exp_K": 325.0,
+      "Tm_exp_K": 493.0,
+      "dry_eq": {
+        "rho_kg_m3": 1012.4,
+        "vol_A3": 1054.56,
+        "E_pot_eV": -56562.19922,
+        "K_eos_GPa": 20.31,
+        "E_GPa": 3.792,
+        "G_GPa": 1.314,
+        "K_GPa": 11.066,
+        "nu": 0.4429,
+        "peak_stress_MPa": 2032.0,
+        "strains": [
+          0.0,
+          0.03,
+          0.06,
+          0.1,
+          0.14
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          0.7693,
+          1.3108,
+          1.1805,
+          2.032
+        ]
+      },
+      "thermal_sweep_dry": {
+        "250": {
+          "T_avg_K": 233.4,
+          "rho_kg_m3": 876.2,
+          "vol_A3": 1218.94
+        },
+        "300": {
+          "T_avg_K": 272.1,
+          "rho_kg_m3": 849.5,
+          "vol_A3": 1256.77
+        },
+        "400": {
+          "T_avg_K": 378.6,
+          "rho_kg_m3": 819.1,
+          "vol_A3": 1303.45
+        }
+      },
+      "alpha_L_glassy_1e5_K": 20.69,
+      "alpha_L_rubbery_1e5_K": 12.38,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_water": 2,
+          "water_wt_pct": 5.31,
+          "rho_kg_m3": 861.9,
+          "vol_swelling_pct": 24.04,
+          "dE_bind_H2O_eV": -1.5645,
+          "dE_bind_H2O_kJ_mol": -150.95,
+          "E_GPa": 0.149,
+          "E_ratio_vs_dry": 0.039,
+          "peak_stress_MPa": 749.7,
+          "peak_ratio_vs_dry": 0.369
+        },
+        "wet_5p5wt": {
+          "n_water": 4,
+          "water_wt_pct": 10.08,
+          "rho_kg_m3": 965.4,
+          "vol_swelling_pct": 16.62,
+          "dE_bind_H2O_eV": -1.0137,
+          "dE_bind_H2O_kJ_mol": -97.8,
+          "E_GPa": 0.15,
+          "E_ratio_vs_dry": 0.04,
+          "peak_stress_MPa": 726.1,
+          "peak_ratio_vs_dry": 0.357
+        }
+      },
+      "wall_s": 50.4
+    },
+    "TPU": {
+      "name": "Thermoplastic Polyurethane (TPU 95A)",
+      "smiles": "COC(=O)Nc1ccc(C)cc1NC(=O)OC",
+      "n_chains": 4,
+      "n_atoms_dry": 124,
+      "rho_exp_kg_m3": 1210.0,
+      "Tg_exp_K": 245.0,
+      "Tm_exp_K": 465.0,
+      "hygro_sat_wt_pct": 1.6,
+      "dry": {
+        "rho_kg_m3": 919.2,
+        "vol_A3": 1721.54,
+        "E_pot_eV": -91282.21875,
+        "K_eos_GPa": 4.0,
+        "E_GPa": 0.671,
+        "G_GPa": 0.227,
+        "K_GPa": 4.507,
+        "nu": 0.4752,
+        "peak_stress_MPa": 2036.4,
+        "strains": [
+          0.0,
+          0.03,
+          0.07,
+          0.12
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          0.8799,
+          1.0519,
+          2.0364
+        ]
+      },
+      "thermal_npt": {
+        "250": {
+          "T_avg_K": 193.9,
+          "rho_kg_m3": 893.5,
+          "vol_A3": 1771.08
+        },
+        "300": {
+          "T_avg_K": 262.8,
+          "rho_kg_m3": 875.4,
+          "vol_A3": 1807.73
+        },
+        "400": {
+          "T_avg_K": 391.1,
+          "rho_kg_m3": 884.1,
+          "vol_A3": 1789.98
+        }
+      },
+      "alpha_L_glassy_1e5_K": 13.8,
+      "alpha_L_rubbery_1e5_K": -3.27,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_H2O": 2,
+          "water_wt_pct": 3.64,
+          "dE_bind_H2O_kJ_mol": -45.23,
+          "vol_swelling_pct": -2.65,
+          "rho_kg_m3": 979.9,
+          "E_GPa": 1.481,
+          "E_ratio_vs_dry": 2.207,
+          "peak_stress_MPa": 1889.5,
+          "peak_ratio_vs_dry": 0.928,
+          "nu": 0.4535
+        },
+        "wet_5p5wt": {
+          "n_H2O": 4,
+          "water_wt_pct": 7.03,
+          "dE_bind_H2O_kJ_mol": -32.22,
+          "vol_swelling_pct": -2.65,
+          "rho_kg_m3": 1015.6,
+          "E_GPa": 1.898,
+          "E_ratio_vs_dry": 2.829,
+          "peak_stress_MPa": 2113.7,
+          "peak_ratio_vs_dry": 1.038,
+          "nu": 0.437
+        }
+      },
+      "wall_s": 37.8
+    },
+    "ASA": {
+      "name": "Acrylonitrile-Styrene-Acrylate (ASA)",
+      "n_atoms_dry": 129,
+      "rho_exp_kg_m3": 1070.0,
+      "Tg_exp_K": 373.0,
+      "Tm_exp_K": 505.0,
+      "dry_eq": {
+        "rho_kg_m3": 898.8,
+        "vol_A3": 1515.19,
+        "E_pot_eV": -70815.96875,
+        "K_eos_GPa": 4.0,
+        "E_GPa": 4.09,
+        "G_GPa": 1.4,
+        "K_GPa": 17.33,
+        "nu": 0.4607,
+        "peak_stress_MPa": 2563.7,
+        "strains": [
+          0.0,
+          0.03,
+          0.06,
+          0.1,
+          0.14
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          -0.0719,
+          1.3318,
+          2.0074,
+          2.5637
+        ]
+      },
+      "thermal_sweep_dry": {
+        "250": {
+          "T_avg_K": 211.5,
+          "rho_kg_m3": 838.5,
+          "vol_A3": 1624.31
+        },
+        "300": {
+          "T_avg_K": 264.3,
+          "rho_kg_m3": 815.7,
+          "vol_A3": 1669.59
+        },
+        "400": {
+          "T_avg_K": 366.4,
+          "rho_kg_m3": 814.4,
+          "vol_A3": 1672.31
+        }
+      },
+      "alpha_L_glassy_1e5_K": 18.58,
+      "alpha_L_rubbery_1e5_K": 0.54,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_water": 2,
+          "water_wt_pct": 4.21,
+          "rho_kg_m3": 814.2,
+          "vol_swelling_pct": 15.24,
+          "dE_bind_H2O_eV": -0.5547,
+          "dE_bind_H2O_kJ_mol": -53.52,
+          "E_GPa": 4.005,
+          "E_ratio_vs_dry": 0.979,
+          "peak_stress_MPa": 1381.7,
+          "peak_ratio_vs_dry": 0.539
+        },
+        "wet_5p5wt": {
+          "n_water": 4,
+          "water_wt_pct": 8.08,
+          "rho_kg_m3": 861.3,
+          "vol_swelling_pct": 13.52,
+          "dE_bind_H2O_eV": -0.3848,
+          "dE_bind_H2O_kJ_mol": -37.12,
+          "E_GPa": 0.591,
+          "E_ratio_vs_dry": 0.144,
+          "peak_stress_MPa": 1468.2,
+          "peak_ratio_vs_dry": 0.573
+        }
+      },
+      "wall_s": 51.4
+    },
+    "PC": {
+      "name": "Bisphenol-A Polycarbonate (PC)",
+      "smiles": "COC(=O)Oc1ccc(C(C)(C)c2ccc(OC)cc2)cc1",
+      "n_chains": 3,
+      "n_atoms_dry": 126,
+      "rho_exp_kg_m3": 1200.0,
+      "Tg_exp_K": 420.0,
+      "Tm_exp_K": 540.0,
+      "hygro_sat_wt_pct": 0.9,
+      "dry": {
+        "rho_kg_m3": 297.5,
+        "vol_A3": 5030.15,
+        "E_pot_eV": -81597.82812,
+        "K_eos_GPa": 4.0,
+        "E_GPa": 0.789,
+        "G_GPa": 0.275,
+        "K_GPa": 2.061,
+        "nu": 0.4362,
+        "peak_stress_MPa": 456.1,
+        "strains": [
+          0.0,
+          0.03,
+          0.07,
+          0.12
+        ],
+        "sigma_zz_GPa": [
+          0.0,
+          0.3541,
+          0.2553,
+          0.4561
+        ]
+      },
+      "thermal_npt": {
+        "250": {
+          "T_avg_K": 250.0,
+          "rho_kg_m3": 297.5,
+          "vol_A3": 5030.15
+        },
+        "300": {
+          "T_avg_K": 300.0,
+          "rho_kg_m3": 297.5,
+          "vol_A3": 5030.15
+        },
+        "400": {
+          "T_avg_K": 400.0,
+          "rho_kg_m3": 297.5,
+          "vol_A3": 5030.15
+        }
+      },
+      "alpha_L_glassy_1e5_K": 0.0,
+      "alpha_L_rubbery_1e5_K": 0.0,
+      "humidity_states": {
+        "humid_2p5wt": {
+          "n_H2O": 2,
+          "water_wt_pct": 3.84,
+          "dE_bind_H2O_kJ_mol": 4.9,
+          "vol_swelling_pct": 19.1,
+          "rho_kg_m3": 259.7,
+          "E_GPa": 1.447,
+          "E_ratio_vs_dry": 1.834,
+          "peak_stress_MPa": 385.5,
+          "peak_ratio_vs_dry": 0.845,
+          "nu": 0.4348
+        },
+        "wet_5p5wt": {
+          "n_H2O": 4,
+          "water_wt_pct": 7.41,
+          "dE_bind_H2O_kJ_mol": -2.26,
+          "vol_swelling_pct": 19.1,
+          "rho_kg_m3": 269.7,
+          "E_GPa": 0.171,
+          "E_ratio_vs_dry": 0.217,
+          "peak_stress_MPa": 408.4,
+          "peak_ratio_vs_dry": 0.895,
+          "nu": 0.4831
+        }
+      },
+      "wall_s": 37.2
+    }
+  },
+  "pigment_interfaces": {
+    "PLA_on_PLA_cohesion": {
+      "n_atoms": 42,
+      "footprint_A2": 89.4,
+      "E_bind_eV": 0.3509,
+      "E_bind_kJ_mol": 33.86,
+      "W_adh_mJ_m2": 62.9,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        0.1468,
+        0.2356,
+        0.3275,
+        0.3505,
+        0.3509
+      ],
+      "wall_s": 3.9
+    },
+    "PLA_on_TiO2_white": {
+      "n_atoms": 93,
+      "footprint_A2": 89.5,
+      "E_bind_eV": 1.0021,
+      "E_bind_kJ_mol": 96.69,
+      "W_adh_mJ_m2": 179.5,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        0.4854,
+        0.7759,
+        0.9853,
+        0.9999,
+        1.0021
+      ],
+      "wall_s": 5.0
+    },
+    "PLA_on_CaCO3_matte_dry": {
+      "n_atoms": 141,
+      "footprint_A2": 89.4,
+      "E_bind_eV": 0.1818,
+      "E_bind_kJ_mol": 17.54,
+      "W_adh_mJ_m2": 32.6,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        0.0813,
+        0.1415,
+        0.1733,
+        0.1818,
+        0.1818
+      ],
+      "wall_s": 5.7
+    },
+    "PLA_on_CaCO3_matte_wet": {
+      "n_atoms": 147,
+      "footprint_A2": 89.4,
+      "E_bind_eV": 1.1301,
+      "E_bind_kJ_mol": 109.04,
+      "W_adh_mJ_m2": 202.5,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        0.3448,
+        0.6141,
+        0.9263,
+        1.0891,
+        1.1301
+      ],
+      "wall_s": 5.2
+    },
+    "PLA_on_Graphene_black": {
+      "n_atoms": 71,
+      "footprint_A2": 89.5,
+      "E_bind_eV": 0.9358,
+      "E_bind_kJ_mol": 90.29,
+      "W_adh_mJ_m2": 167.6,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        0.1976,
+        0.4666,
+        0.7292,
+        0.9331,
+        0.9358
+      ],
+      "wall_s": 4.2
+    },
+    "PA12_on_Graphene_CF_dry": {
+      "n_atoms": 93,
+      "footprint_A2": 131.0,
+      "E_bind_eV": 0.6688,
+      "E_bind_kJ_mol": 64.53,
+      "W_adh_mJ_m2": 81.8,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        0.1296,
+        0.3114,
+        0.5322,
+        0.6677,
+        0.6688
+      ],
+      "wall_s": 4.0
+    },
+    "PA12_on_Graphene_CF_wet": {
+      "n_atoms": 99,
+      "footprint_A2": 131.0,
+      "E_bind_eV": 0.7089,
+      "E_bind_kJ_mol": 68.4,
+      "W_adh_mJ_m2": 86.7,
+      "dz_A": [
+        0.0,
+        0.5,
+        1.0,
+        1.8,
+        3.0,
+        5.5
+      ],
+      "dE_curve_eV": [
+        0.0,
+        -0.0609,
+        0.119,
+        0.2894,
+        0.6807,
+        0.7089
+      ],
+      "wall_s": 4.2
+    }
+  },
+  "color_photothermal": {
+    "natural_clear": {
+      "label": "Natural / Clear (Unpigmented)",
+      "pigment": "None",
+      "alpha_solar": 0.16,
+      "z_weld_mod": 1.0,
+      "E_mod": 1.0,
+      "gc_mod": 1.0,
+      "I_sun_W_m2": 900.0,
+      "T_amb_C": 25.0,
+      "T_sun_C": 32.3,
+      "dT_sun_K": 7.3
+    },
+    "white_tio2": {
+      "label": "White (TiO2 Rutile 4 wt%)",
+      "pigment": "TiO2 rutile",
+      "alpha_solar": 0.22,
+      "z_weld_mod": 0.91,
+      "E_mod": 1.08,
+      "gc_mod": 0.82,
+      "I_sun_W_m2": 900.0,
+      "T_amb_C": 25.0,
+      "T_sun_C": 35.0,
+      "dT_sun_K": 10.0
+    },
+    "matte_caco3": {
+      "label": "Matte (CaCO3 Filler 12 wt%)",
+      "pigment": "CaCO3 calcite",
+      "alpha_solar": 0.64,
+      "z_weld_mod": 0.68,
+      "E_mod": 1.12,
+      "gc_mod": 0.62,
+      "I_sun_W_m2": 900.0,
+      "T_amb_C": 25.0,
+      "T_sun_C": 53.3,
+      "dT_sun_K": 28.3
+    },
+    "silk_elastomer": {
+      "label": "Silk (Core-Shell Elastomer)",
+      "pigment": "Elastomer/Mica",
+      "alpha_solar": 0.48,
+      "z_weld_mod": 0.64,
+      "E_mod": 0.88,
+      "gc_mod": 0.58,
+      "I_sun_W_m2": 900.0,
+      "T_amb_C": 25.0,
+      "T_sun_C": 46.4,
+      "dT_sun_K": 21.4
+    },
+    "red_blue_dye": {
+      "label": "Red / Cobalt Organic Dye",
+      "pigment": "Organic azo/phthalo",
+      "alpha_solar": 0.62,
+      "z_weld_mod": 0.96,
+      "E_mod": 1.01,
+      "gc_mod": 0.95,
+      "I_sun_W_m2": 900.0,
+      "T_amb_C": 25.0,
+      "T_sun_C": 52.4,
+      "dT_sun_K": 27.4
+    },
+    "black_carbon": {
+      "label": "Jet Black (Carbon Black 2 wt%)",
+      "pigment": "Carbon black",
+      "alpha_solar": 0.95,
+      "z_weld_mod": 0.94,
+      "E_mod": 1.05,
+      "gc_mod": 0.88,
+      "I_sun_W_m2": 900.0,
+      "T_amb_C": 25.0,
+      "T_sun_C": 66.1,
+      "dT_sun_K": 41.1
+    }
+  }
+}

@@ -1,0 +1,1764 @@
+{
+  "metadata": {
+    "solver": "24^3 Periodic 3D Spectral-FFT FDM Bead-Weld Micro-RVE (JAX Apache-2.0)",
+    "grid": "24x24x24 (13,824 voxels, extruded stadium beads + air voids + weld neck + pigments)",
+    "abinitio_source": "colab_polymer_abinitio_a100.json (MACE-OFF23 + MACE-MPA-0)",
+    "total_wall_s": 109.0
+  },
+  "cards": {
+    "pla_fdm": {
+      "config": {
+        "name": "PLA Natural / Clear (FDM 3D Print)",
+        "base_poly": "PLA",
+        "color_key": "natural_clear",
+        "rho": 1240.0,
+        "E_GPa": 3.5,
+        "nu": 0.36,
+        "sigma_XY_MPa": 58.0,
+        "Tg_C": 60.0,
+        "Tm_C": 175.0,
+        "Tg_cold_cryst_C": 105.0,
+        "cryst_bump": 0.14,
+        "alpha_1e5": 6.8,
+        "Gc_XY": 2400.0,
+        "Gc_Z": 380.0,
+        "q_inv": 0.018,
+        "weld_eff": 0.56,
+        "void_frac": 0.045,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 3.5,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 1.0,
+        "dTg_per_wt_pct": 6.5,
+        "hydrolysis_sens": 0.35
+      },
+      "sun_T_C": 32.3,
+      "dT_sun_K": 7.3,
+      "alpha_solar": 0.16,
+      "z_over_xy_dry": 0.576,
+      "z_wet_over_xy_dry": 0.471,
+      "sunlight_xy_retention": 0.937,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 60.0,
+          "peak_stress_MPa": 49.11,
+          "final_stress_MPa": 32.04,
+          "eq_residual": 0.009993,
+          "mean_damage": 0.544
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 60.0,
+          "peak_stress_MPa": 25.97,
+          "final_stress_MPa": 16.65,
+          "eq_residual": 0.042685,
+          "mean_damage": 0.1815
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 60.0,
+          "peak_stress_MPa": 28.29,
+          "final_stress_MPa": 6.29,
+          "eq_residual": 0.029198,
+          "mean_damage": 0.2327
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 54.8,
+          "peak_stress_MPa": 45.63,
+          "final_stress_MPa": 24.66,
+          "eq_residual": 0.09053,
+          "mean_damage": 0.3951
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 54.8,
+          "peak_stress_MPa": 23.15,
+          "final_stress_MPa": 4.93,
+          "eq_residual": 0.026964,
+          "mean_damage": 0.2365
+        },
+        "sunlight_XY": {
+          "T_C": 32.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 57.5,
+          "peak_stress_MPa": 46.03,
+          "final_stress_MPa": 23.42,
+          "eq_residual": 0.101616,
+          "mean_damage": 0.3907
+        },
+        "sunlight_Z": {
+          "T_C": 32.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 57.5,
+          "peak_stress_MPa": 24.62,
+          "final_stress_MPa": 5.41,
+          "eq_residual": 0.028672,
+          "mean_damage": 0.2354
+        }
+      },
+      "wall_s": 1.81
+    },
+    "pla_white_tio2_fdm": {
+      "config": {
+        "name": "PLA White \u2014 TiO2 Rutile 4 wt% (FDM)",
+        "base_poly": "PLA",
+        "color_key": "white_tio2",
+        "rho": 1290.0,
+        "E_GPa": 3.82,
+        "nu": 0.35,
+        "sigma_XY_MPa": 55.5,
+        "Tg_C": 61.0,
+        "Tm_C": 175.0,
+        "Tg_cold_cryst_C": 102.0,
+        "cryst_bump": 0.16,
+        "alpha_1e5": 6.3,
+        "Gc_XY": 1950.0,
+        "Gc_Z": 310.0,
+        "q_inv": 0.017,
+        "weld_eff": 0.5,
+        "void_frac": 0.05,
+        "filler_vol": 0.014,
+        "filler_E_GPa": 230.0,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 1.1,
+        "dTg_per_wt_pct": 6.5,
+        "hydrolysis_sens": 0.38
+      },
+      "sun_T_C": 35.0,
+      "dT_sun_K": 10.0,
+      "alpha_solar": 0.22,
+      "z_over_xy_dry": 0.884,
+      "z_wet_over_xy_dry": 0.766,
+      "sunlight_xy_retention": 0.927,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 61.0,
+          "peak_stress_MPa": 46.54,
+          "final_stress_MPa": 27.46,
+          "eq_residual": 0.122481,
+          "mean_damage": 0.6168
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 61.0,
+          "peak_stress_MPa": 43.63,
+          "final_stress_MPa": 32.06,
+          "eq_residual": 0.527421,
+          "mean_damage": 0.5232
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 61.0,
+          "peak_stress_MPa": 41.15,
+          "final_stress_MPa": 31.02,
+          "eq_residual": 0.81623,
+          "mean_damage": 0.4011
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 55.3,
+          "peak_stress_MPa": 43.38,
+          "final_stress_MPa": 27.1,
+          "eq_residual": 0.127187,
+          "mean_damage": 0.5897
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 55.3,
+          "peak_stress_MPa": 35.64,
+          "final_stress_MPa": 28.66,
+          "eq_residual": 0.803246,
+          "mean_damage": 0.3076
+        },
+        "sunlight_XY": {
+          "T_C": 35.0,
+          "RH_pct": 50,
+          "Tg_eff_C": 58.2,
+          "peak_stress_MPa": 43.13,
+          "final_stress_MPa": 26.35,
+          "eq_residual": 0.125601,
+          "mean_damage": 0.6044
+        },
+        "sunlight_Z": {
+          "T_C": 35.0,
+          "RH_pct": 50,
+          "Tg_eff_C": 58.2,
+          "peak_stress_MPa": 37.01,
+          "final_stress_MPa": 29.2,
+          "eq_residual": 0.820369,
+          "mean_damage": 0.343
+        }
+      },
+      "wall_s": 0.17
+    },
+    "pla_matte_fdm": {
+      "config": {
+        "name": "PLA Matte \u2014 CaCO3 Mineral 12 wt% (FDM)",
+        "base_poly": "PLA",
+        "color_key": "matte_caco3",
+        "rho": 1340.0,
+        "E_GPa": 3.95,
+        "nu": 0.34,
+        "sigma_XY_MPa": 46.0,
+        "Tg_C": 60.0,
+        "Tm_C": 173.0,
+        "Tg_cold_cryst_C": 100.0,
+        "cryst_bump": 0.18,
+        "alpha_1e5": 5.9,
+        "Gc_XY": 1480.0,
+        "Gc_Z": 210.0,
+        "q_inv": 0.021,
+        "weld_eff": 0.38,
+        "void_frac": 0.068,
+        "filler_vol": 0.062,
+        "filler_E_GPa": 75.0,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 1.4,
+        "dTg_per_wt_pct": 7.0,
+        "hydrolysis_sens": 0.45
+      },
+      "sun_T_C": 53.3,
+      "dT_sun_K": 28.3,
+      "alpha_solar": 0.64,
+      "z_over_xy_dry": 0.735,
+      "z_wet_over_xy_dry": 0.567,
+      "sunlight_xy_retention": 0.612,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 60.0,
+          "peak_stress_MPa": 35.5,
+          "final_stress_MPa": 20.16,
+          "eq_residual": 0.211953,
+          "mean_damage": 0.6353
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 60.0,
+          "peak_stress_MPa": 24.37,
+          "final_stress_MPa": 21.4,
+          "eq_residual": 0.32229,
+          "mean_damage": 0.3397
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 60.0,
+          "peak_stress_MPa": 26.08,
+          "final_stress_MPa": 10.99,
+          "eq_residual": 0.265889,
+          "mean_damage": 0.3363
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 52.1,
+          "peak_stress_MPa": 31.66,
+          "final_stress_MPa": 19.8,
+          "eq_residual": 0.203606,
+          "mean_damage": 0.5925
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 52.1,
+          "peak_stress_MPa": 20.13,
+          "final_stress_MPa": 8.7,
+          "eq_residual": 0.227182,
+          "mean_damage": 0.3373
+        },
+        "sunlight_XY": {
+          "T_C": 53.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 56.2,
+          "peak_stress_MPa": 21.72,
+          "final_stress_MPa": 13.04,
+          "eq_residual": 0.208261,
+          "mean_damage": 0.6028
+        },
+        "sunlight_Z": {
+          "T_C": 53.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 56.2,
+          "peak_stress_MPa": 14.74,
+          "final_stress_MPa": 6.28,
+          "eq_residual": 0.243498,
+          "mean_damage": 0.3341
+        }
+      },
+      "wall_s": 0.17
+    },
+    "pla_silk_fdm": {
+      "config": {
+        "name": "PLA Silk \u2014 Elastomer Core-Shell (FDM)",
+        "base_poly": "PLA",
+        "color_key": "silk_elastomer",
+        "rho": 1220.0,
+        "E_GPa": 3.05,
+        "nu": 0.37,
+        "sigma_XY_MPa": 48.0,
+        "Tg_C": 57.0,
+        "Tm_C": 172.0,
+        "Tg_cold_cryst_C": 106.0,
+        "cryst_bump": 0.1,
+        "alpha_1e5": 7.4,
+        "Gc_XY": 1750.0,
+        "Gc_Z": 195.0,
+        "q_inv": 0.024,
+        "weld_eff": 0.36,
+        "void_frac": 0.058,
+        "filler_vol": 0.05,
+        "filler_E_GPa": 0.8,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 1.2,
+        "dTg_per_wt_pct": 6.8,
+        "hydrolysis_sens": 0.4
+      },
+      "sun_T_C": 46.4,
+      "dT_sun_K": 21.4,
+      "alpha_solar": 0.48,
+      "z_over_xy_dry": 0.484,
+      "z_wet_over_xy_dry": 0.383,
+      "sunlight_xy_retention": 0.737,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 57.0,
+          "peak_stress_MPa": 35.98,
+          "final_stress_MPa": 21.04,
+          "eq_residual": 0.08645,
+          "mean_damage": 0.4486
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 57.0,
+          "peak_stress_MPa": 14.93,
+          "final_stress_MPa": 10.08,
+          "eq_residual": 0.039759,
+          "mean_damage": 0.201
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 57.0,
+          "peak_stress_MPa": 17.41,
+          "final_stress_MPa": 3.05,
+          "eq_residual": 0.026534,
+          "mean_damage": 0.2401
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 50.4,
+          "peak_stress_MPa": 33.07,
+          "final_stress_MPa": 19.41,
+          "eq_residual": 0.095254,
+          "mean_damage": 0.3853
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 50.4,
+          "peak_stress_MPa": 13.78,
+          "final_stress_MPa": 2.33,
+          "eq_residual": 0.024882,
+          "mean_damage": 0.2424
+        },
+        "sunlight_XY": {
+          "T_C": 46.4,
+          "RH_pct": 50,
+          "Tg_eff_C": 53.8,
+          "peak_stress_MPa": 26.5,
+          "final_stress_MPa": 14.87,
+          "eq_residual": 0.104493,
+          "mean_damage": 0.3874
+        },
+        "sunlight_Z": {
+          "T_C": 46.4,
+          "RH_pct": 50,
+          "Tg_eff_C": 53.8,
+          "peak_stress_MPa": 11.86,
+          "final_stress_MPa": 2.04,
+          "eq_residual": 0.025934,
+          "mean_damage": 0.2404
+        }
+      },
+      "wall_s": 0.17
+    },
+    "pla_black_cb_fdm": {
+      "config": {
+        "name": "PLA Jet Black \u2014 Carbon Black 2 wt% (FDM)",
+        "base_poly": "PLA",
+        "color_key": "black_carbon",
+        "rho": 1255.0,
+        "E_GPa": 3.7,
+        "nu": 0.35,
+        "sigma_XY_MPa": 57.0,
+        "Tg_C": 61.5,
+        "Tm_C": 176.0,
+        "Tg_cold_cryst_C": 98.0,
+        "cryst_bump": 0.22,
+        "alpha_1e5": 6.5,
+        "Gc_XY": 2150.0,
+        "Gc_Z": 345.0,
+        "q_inv": 0.017,
+        "weld_eff": 0.52,
+        "void_frac": 0.048,
+        "filler_vol": 0.012,
+        "filler_E_GPa": 180.0,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 1.1,
+        "dTg_per_wt_pct": 6.5,
+        "hydrolysis_sens": 0.36
+      },
+      "sun_T_C": 66.1,
+      "dT_sun_K": 41.1,
+      "alpha_solar": 0.95,
+      "z_over_xy_dry": 0.869,
+      "z_wet_over_xy_dry": 0.743,
+      "sunlight_xy_retention": 0.353,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 61.5,
+          "peak_stress_MPa": 47.98,
+          "final_stress_MPa": 29.36,
+          "eq_residual": 0.113954,
+          "mean_damage": 0.5948
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 61.5,
+          "peak_stress_MPa": 43.59,
+          "final_stress_MPa": 35.02,
+          "eq_residual": 0.500088,
+          "mean_damage": 0.444
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 61.5,
+          "peak_stress_MPa": 41.68,
+          "final_stress_MPa": 29.63,
+          "eq_residual": 0.721627,
+          "mean_damage": 0.3103
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 55.8,
+          "peak_stress_MPa": 45.23,
+          "final_stress_MPa": 28.89,
+          "eq_residual": 0.126759,
+          "mean_damage": 0.5657
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 55.8,
+          "peak_stress_MPa": 35.66,
+          "final_stress_MPa": 25.11,
+          "eq_residual": 0.65403,
+          "mean_damage": 0.2889
+        },
+        "sunlight_XY": {
+          "T_C": 66.1,
+          "RH_pct": 50,
+          "Tg_eff_C": 58.7,
+          "peak_stress_MPa": 16.93,
+          "final_stress_MPa": 10.83,
+          "eq_residual": 0.122618,
+          "mean_damage": 0.5441
+        },
+        "sunlight_Z": {
+          "T_C": 66.1,
+          "RH_pct": 50,
+          "Tg_eff_C": 58.7,
+          "peak_stress_MPa": 13.68,
+          "final_stress_MPa": 9.62,
+          "eq_residual": 0.658459,
+          "mean_damage": 0.2748
+        }
+      },
+      "wall_s": 0.17
+    },
+    "petg_fdm": {
+      "config": {
+        "name": "PETG Glycol-Modified PET (FDM)",
+        "base_poly": "PETG",
+        "color_key": "red_blue_dye",
+        "rho": 1270.0,
+        "E_GPa": 2.15,
+        "nu": 0.38,
+        "sigma_XY_MPa": 50.0,
+        "Tg_C": 80.0,
+        "Tm_C": 230.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 6.0,
+        "Gc_XY": 4200.0,
+        "Gc_Z": 1600.0,
+        "q_inv": 0.022,
+        "weld_eff": 0.72,
+        "void_frac": 0.038,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 2.15,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 0.85,
+        "dTg_per_wt_pct": 8.0,
+        "hydrolysis_sens": 0.42
+      },
+      "sun_T_C": 52.4,
+      "dT_sun_K": 27.4,
+      "alpha_solar": 0.62,
+      "z_over_xy_dry": 0.649,
+      "z_wet_over_xy_dry": 0.493,
+      "sunlight_xy_retention": 0.898,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 80.0,
+          "peak_stress_MPa": 44.55,
+          "final_stress_MPa": 34.74,
+          "eq_residual": 0.00955,
+          "mean_damage": 0.4006
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 80.0,
+          "peak_stress_MPa": 26.71,
+          "final_stress_MPa": 17.14,
+          "eq_residual": 0.050197,
+          "mean_damage": 0.1563
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 80.0,
+          "peak_stress_MPa": 28.91,
+          "final_stress_MPa": 11.69,
+          "eq_residual": 0.040162,
+          "mean_damage": 0.2007
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 74.5,
+          "peak_stress_MPa": 38.53,
+          "final_stress_MPa": 26.42,
+          "eq_residual": 0.034859,
+          "mean_damage": 0.3477
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 74.5,
+          "peak_stress_MPa": 21.97,
+          "final_stress_MPa": 5.93,
+          "eq_residual": 0.031825,
+          "mean_damage": 0.2069
+        },
+        "sunlight_XY": {
+          "T_C": 52.4,
+          "RH_pct": 50,
+          "Tg_eff_C": 77.3,
+          "peak_stress_MPa": 40.01,
+          "final_stress_MPa": 27.15,
+          "eq_residual": 0.038783,
+          "mean_damage": 0.3365
+        },
+        "sunlight_Z": {
+          "T_C": 52.4,
+          "RH_pct": 50,
+          "Tg_eff_C": 77.3,
+          "peak_stress_MPa": 23.99,
+          "final_stress_MPa": 7.2,
+          "eq_residual": 0.035706,
+          "mean_damage": 0.2003
+        }
+      },
+      "wall_s": 0.16
+    },
+    "abs_fdm": {
+      "config": {
+        "name": "ABS High-CTE Terpolymer (FDM)",
+        "base_poly": "ABS",
+        "color_key": "red_blue_dye",
+        "rho": 1040.0,
+        "E_GPa": 2.3,
+        "nu": 0.35,
+        "sigma_XY_MPa": 44.0,
+        "Tg_C": 105.0,
+        "Tm_C": 230.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 9.0,
+        "Gc_XY": 3600.0,
+        "Gc_Z": 720.0,
+        "q_inv": 0.025,
+        "weld_eff": 0.58,
+        "void_frac": 0.052,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 2.3,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 0.7,
+        "dTg_per_wt_pct": 4.0,
+        "hydrolysis_sens": 0.18
+      },
+      "sun_T_C": 52.4,
+      "dT_sun_K": 27.4,
+      "alpha_solar": 0.62,
+      "z_over_xy_dry": 0.612,
+      "z_wet_over_xy_dry": 0.518,
+      "sunlight_xy_retention": 0.953,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 105.0,
+          "peak_stress_MPa": 37.77,
+          "final_stress_MPa": 26.35,
+          "eq_residual": 0.009921,
+          "mean_damage": 0.4931
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 105.0,
+          "peak_stress_MPa": 19.71,
+          "final_stress_MPa": 13.75,
+          "eq_residual": 0.042223,
+          "mean_damage": 0.1677
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 105.0,
+          "peak_stress_MPa": 23.13,
+          "final_stress_MPa": 5.17,
+          "eq_residual": 0.02804,
+          "mean_damage": 0.2249
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 102.8,
+          "peak_stress_MPa": 34.47,
+          "final_stress_MPa": 21.28,
+          "eq_residual": 0.041264,
+          "mean_damage": 0.4408
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 102.8,
+          "peak_stress_MPa": 19.56,
+          "final_stress_MPa": 4.3,
+          "eq_residual": 0.027792,
+          "mean_damage": 0.2259
+        },
+        "sunlight_XY": {
+          "T_C": 52.4,
+          "RH_pct": 50,
+          "Tg_eff_C": 103.9,
+          "peak_stress_MPa": 36.0,
+          "final_stress_MPa": 22.38,
+          "eq_residual": 0.04153,
+          "mean_damage": 0.4346
+        },
+        "sunlight_Z": {
+          "T_C": 52.4,
+          "RH_pct": 50,
+          "Tg_eff_C": 103.9,
+          "peak_stress_MPa": 21.14,
+          "final_stress_MPa": 4.7,
+          "eq_residual": 0.028408,
+          "mean_damage": 0.2236
+        }
+      },
+      "wall_s": 0.16
+    },
+    "asa_fdm": {
+      "config": {
+        "name": "ASA UV-Stable Outdoor Terpolymer (FDM)",
+        "base_poly": "ASA",
+        "color_key": "white_tio2",
+        "rho": 1070.0,
+        "E_GPa": 2.2,
+        "nu": 0.36,
+        "sigma_XY_MPa": 45.0,
+        "Tg_C": 100.0,
+        "Tm_C": 232.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 8.4,
+        "Gc_XY": 3400.0,
+        "Gc_Z": 780.0,
+        "q_inv": 0.024,
+        "weld_eff": 0.6,
+        "void_frac": 0.048,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 2.2,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 0.65,
+        "dTg_per_wt_pct": 4.2,
+        "hydrolysis_sens": 0.16
+      },
+      "sun_T_C": 35.0,
+      "dT_sun_K": 10.0,
+      "alpha_solar": 0.22,
+      "z_over_xy_dry": 0.619,
+      "z_wet_over_xy_dry": 0.549,
+      "sunlight_xy_retention": 0.957,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 100.0,
+          "peak_stress_MPa": 38.34,
+          "final_stress_MPa": 28.06,
+          "eq_residual": 0.009734,
+          "mean_damage": 0.4658
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 100.0,
+          "peak_stress_MPa": 21.26,
+          "final_stress_MPa": 14.03,
+          "eq_residual": 0.04364,
+          "mean_damage": 0.1658
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 100.0,
+          "peak_stress_MPa": 23.72,
+          "final_stress_MPa": 5.67,
+          "eq_residual": 0.029824,
+          "mean_damage": 0.2183
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 97.8,
+          "peak_stress_MPa": 35.38,
+          "final_stress_MPa": 22.64,
+          "eq_residual": 0.04654,
+          "mean_damage": 0.3723
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 97.8,
+          "peak_stress_MPa": 21.06,
+          "final_stress_MPa": 4.9,
+          "eq_residual": 0.029684,
+          "mean_damage": 0.219
+        },
+        "sunlight_XY": {
+          "T_C": 35.0,
+          "RH_pct": 50,
+          "Tg_eff_C": 98.9,
+          "peak_stress_MPa": 36.7,
+          "final_stress_MPa": 23.26,
+          "eq_residual": 0.046904,
+          "mean_damage": 0.3756
+        },
+        "sunlight_Z": {
+          "T_C": 35.0,
+          "RH_pct": 50,
+          "Tg_eff_C": 98.9,
+          "peak_stress_MPa": 22.25,
+          "final_stress_MPa": 5.25,
+          "eq_residual": 0.030647,
+          "mean_damage": 0.2178
+        }
+      },
+      "wall_s": 0.16
+    },
+    "pa12_fdm": {
+      "config": {
+        "name": "PA12 Nylon Unfilled (Hygroscopic FDM)",
+        "base_poly": "PA12",
+        "color_key": "natural_clear",
+        "rho": 1020.0,
+        "E_GPa": 1.85,
+        "nu": 0.38,
+        "sigma_XY_MPa": 52.0,
+        "Tg_C": 48.0,
+        "Tm_C": 178.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 10.0,
+        "Gc_XY": 6800.0,
+        "Gc_Z": 2600.0,
+        "q_inv": 0.028,
+        "weld_eff": 0.74,
+        "void_frac": 0.042,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 1.85,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 2.2,
+        "dTg_per_wt_pct": 11.5,
+        "hydrolysis_sens": 0.55
+      },
+      "sun_T_C": 32.3,
+      "dT_sun_K": 7.3,
+      "alpha_solar": 0.16,
+      "z_over_xy_dry": 0.646,
+      "z_wet_over_xy_dry": 0.392,
+      "sunlight_xy_retention": 0.72,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 48.0,
+          "peak_stress_MPa": 44.83,
+          "final_stress_MPa": 38.27,
+          "eq_residual": 0.008441,
+          "mean_damage": 0.3189
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 48.0,
+          "peak_stress_MPa": 27.81,
+          "final_stress_MPa": 18.51,
+          "eq_residual": 0.049657,
+          "mean_damage": 0.1483
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 48.0,
+          "peak_stress_MPa": 28.94,
+          "final_stress_MPa": 15.06,
+          "eq_residual": 0.044701,
+          "mean_damage": 0.1839
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 27.7,
+          "peak_stress_MPa": 31.71,
+          "final_stress_MPa": 25.51,
+          "eq_residual": 0.020548,
+          "mean_damage": 0.2903
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 27.7,
+          "peak_stress_MPa": 17.59,
+          "final_stress_MPa": 4.98,
+          "eq_residual": 0.028212,
+          "mean_damage": 0.2019
+        },
+        "sunlight_XY": {
+          "T_C": 32.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 38.1,
+          "peak_stress_MPa": 32.28,
+          "final_stress_MPa": 25.93,
+          "eq_residual": 0.020944,
+          "mean_damage": 0.2814
+        },
+        "sunlight_Z": {
+          "T_C": 32.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 38.1,
+          "peak_stress_MPa": 19.4,
+          "final_stress_MPa": 6.34,
+          "eq_residual": 0.032969,
+          "mean_damage": 0.1919
+        }
+      },
+      "wall_s": 0.17
+    },
+    "pa_cf_fdm": {
+      "config": {
+        "name": "PA12-CF Carbon-Fiber Nylon 15 wt% (FDM)",
+        "base_poly": "PA12",
+        "color_key": "black_carbon",
+        "rho": 1200.0,
+        "E_GPa": 7.5,
+        "nu": 0.34,
+        "sigma_XY_MPa": 95.0,
+        "Tg_C": 70.0,
+        "Tm_C": 190.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 3.2,
+        "Gc_XY": 5200.0,
+        "Gc_Z": 480.0,
+        "q_inv": 0.012,
+        "weld_eff": 0.42,
+        "void_frac": 0.06,
+        "filler_vol": 0.11,
+        "filler_E_GPa": 210.0,
+        "fiber_xy": true,
+        "hygro_sat_wt_pct": 1.8,
+        "dTg_per_wt_pct": 10.5,
+        "hydrolysis_sens": 0.58
+      },
+      "sun_T_C": 66.1,
+      "dT_sun_K": 41.1,
+      "alpha_solar": 0.95,
+      "z_over_xy_dry": 0.735,
+      "z_wet_over_xy_dry": 0.616,
+      "sunlight_xy_retention": 0.447,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 70.0,
+          "peak_stress_MPa": 77.35,
+          "final_stress_MPa": 42.48,
+          "eq_residual": 0.127587,
+          "mean_damage": 0.6554
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 70.0,
+          "peak_stress_MPa": 61.93,
+          "final_stress_MPa": 54.33,
+          "eq_residual": 0.397116,
+          "mean_damage": 0.3337
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 70.0,
+          "peak_stress_MPa": 56.83,
+          "final_stress_MPa": 30.94,
+          "eq_residual": 0.430691,
+          "mean_damage": 0.3498
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 54.8,
+          "peak_stress_MPa": 74.13,
+          "final_stress_MPa": 41.94,
+          "eq_residual": 0.139887,
+          "mean_damage": 0.6586
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 54.8,
+          "peak_stress_MPa": 47.66,
+          "final_stress_MPa": 27.85,
+          "eq_residual": 0.410608,
+          "mean_damage": 0.3509
+        },
+        "sunlight_XY": {
+          "T_C": 66.1,
+          "RH_pct": 50,
+          "Tg_eff_C": 62.6,
+          "peak_stress_MPa": 34.58,
+          "final_stress_MPa": 19.8,
+          "eq_residual": 0.136777,
+          "mean_damage": 0.638
+        },
+        "sunlight_Z": {
+          "T_C": 66.1,
+          "RH_pct": 50,
+          "Tg_eff_C": 62.6,
+          "peak_stress_MPa": 23.65,
+          "final_stress_MPa": 13.2,
+          "eq_residual": 0.406113,
+          "mean_damage": 0.3452
+        }
+      },
+      "wall_s": 0.32
+    },
+    "pc_fdm": {
+      "config": {
+        "name": "Polycarbonate PC High-Tg Tough (FDM)",
+        "base_poly": "PC",
+        "color_key": "natural_clear",
+        "rho": 1200.0,
+        "E_GPa": 2.4,
+        "nu": 0.37,
+        "sigma_XY_MPa": 65.0,
+        "Tg_C": 147.0,
+        "Tm_C": 267.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 6.6,
+        "Gc_XY": 5800.0,
+        "Gc_Z": 1350.0,
+        "q_inv": 0.016,
+        "weld_eff": 0.55,
+        "void_frac": 0.048,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 2.4,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 0.9,
+        "dTg_per_wt_pct": 9.5,
+        "hydrolysis_sens": 0.68
+      },
+      "sun_T_C": 32.3,
+      "dT_sun_K": 7.3,
+      "alpha_solar": 0.16,
+      "z_over_xy_dry": 0.56,
+      "z_wet_over_xy_dry": 0.4,
+      "sunlight_xy_retention": 0.957,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 147.0,
+          "peak_stress_MPa": 53.8,
+          "final_stress_MPa": 44.77,
+          "eq_residual": 0.008261,
+          "mean_damage": 0.3661
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 147.0,
+          "peak_stress_MPa": 27.6,
+          "final_stress_MPa": 19.2,
+          "eq_residual": 0.041199,
+          "mean_damage": 0.1613
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": 147.0,
+          "peak_stress_MPa": 30.13,
+          "final_stress_MPa": 7.96,
+          "eq_residual": 0.026894,
+          "mean_damage": 0.2137
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 140.1,
+          "peak_stress_MPa": 50.03,
+          "final_stress_MPa": 41.88,
+          "eq_residual": 0.012118,
+          "mean_damage": 0.3398
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": 140.1,
+          "peak_stress_MPa": 21.52,
+          "final_stress_MPa": 4.65,
+          "eq_residual": 0.020861,
+          "mean_damage": 0.224
+        },
+        "sunlight_XY": {
+          "T_C": 32.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 143.6,
+          "peak_stress_MPa": 51.5,
+          "final_stress_MPa": 42.36,
+          "eq_residual": 0.014465,
+          "mean_damage": 0.3448
+        },
+        "sunlight_Z": {
+          "T_C": 32.3,
+          "RH_pct": 50,
+          "Tg_eff_C": 143.6,
+          "peak_stress_MPa": 24.85,
+          "final_stress_MPa": 5.88,
+          "eq_residual": 0.023818,
+          "mean_damage": 0.2183
+        }
+      },
+      "wall_s": 0.16
+    },
+    "tpu_95a_fdm": {
+      "config": {
+        "name": "TPU 95A Flexible Elastomer (FDM)",
+        "base_poly": "TPU",
+        "color_key": "black_carbon",
+        "rho": 1210.0,
+        "E_GPa": 0.085,
+        "nu": 0.46,
+        "sigma_XY_MPa": 38.0,
+        "Tg_C": -28.0,
+        "Tm_C": 192.0,
+        "Tg_cold_cryst_C": 0.0,
+        "cryst_bump": 0.0,
+        "alpha_1e5": 14.0,
+        "Gc_XY": 14000.0,
+        "Gc_Z": 9800.0,
+        "q_inv": 0.065,
+        "weld_eff": 0.88,
+        "void_frac": 0.025,
+        "filler_vol": 0.0,
+        "filler_E_GPa": 0.085,
+        "fiber_xy": false,
+        "hygro_sat_wt_pct": 1.6,
+        "dTg_per_wt_pct": 5.0,
+        "hydrolysis_sens": 0.3
+      },
+      "sun_T_C": 66.1,
+      "dT_sun_K": 41.1,
+      "alpha_solar": 0.95,
+      "z_over_xy_dry": 0.849,
+      "z_wet_over_xy_dry": 0.858,
+      "sunlight_xy_retention": 0.892,
+      "scenarios": {
+        "dry_22C_XY": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": -28.0,
+          "peak_stress_MPa": 14.82,
+          "final_stress_MPa": 14.82,
+          "eq_residual": 1e-06,
+          "mean_damage": 0.0
+        },
+        "dry_22C_45": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": -28.0,
+          "peak_stress_MPa": 13.59,
+          "final_stress_MPa": 13.59,
+          "eq_residual": 0.016297,
+          "mean_damage": 0.0037
+        },
+        "dry_22C_Z": {
+          "T_C": 22.0,
+          "RH_pct": 0,
+          "Tg_eff_C": -28.0,
+          "peak_stress_MPa": 12.58,
+          "final_stress_MPa": 12.58,
+          "eq_residual": 0.018914,
+          "mean_damage": 0.01
+        },
+        "wet_85RH_XY": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": -34.4,
+          "peak_stress_MPa": 14.99,
+          "final_stress_MPa": 14.99,
+          "eq_residual": 0.002921,
+          "mean_damage": 0.0002
+        },
+        "wet_85RH_Z": {
+          "T_C": 22.0,
+          "RH_pct": 85,
+          "Tg_eff_C": -34.4,
+          "peak_stress_MPa": 12.72,
+          "final_stress_MPa": 12.72,
+          "eq_residual": 0.019238,
+          "mean_damage": 0.0103
+        },
+        "sunlight_XY": {
+          "T_C": 66.1,
+          "RH_pct": 50,
+          "Tg_eff_C": -31.1,
+          "peak_stress_MPa": 13.22,
+          "final_stress_MPa": 13.22,
+          "eq_residual": 0.002913,
+          "mean_damage": 0.0002
+        },
+        "sunlight_Z": {
+          "T_C": 66.1,
+          "RH_pct": 50,
+          "Tg_eff_C": -31.1,
+          "peak_stress_MPa": 11.22,
+          "final_stress_MPa": 11.22,
+          "eq_residual": 0.019169,
+          "mean_damage": 0.0098
+        }
+      },
+      "wall_s": 0.16
+    }
+  },
+  "distillation_reports": [
+    {
+      "card_id": "pla_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.44,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.6258,
+          "mlp_yield_mae": 0.0064,
+          "mae_reduction_pct": 99.23,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.44,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.6258,
+          "mlp_yield_mae": 0.0038,
+          "mae_reduction_pct": 99.48,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.44,
+          "mlp_phase_mae": 0.0021,
+          "backbone_yield_mae": 0.6258,
+          "mlp_yield_mae": 0.004,
+          "mae_reduction_pct": 99.43,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.44,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.6258,
+      "mlp_yield_mae": 0.0064,
+      "mae_reduction_pct": 99.23,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pla_white_tio2_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4358,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.599,
+          "mlp_yield_mae": 0.0044,
+          "mae_reduction_pct": 99.4,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4358,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.599,
+          "mlp_yield_mae": 0.0039,
+          "mae_reduction_pct": 99.46,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4358,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.599,
+          "mlp_yield_mae": 0.0044,
+          "mae_reduction_pct": 99.41,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4358,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.599,
+      "mlp_yield_mae": 0.0044,
+      "mae_reduction_pct": 99.4,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pla_matte_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4335,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.6188,
+          "mlp_yield_mae": 0.0046,
+          "mae_reduction_pct": 99.39,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4335,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.6188,
+          "mlp_yield_mae": 0.0038,
+          "mae_reduction_pct": 99.48,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4335,
+          "mlp_phase_mae": 0.0021,
+          "backbone_yield_mae": 0.6188,
+          "mlp_yield_mae": 0.0043,
+          "mae_reduction_pct": 99.39,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4335,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.6188,
+      "mlp_yield_mae": 0.0046,
+      "mae_reduction_pct": 99.39,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pla_silk_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4346,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.6453,
+          "mlp_yield_mae": 0.0048,
+          "mae_reduction_pct": 99.39,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4346,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.6453,
+          "mlp_yield_mae": 0.006,
+          "mae_reduction_pct": 99.28,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4346,
+          "mlp_phase_mae": 0.0023,
+          "backbone_yield_mae": 0.6453,
+          "mlp_yield_mae": 0.0062,
+          "mae_reduction_pct": 99.21,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4346,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.6453,
+      "mlp_yield_mae": 0.0048,
+      "mae_reduction_pct": 99.39,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pla_black_cb_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4383,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.5964,
+          "mlp_yield_mae": 0.0044,
+          "mae_reduction_pct": 99.4,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4383,
+          "mlp_phase_mae": 0.0015,
+          "backbone_yield_mae": 0.5964,
+          "mlp_yield_mae": 0.0043,
+          "mae_reduction_pct": 99.44,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4383,
+          "mlp_phase_mae": 0.0016,
+          "backbone_yield_mae": 0.5964,
+          "mlp_yield_mae": 0.0035,
+          "mae_reduction_pct": 99.51,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4383,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.5964,
+      "mlp_yield_mae": 0.0044,
+      "mae_reduction_pct": 99.4,
+      "ood_safe": true
+    },
+    {
+      "card_id": "petg_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4453,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.6232,
+          "mlp_yield_mae": 0.0059,
+          "mae_reduction_pct": 99.28,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4453,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.6232,
+          "mlp_yield_mae": 0.0048,
+          "mae_reduction_pct": 99.4,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4453,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.6232,
+          "mlp_yield_mae": 0.0041,
+          "mae_reduction_pct": 99.45,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4453,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.6232,
+      "mlp_yield_mae": 0.0059,
+      "mae_reduction_pct": 99.28,
+      "ood_safe": true
+    },
+    {
+      "card_id": "abs_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4388,
+          "mlp_phase_mae": 0.0018,
+          "backbone_yield_mae": 0.5779,
+          "mlp_yield_mae": 0.0066,
+          "mae_reduction_pct": 99.17,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4388,
+          "mlp_phase_mae": 0.0016,
+          "backbone_yield_mae": 0.5779,
+          "mlp_yield_mae": 0.0041,
+          "mae_reduction_pct": 99.43,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4388,
+          "mlp_phase_mae": 0.0019,
+          "backbone_yield_mae": 0.5779,
+          "mlp_yield_mae": 0.0053,
+          "mae_reduction_pct": 99.29,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4388,
+      "mlp_phase_mae": 0.0018,
+      "backbone_yield_mae": 0.5779,
+      "mlp_yield_mae": 0.0066,
+      "mae_reduction_pct": 99.17,
+      "ood_safe": true
+    },
+    {
+      "card_id": "asa_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4418,
+          "mlp_phase_mae": 0.002,
+          "backbone_yield_mae": 0.5911,
+          "mlp_yield_mae": 0.0051,
+          "mae_reduction_pct": 99.31,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4418,
+          "mlp_phase_mae": 0.0015,
+          "backbone_yield_mae": 0.5911,
+          "mlp_yield_mae": 0.0039,
+          "mae_reduction_pct": 99.47,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4418,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.5911,
+          "mlp_yield_mae": 0.0049,
+          "mae_reduction_pct": 99.36,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4418,
+      "mlp_phase_mae": 0.002,
+      "backbone_yield_mae": 0.5911,
+      "mlp_yield_mae": 0.0051,
+      "mae_reduction_pct": 99.31,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pa12_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4431,
+          "mlp_phase_mae": 0.0016,
+          "backbone_yield_mae": 0.6576,
+          "mlp_yield_mae": 0.0042,
+          "mae_reduction_pct": 99.48,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4431,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.6576,
+          "mlp_yield_mae": 0.0041,
+          "mae_reduction_pct": 99.48,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4431,
+          "mlp_phase_mae": 0.0017,
+          "backbone_yield_mae": 0.6576,
+          "mlp_yield_mae": 0.0046,
+          "mae_reduction_pct": 99.43,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4431,
+      "mlp_phase_mae": 0.0016,
+      "backbone_yield_mae": 0.6576,
+      "mlp_yield_mae": 0.0042,
+      "mae_reduction_pct": 99.48,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pa_cf_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.438,
+          "mlp_phase_mae": 0.0016,
+          "backbone_yield_mae": 0.6157,
+          "mlp_yield_mae": 0.005,
+          "mae_reduction_pct": 99.38,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.438,
+          "mlp_phase_mae": 0.0014,
+          "backbone_yield_mae": 0.6157,
+          "mlp_yield_mae": 0.0033,
+          "mae_reduction_pct": 99.55,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.438,
+          "mlp_phase_mae": 0.0019,
+          "backbone_yield_mae": 0.6157,
+          "mlp_yield_mae": 0.0043,
+          "mae_reduction_pct": 99.42,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.438,
+      "mlp_phase_mae": 0.0016,
+      "backbone_yield_mae": 0.6157,
+      "mlp_yield_mae": 0.005,
+      "mae_reduction_pct": 99.38,
+      "ood_safe": true
+    },
+    {
+      "card_id": "pc_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4395,
+          "mlp_phase_mae": 0.002,
+          "backbone_yield_mae": 0.5938,
+          "mlp_yield_mae": 0.0051,
+          "mae_reduction_pct": 99.31,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4395,
+          "mlp_phase_mae": 0.0014,
+          "backbone_yield_mae": 0.5938,
+          "mlp_yield_mae": 0.0047,
+          "mae_reduction_pct": 99.41,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4395,
+          "mlp_phase_mae": 0.0016,
+          "backbone_yield_mae": 0.5938,
+          "mlp_yield_mae": 0.0056,
+          "mae_reduction_pct": 99.3,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4395,
+      "mlp_phase_mae": 0.002,
+      "backbone_yield_mae": 0.5938,
+      "mlp_yield_mae": 0.0051,
+      "mae_reduction_pct": 99.31,
+      "ood_safe": true
+    },
+    {
+      "card_id": "tpu_95a_fdm",
+      "tiers": {
+        "1x_1520B": {
+          "hidden_dim": 16,
+          "num_hidden": 2,
+          "amlp_bytes": 1520,
+          "backbone_phase_mae": 0.4818,
+          "mlp_phase_mae": 0.0008,
+          "backbone_yield_mae": 0.4515,
+          "mlp_yield_mae": 0.0108,
+          "mae_reduction_pct": 98.76,
+          "ood_safe": true
+        },
+        "2x_2576B": {
+          "hidden_dim": 24,
+          "num_hidden": 2,
+          "amlp_bytes": 2576,
+          "backbone_phase_mae": 0.4818,
+          "mlp_phase_mae": 0.0011,
+          "backbone_yield_mae": 0.4515,
+          "mlp_yield_mae": 0.0105,
+          "mae_reduction_pct": 98.76,
+          "ood_safe": true
+        },
+        "3x_3888B": {
+          "hidden_dim": 32,
+          "num_hidden": 2,
+          "amlp_bytes": 3888,
+          "backbone_phase_mae": 0.4818,
+          "mlp_phase_mae": 0.0012,
+          "backbone_yield_mae": 0.4515,
+          "mlp_yield_mae": 0.0119,
+          "mae_reduction_pct": 98.6,
+          "ood_safe": true
+        }
+      },
+      "hidden_dim": 16,
+      "num_hidden": 2,
+      "amlp_bytes": 1520,
+      "backbone_phase_mae": 0.4818,
+      "mlp_phase_mae": 0.0008,
+      "backbone_yield_mae": 0.4515,
+      "mlp_yield_mae": 0.0108,
+      "mae_reduction_pct": 98.76,
+      "ood_safe": true
+    }
+  ]
+}

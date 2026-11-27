@@ -1,0 +1,146 @@
+{
+  "abi_version": 1,
+  "id": "pla_black_cb_fdm",
+  "name": "FDM PLA Jet Black (2 wt% Carbon Black, High Solar Absorption)",
+  "symbol": "PLA-B",
+  "kind": "solid",
+  "alloy_family": "FDM-Polymer",
+  "tier": 1,
+  "color": [
+    0.12,
+    0.13,
+    0.15
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "FDM additive-manufacturing thermomechanical literature calibration (PLA-B)",
+    "umlip_model": "fp16_qat_anisotropic_fdm_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-27T10:21:10Z",
+    "reference_composition_wt_pct": 0.0,
+    "composition_unit": "relative_humidity_frac",
+    "abinitio_atomistics": "MACE-OFF23 [MIT] + MACE-MPA-0 [MIT] (colab_polymer_abinitio_a100.json)",
+    "fft_rve_homogenization": "24^3 Periodic 3D Spectral-FFT FDM Bead-Weld Micro-RVE (JAX Apache-2.0)",
+    "amlp_tiers_bytes": {
+      "1x": 1520,
+      "2x": 2576,
+      "3x": 3888,
+      "active_default": 3888
+    },
+    "amlp_yield_mae_by_tier": {
+      "1x_1520B": 0.0044,
+      "2x_2576B": 0.0043,
+      "3x_3888B": 0.0035
+    }
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 600.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 1.0,
+    "p_max_GPa": 2.0,
+    "eps_dot_max_s": 10000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json",
+    "kinetics_mlp_1x": "kinetics_mlp_1x.bin",
+    "kinetics_mlp_2x": "kinetics_mlp_2x.bin",
+    "kinetics_mlp_3x": "kinetics_mlp_3x.bin"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 0.0,
+    "rho0_kg_m3": 1255.0,
+    "E_Pa": 3700000000.0,
+    "nu": 0.35,
+    "K_Pa": 4111111111.1,
+    "G_Pa": 1370370370.4,
+    "c_p_J_kgK": 1780.0,
+    "k_W_mK": 0.15,
+    "alpha_th_1_K": 6.5e-05,
+    "T_g_K": 334.5,
+    "T_solidus_K": 437.0,
+    "T_liquidus_K": 461.0,
+    "L_fusion_J_kg": 45000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 0.15,
+    "specific_heat_J_kgK": 1780.0,
+    "expansion_1_K": 6.5e-05,
+    "glass_transition_K": 334.5,
+    "melting_point_K": 449.0,
+    "latent_heat_fusion_J_kg": 45000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_viscoelastic_tait",
+    "tait_B_Pa": 1027777777.8,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 1079.3,
+    "eta_liq_Pa_s": 120.0
+  },
+  "anisotropy": {
+    "axis_semantics": "fdm_build_normal_Z",
+    "mlp_input_index": 14,
+    "sigma_XY_Pa": 57000000.0,
+    "sigma_Z_Pa": 29600000.0,
+    "z_to_xy_strength_ratio": 0.5193,
+    "Gc_XY_J_m2": 2150.0,
+    "Gc_Z_J_m2": 345.0
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "fdm_anisotropic_j2_amlp",
+    "yield_strength_Pa": 57000000.0,
+    "yield_XY_Pa": 57000000.0,
+    "yield_Z_Pa": 29600000.0,
+    "hardening_H_Pa": 125000000.0,
+    "ultimate_strength_Pa": 60990000.0,
+    "elongation_at_break": 0.042,
+    "taylor_quinney_chi": 0.65
+  },
+  "phase_kinetics": {
+    "T_g_K": 334.5,
+    "T_m_K": 449.0,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "molten_polymer",
+      "f_aust_eq": "rubbery_above_Tg",
+      "f_ferr_pearl_eq": "glassy_solid",
+      "f_cem_intermet_eq": "semi_crystalline_lamellae"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 345.0,
+    "Gc_XY_J_m2": 2150.0,
+    "Gc_Z_J_m2": 345.0,
+    "jc_damage": {
+      "D1": 0.02,
+      "D2": 0.25,
+      "D3": -1.8,
+      "D4": 0.01,
+      "D5": 0.8
+    },
+    "internal_friction_Q_inv_solid": 0.017
+  },
+  "environment": {
+    "color_key": "black_carbon",
+    "solar_absorptance_alpha": 0.95,
+    "direct_sunlight_dT_K": 41.1,
+    "direct_sunlight_T_C": 66.1,
+    "sunlight_xy_retention": 0.353,
+    "hygro_sat_wt_pct": 1.1,
+    "dTg_per_wt_pct_H2O_K": 6.5,
+    "fft_rve_dry_XY_MPa": 47.98,
+    "fft_rve_dry_Z_MPa": 41.68,
+    "fft_rve_wet85_Z_MPa": 35.66
+  }
+}

@@ -613,6 +613,58 @@
     box-shadow: var(--shadow-dark);
     margin-bottom: 34px;
   }
+  .aniso-lab h3, .aniso-lab h4, .aniso-lab strong {
+    color: #f8fafc;
+  }
+  .aniso-lab p {
+    color: #cbd5e1;
+  }
+  .tier-chip-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .tier-chip {
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    background: rgba(15, 23, 42, 0.65);
+    color: #cbd5e1;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .tier-chip:hover {
+    border-color: #93c5fd;
+    color: #ffffff;
+  }
+  .tier-chip.active {
+    background: #2563eb;
+    border-color: #60a5fa;
+    color: #ffffff;
+  }
+  .sun-toggle {
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.08);
+    color: #fde68a;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .sun-toggle.active {
+    background: rgba(245, 158, 11, 0.28);
+    border-color: #fbbf24;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.28);
+  }
   .aniso-header {
     display: flex;
     align-items: flex-end;
@@ -1403,7 +1455,7 @@
     </a>
     <div class="nav-links">
       <a href="#story">The 6 Silos</a>
-      <a href="#materials">19 Materials &amp; Lab</a>
+      <a href="#materials">27 Materials &amp; Lab</a>
       <a href="#use-cases">6 Use Cases</a>
       <a href="#open-license">License &amp; Prior Art</a>
       <a href="#quickstart">Quickstart</a>
@@ -1438,14 +1490,14 @@
           <a class="btn btn-ghost-dark" href="#open-license">Why We Block All Patents</a>
         </div>
         <p style="font-size:0.84rem;color:#92a0b8;margin:0;">
-          Verified on RTX 3070 Ti Laptop GPU &middot; 42/42 automated CTest physics, audio, meshing &amp; paper gates &middot; Zero external CDNs.
+          Verified on RTX 3070 Ti Laptop GPU &middot; 50/50 automated CTest physics, audio, meshing &amp; paper gates &middot; Zero external CDNs.
         </p>
       </div>
 
       <!-- Animated Hero Architecture Visualizer -->
       <div class="hero-canvas-card">
         <div class="hero-canvas-header">
-          <span>LIVE ABI v1 DATAFLOW &middot; ALUT + 1,520 B AMLP</span>
+          <span>LIVE ABI v1 DATAFLOW &middot; ALUT + 1.52 / 2.58 / 3.89 KB AMLP</span>
           <span class="live-tag">&#9679; 0.63–0.90 ms / FRAME</span>
         </div>
         <div class="canvas-frame">
@@ -1453,7 +1505,7 @@
         </div>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-family:var(--mono);font-size:0.71rem;color:#9aa7bd;flex-wrap:wrap;">
           <span>ALUT: 196 KB RGBA16F (O(1) H&harr;T)</span>
-          <span>AMLP: 1,520 B FP16 SMEM ODE</span>
+          <span>AMLP: 1.52 / 2.58 / 3.89 KB FP16 SMEM</span>
           <span>ParticleSoA: 136 B H=F&minus;I</span>
         </div>
       </div>
@@ -1462,12 +1514,12 @@
     <!-- Verified Headline Metrics Strip -->
     <div class="metrics-strip" role="list" aria-label="Headline verified metrics">
       <div class="metric-box" role="listitem">
-        <div class="metric-val copper">19</div>
-        <div class="metric-label"><strong>Material Cards</strong> spanning steels, bronzes, `.tdb`-free Fe–Ti, 3D printing, wood, ceramics, glass &amp; Li-ion</div>
+        <div class="metric-val copper">27</div>
+        <div class="metric-label"><strong>Material Cards</strong> spanning steels, bronzes, `.tdb`-free Fe–Ti, <strong>12 atomistic 3D-printing polymers</strong> (color/humidity/temp), wood, ceramics &amp; Li-ion</div>
       </div>
       <div class="metric-box" role="listitem">
-        <div class="metric-val gold">1.52 KB</div>
-        <div class="metric-label"><strong>FP16 Neural-ODE</strong> (<code>AMLP</code>, 1,520 B) distilled from A100 ab-initio + FFT-CPFEM cutting error 88.3%–98.0% (7.2M–9.1M&times; faster)</div>
+        <div class="metric-val gold">1.52–3.89 KB</div>
+        <div class="metric-label"><strong>1&times;/2&times;/3&times; FP16 Neural-ODE</strong> (<code>AMLP</code> 16&sup2;/24&sup2;/32&sup2; in SMEM) distilled from MACE + 3D Spectral-FFT cutting error 88.3%–99.5%</div>
       </div>
       <div class="metric-box" role="listitem">
         <div class="metric-val cobalt">84.6&times;–144.6&times;</div>
@@ -1577,18 +1629,18 @@
 <!-- ===================================================================== -->
 <section id="materials" class="warm-band">
   <div class="container">
-    <div class="eyebrow">19 Verified Material Cards &middot; Live Interactive Physics Lab</div>
-    <h2>One Binary ABI. 19 Real-World Materials. Live Directional Strength.</h2>
+    <div class="eyebrow">27 Verified Material Cards &middot; Live Atomistic 3D-Printing, Humidity, Color &amp; Anisotropy Lab</div>
+    <h2>One Binary ABI. 27 Real-World Materials. Live Temp, Humidity, Color &amp; Z-Layer Physics.</h2>
     <p class="lead">
-      17 of the 19 materials below ship the exact same open binary layout: an <code>ALUT</code> enthalpy-temperature lookup table plus a <strong>1.52&nbsp;KB FP16 <code>AMLP</code></strong> Neural-ODE that reads each particle's 4-byte octahedral fiber/layer/grain normal <code>pc2_f.y</code> via input #14 <code>(n &middot; e_max)&sup2;</code> (the 2 legacy cards <code>wrought_iron</code> and <code>charcoal</code> use scalar <code>card.json</code> profiles). Click any anisotropic material and drag the angle and temperature sliders to watch strength and failure mode respond live.
+      25 of the 27 materials below ship the exact same open binary layout: an <code>ALUT</code> enthalpy-temperature lookup table plus a variable-width <strong>1&times; (1.52&nbsp;KB), 2&times; (2.58&nbsp;KB), or 3&times; (3.89&nbsp;KB) FP16 <code>AMLP</code></strong> Neural-ODE running in GPU shared memory (all 12 3D-printing polymers are distilled directly from live <code>MACE-OFF23</code> + <code>MACE-MPA-0</code> atomistics and a full-field 24&sup3; 3D Spectral-FFT bead-weld micro-RVE). Drag load angle, operating temperature (up through full <code>T_m</code> melt), humidity (<code>0&ndash;100% RH</code>), and direct sunlight to watch color pigments, moisture plasticization, and Z-layer delamination respond live.
     </p>
 
     <!-- LIVE INTERACTIVE ANISOTROPY WIDGET -->
     <div class="aniso-lab" id="anisoLab">
       <div class="aniso-header">
         <div>
-          <div class="eyebrow" style="margin-bottom:6px;">Live Interactive Anisotropy Strength Lab &middot; Powered by AMLP Input #14 (n &middot; e_max)&sup2;</div>
-          <h3 id="labMatTitle" style="font-size:1.5rem;margin:0;">PLA (FDM 3D Print) — XY Extrusion vs. Z-Layer Adhesion</h3>
+          <div class="eyebrow" style="margin-bottom:6px;">Live Interactive Anisotropy, Humidity &amp; Color-Thermal Lab &middot; AMLP Input #14 (n &middot; e_max)&sup2;</div>
+          <h3 id="labMatTitle" style="font-size:1.5rem;margin:0;color:#f8fafc;">PLA Natural / Clear (FDM 3D Print) — XY Extrusion vs. Z-Layer Adhesion</h3>
         </div>
         <button id="btnSweepAngle" class="btn btn-ghost-dark btn-sm" type="button">&#9654; Auto-Sweep 0&deg; &rarr; 90&deg;</button>
       </div>
@@ -1596,7 +1648,7 @@
       <!-- Quick Anisotropic Presets -->
       <div class="aniso-pills" id="anisoPills" role="group" aria-label="Anisotropic material presets"></div>
 
-      <!-- Sliders -->
+      <!-- Sliders Row 1: Angle, Temperature, Regime -->
       <div class="aniso-controls">
         <div class="ctrl-group">
           <label for="angleSlider">
@@ -1613,22 +1665,58 @@
 
         <div class="ctrl-group">
           <label for="tempSlider">
-            <span>Operating Temperature (T)</span>
+            <span>Ambient / Operating Temp (T)</span>
             <span class="ctrl-val" id="tempVal">22&deg;C (295 K)</span>
           </label>
-          <input id="tempSlider" type="range" min="20" max="180" step="1" value="22" aria-label="Operating temperature in Celsius">
+          <input id="tempSlider" type="range" min="20" max="240" step="1" value="22" aria-label="Operating temperature in Celsius">
           <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.69rem;color:#8e9bb3;margin-top:3px;">
             <span>20&deg;C Room</span>
-            <span id="tempRefMark">T_g = 60&deg;C</span>
-            <span>180&deg;C High Heat</span>
+            <span id="tempRefMark">T_g = 60&deg;C &middot; T_m = 175&deg;C</span>
+            <span>240&deg;C Nozzle/Melt</span>
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:6px;min-width:158px;">
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:176px;">
           <span style="font-family:var(--mono);font-size:0.7rem;color:#94a3b8;text-transform:uppercase;">Failure Regime</span>
-          <div id="regimeBadge" style="font-family:var(--mono);font-size:0.8rem;font-weight:700;padding:8px 12px;border-radius:9px;background:rgba(52,211,153,0.16);color:#34d399;border:1px solid rgba(52,211,153,0.34);text-align:center;">
+          <div id="regimeBadge" style="font-family:var(--mono);font-size:0.78rem;font-weight:700;padding:8px 12px;border-radius:9px;background:rgba(52,211,153,0.16);color:#34d399;border:1px solid rgba(52,211,153,0.34);text-align:center;">
             STRONG AXIS &middot; SAFE
           </div>
+        </div>
+      </div>
+
+      <!-- Sliders Row 2: Humidity + Direct Sunlight Photothermal Toggle + FP16 Binary Tier -->
+      <div class="aniso-controls" style="margin-top:-6px;padding:12px 18px;">
+        <div class="ctrl-group">
+          <label for="rhSlider">
+            <span>Relative Humidity / Spool Moisture (RH)</span>
+            <span class="ctrl-val" id="rhVal">0% RH (Dry Spool)</span>
+          </label>
+          <input id="rhSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Relative humidity percent">
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.69rem;color:#8e9bb3;margin-top:3px;">
+            <span>0% Dry Box</span>
+            <span id="rhRefMark">H2O shifts T_g &amp; Z-weld</span>
+            <span>100% Saturated</span>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <label style="margin-bottom:6px;">
+            <span>FP16 AMLP Binary Precision Tier (GPU SMEM)</span>
+            <span class="ctrl-val" id="tierMaeVal" style="color:#93c5fd;">r_y MAE 0.0064</span>
+          </label>
+          <div class="tier-chip-row" id="tierChips" role="group" aria-label="Select FP16 AMLP binary size tier">
+            <button type="button" class="tier-chip active" data-tier="1x">1&times; &middot; 1,520 B [16&sup2;]</button>
+            <button type="button" class="tier-chip" data-tier="2x">2&times; &middot; 2,576 B [24&sup2;]</button>
+            <button type="button" class="tier-chip" data-tier="3x">3&times; &middot; 3,888 B [32&sup2;]</button>
+          </div>
+          <div id="tierNote" style="font-family:var(--mono);font-size:0.69rem;color:#8e9bb3;margin-top:5px;">
+            3.2% of 48 KB GPU SMEM &middot; Auto-dispatched from ABI v1 header
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:176px;">
+          <span style="font-family:var(--mono);font-size:0.7rem;color:#94a3b8;text-transform:uppercase;">Color / Solar Load</span>
+          <button id="btnSunlight" type="button" class="sun-toggle" aria-pressed="false">&#9728; Indoor Shade (+0&deg;C)</button>
         </div>
       </div>
 
@@ -1636,7 +1724,7 @@
       <div class="aniso-canvases">
         <div class="canvas-frame">
           <canvas id="polarCanvas" width="520" height="350" aria-label="Live polar directional strength diagram"></canvas>
-          <div id="polarBadge" class="canvas-badge">Polar Strength &sigma;(&theta;, T) &middot; 0&deg;..360&deg;</div>
+          <div id="polarBadge" class="canvas-badge">Polar Strength &sigma;(&theta;, T, RH) &middot; 0&deg;..360&deg;</div>
         </div>
         <div class="canvas-frame">
           <canvas id="stressCanvas" width="560" height="350" aria-label="Live stress-strain curve and fracture toughness indicator"></canvas>
@@ -1647,7 +1735,7 @@
       <!-- Live Telemetry Strip -->
       <div class="aniso-telemetry">
         <div class="tele-cell">
-          <div class="tele-k">Active Strength &sigma;(&theta;, T)</div>
+          <div class="tele-k">Active Strength &sigma;(&theta;, T, RH)</div>
           <div class="tele-v" id="teleSigma" style="color:var(--copper-glow);">58.0 MPa</div>
           <div class="tele-sub" id="teleRetention">100% of 0&deg; room strength</div>
         </div>
@@ -1657,35 +1745,35 @@
           <div class="tele-sub" id="teleRy">Residual r_y = 0.000</div>
         </div>
         <div class="tele-cell">
-          <div class="tele-k" id="teleELabel">Effective Modulus E(T)</div>
+          <div class="tele-k" id="teleELabel">Effective Modulus E(T, RH)</div>
           <div class="tele-v" id="teleE" style="color:var(--cobalt-light);">3.50 GPa</div>
           <div class="tele-sub" id="teleRho">&rho; = 1240 kg/m&sup3; &middot; &nu; = 0.36</div>
         </div>
         <div class="tele-cell">
-          <div class="tele-k">Fracture / Acoustic Key</div>
+          <div class="tele-k">Fracture / Interface Key</div>
           <div class="tele-v" id="teleGc" style="color:var(--teal-light);">2400 J/m&sup2;</div>
-          <div class="tele-sub" id="teleExtra">XY filament tear vs 350 J/m&sup2; Z</div>
+          <div class="tele-sub" id="teleExtra">XY filament tear vs 380 J/m&sup2; Z</div>
         </div>
       </div>
 
       <div class="aniso-formula-bar">
-        <span><strong>AMLP Exact Exponential Integrator:</strong> z<sup>n+1</sup> = z<sub>&infin;</sub>(x) + (z<sup>n</sup> &minus; z<sub>&infin;</sub>) exp(&minus;&Delta;t &tau;<sup>&minus;1</sup>) &nbsp;&middot;&nbsp; &sigma;<sub>y</sub> = &sigma;<sub>backbone</sub> &middot; max(1 + r<sub>y</sub>, 0.25)</span>
-        <span id="labCardPath" style="color:#93c5fd;">cards/pla_fdm/kinetics_mlp.bin (1,520 B)</span>
+        <span><strong>AMLP + ALUT Melt Coupling:</strong> &sigma;<sub>y</sub> = &sigma;<sub>backbone</sub> &middot; max(1 + r<sub>y</sub>, 0.25) &middot; (1 &minus; f<sub>liq</sub>(T)) &nbsp;&middot;&nbsp; T<sub>g,eff</sub> = T<sub>g</sub> &minus; k<sub>H2O</sub> w<sub>H2O</sub>(RH)</span>
+        <span id="labCardPath" style="color:#93c5fd;">cards/pla_fdm/kinetics_mlp.bin (1,520 B FP16)</span>
       </div>
     </div>
 
-    <!-- FILTERABLE 19 MATERIAL CARDS -->
+    <!-- FILTERABLE 27 MATERIAL CARDS -->
     <div class="filter-bar">
-      <div class="filter-tabs" id="cardFilterTabs" role="tablist" aria-label="Filter 19 material cards by category">
-        <button class="filter-tab active" data-cat="all" type="button">All (19)</button>
+      <div class="filter-tabs" id="cardFilterTabs" role="tablist" aria-label="Filter 27 material cards by category">
+        <button class="filter-tab active" data-cat="all" type="button">All (27)</button>
+        <button class="filter-tab" data-cat="printing" type="button">3D Printing (12)</button>
         <button class="filter-tab" data-cat="metals" type="button">Metals (7)</button>
-        <button class="filter-tab" data-cat="printing" type="button">3D Printing (4)</button>
         <button class="filter-tab" data-cat="wood" type="button">Wood (2)</button>
         <button class="filter-tab" data-cat="ceramics" type="button">Ceramics &amp; Glass (3)</button>
         <button class="filter-tab" data-cat="battery" type="button">Battery (1)</button>
         <button class="filter-tab" data-cat="other" type="button">Water &amp; Fuel (2)</button>
       </div>
-      <span style="font-size:0.84rem;color:var(--ink-muted);">Click any card to inspect its strength &amp; temperature response in the lab above</span>
+      <span style="font-size:0.84rem;color:var(--ink-muted);">Click any card to inspect its strength, temperature, humidity &amp; sunlight response in the lab above</span>
     </div>
 
     <div class="cards-grid" id="materialCardsGrid"></div>
@@ -2418,50 +2506,174 @@ python paper/reproduce_all.py --self-check</pre>
       note: 'Historical Schmiedeeisen scalar card.json profile with entrained slag stringers (Kirkaldy 1860 transverse ratio 0.90) & hot forging curve.'
     },
 
-    // --- 3D PRINTING POLYMERS (4) ---
+    // --- 3D PRINTING POLYMERS (12 ATOMISTIC + 24^3 SPECTRAL-FFT CARDS) ---
     {
-      id: 'pla_fdm', name: 'PLA (FDM 3D Print)', category: 'printing', catLabel: '3D Print',
+      id: 'pla_fdm', name: 'PLA Natural / Clear (FDM)', category: 'printing', catLabel: '3D Print',
       badgeClass: 'badge-aniso', color: '#e06b24', anisotropic: true,
-      rho: 1240, E_gpa: 3.5, nu: 0.36,
-      sigma0: 58.0, sigma90: 28.0, ratio: 0.48,
-      tCharC: 60, tCharLabel: 'T_g = 60\u00b0C', tMeltC: 175,
-      gc0: 2400, gc90: 350, qInv: '1.8e-2',
-      axis0Label: 'Along XY Extrusion', axis90Label: 'Across Z-Layers (48%)',
-      textureType: 'fdm', tgWidth: 8, tgDrop: 0.86,
-      note: 'Strong 58 MPa along XY beads, snaps at 28 MPa across Z-layers (350 J/m\u00b2); collapses sharply above T_g = 60\u00b0C.'
+      rho: 1240, E_gpa: 3.50, nu: 0.36,
+      sigma0: 58.0, sigma90: 28.3, ratio: 0.49,
+      tCharC: 60, tCharLabel: 'T_g=60\u00b0C \u00b7 T_m=175\u00b0C', tMeltC: 175,
+      gc0: 2400, gc90: 380, qInv: '1.8e-2',
+      axis0Label: 'Along XY Extrusion', axis90Label: 'Across Z-Layers (49%)',
+      textureType: 'fdm', tgWidth: 7.5, tgDrop: 0.88,
+      tgColdCrystC: 105, crystBump: 0.14, hygroSat: 1.0, dTgPerWt: 6.5, hydSens: 0.35,
+      dTSun: 7, solarAlpha: 0.25, wAdh: '62.9 mJ/m\u00b2 (PLA/PLA)',
+      tierMae: { '1x': '0.0064 (-99.2%)', '2x': '0.0038 (-99.5%)', '3x': '0.0040 (-99.4%)' }, defaultTier: '1x',
+      note: 'MACE-OFF23 + 24\u00b3 FFT-RVE (W_coh = 62.9 mJ/m\u00b2): 58 MPa XY vs 28.3 MPa Z; drops across T_g = 60\u00b0C, cold-crystallizes ~105\u00b0C, melts to 0 MPa at 175\u00b0C.'
+    },
+    {
+      id: 'pla_white_tio2_fdm', name: 'PLA White \u2014 TiO2 4 wt% (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#f1f5f9', anisotropic: true,
+      rho: 1290, E_gpa: 3.82, nu: 0.35,
+      sigma0: 55.5, sigma90: 27.8, ratio: 0.50,
+      tCharC: 61, tCharLabel: 'T_g=61\u00b0C \u00b7 Sun +10\u00b0C', tMeltC: 175,
+      gc0: 1950, gc90: 310, qInv: '1.7e-2',
+      axis0Label: 'Along XY Beads', axis90Label: 'Across Z-Layers (50%)',
+      textureType: 'fdm', tgWidth: 7.5, tgDrop: 0.88,
+      tgColdCrystC: 102, crystBump: 0.16, hygroSat: 1.1, dTgPerWt: 6.5, hydSens: 0.38,
+      dTSun: 10, solarAlpha: 0.30, wAdh: '179.5 mJ/m\u00b2 (TiO2 2.85\u00d7)',
+      tierMae: { '1x': '0.0044 (-99.4%)', '2x': '0.0039 (-99.5%)', '3x': '0.0044 (-99.4%)' }, defaultTier: '2x',
+      note: 'MACE-MPA-0 TiO2 rutile (110) pins chains (W_adh = 179.5 mJ/m\u00b2, 2.85\u00d7); reflects sunlight (+10\u00b0C) retaining 93% XY strength outdoors vs 35% for Jet Black.'
+    },
+    {
+      id: 'pla_matte_fdm', name: 'PLA Matte \u2014 CaCO3 12 wt% (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#a89f91', anisotropic: true,
+      rho: 1340, E_gpa: 3.95, nu: 0.34,
+      sigma0: 46.0, sigma90: 18.4, ratio: 0.40,
+      tCharC: 60, tCharLabel: 'T_g=60\u00b0C \u00b7 Weak Z', tMeltC: 173,
+      gc0: 1480, gc90: 210, qInv: '2.1e-2',
+      axis0Label: 'Along XY Beads', axis90Label: 'Z-Delamination (40%)',
+      textureType: 'fdm', tgWidth: 7.5, tgDrop: 0.88,
+      tgColdCrystC: 100, crystBump: 0.18, hygroSat: 1.4, dTgPerWt: 7.0, hydSens: 0.45,
+      dTSun: 28, solarAlpha: 0.65, wAdh: '32.6 mJ/m\u00b2 (CaCO3 0.52\u00d7)',
+      tierMae: { '1x': '0.0046 (-99.4%)', '2x': '0.0038 (-99.5%)', '3x': '0.0043 (-99.4%)' }, defaultTier: '2x',
+      note: 'MACE-MPA-0 proves why Matte PLA splits along Z: dry CaCO3 calcite (104) adhesion is 32.6 mJ/m\u00b2 (half pure PLA cohesion!) and wet spools drop Z further.'
+    },
+    {
+      id: 'pla_silk_fdm', name: 'PLA Silk \u2014 Core-Shell (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#d4af37', anisotropic: true,
+      rho: 1220, E_gpa: 3.05, nu: 0.37,
+      sigma0: 48.0, sigma90: 17.4, ratio: 0.36,
+      tCharC: 57, tCharLabel: 'T_g=57\u00b0C \u00b7 Low Z-Weld', tMeltC: 172,
+      gc0: 1750, gc90: 195, qInv: '2.4e-2',
+      axis0Label: 'Along XY Gloss Beads', axis90Label: 'Weak Z-Seam (36%)',
+      textureType: 'fdm', tgWidth: 7.5, tgDrop: 0.88,
+      tgColdCrystC: 106, crystBump: 0.10, hygroSat: 1.2, dTgPerWt: 6.8, hydSens: 0.40,
+      dTSun: 21, solarAlpha: 0.52, wAdh: 'Elastomer skin barrier',
+      tierMae: { '1x': '0.0048 (-99.4%)', '2x': '0.0060 (-99.3%)', '3x': '0.0062 (-99.2%)' }, defaultTier: '3x',
+      note: 'Elastomer core-shell modifiers give silk sheen + die swell but suppress reptation across layer seams: lowest Z-strength (17.4 MPa dry, 13.8 MPa @ 85% RH).'
+    },
+    {
+      id: 'pla_black_cb_fdm', name: 'PLA Jet Black \u2014 Carbon Black (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#1e293b', anisotropic: true,
+      rho: 1255, E_gpa: 3.70, nu: 0.35,
+      sigma0: 57.0, sigma90: 29.6, ratio: 0.52,
+      tCharC: 61.5, tCharLabel: 'T_g=61.5\u00b0C \u00b7 Sun +41\u00b0C!', tMeltC: 176,
+      gc0: 2150, gc90: 345, qInv: '1.7e-2',
+      axis0Label: 'Along XY Beads', axis90Label: 'Across Z-Layers (52%)',
+      textureType: 'fdm', tgWidth: 7.5, tgDrop: 0.88,
+      tgColdCrystC: 98, crystBump: 0.22, hygroSat: 1.1, dTgPerWt: 6.5, hydSens: 0.36,
+      dTSun: 41, solarAlpha: 0.94, wAdh: '167.6 mJ/m\u00b2 (Carbon 2.66\u00d7)',
+      tierMae: { '1x': '0.0044 (-99.4%)', '2x': '0.0043 (-99.4%)', '3x': '0.0035 (-99.5%)' }, defaultTier: '3x',
+      note: '2 wt% Carbon Black (\u03b1_solar = 0.94) jumps +41\u00b0C in direct sun (66\u00b0C > T_g!), collapsing XY strength to 35% (16.9 MPa) while White PLA stays at 93%!'
     },
     {
       id: 'petg_fdm', name: 'PETG (FDM 3D Print)', category: 'printing', catLabel: '3D Print',
       badgeClass: 'badge-aniso', color: '#2563eb', anisotropic: true,
-      rho: 1270, E_gpa: 2.1, nu: 0.38,
+      rho: 1270, E_gpa: 2.15, nu: 0.38,
       sigma0: 50.0, sigma90: 34.0, ratio: 0.68,
-      tCharC: 80, tCharLabel: 'T_g = 80\u00b0C', tMeltC: 230,
+      tCharC: 80, tCharLabel: 'T_g=80\u00b0C \u00b7 T_m=230\u00b0C', tMeltC: 230,
       gc0: 4200, gc90: 1600, qInv: '2.2e-2',
       axis0Label: 'Along XY Extrusion', axis90Label: 'Across Z-Layers (68%)',
-      textureType: 'fdm', tgWidth: 10, tgDrop: 0.82,
-      note: 'Tougher ductility & stronger Z-layer weld (68% Z-ratio: 50 vs 34 MPa); survives hot car interiors up to T_g = 80\u00b0C.'
+      textureType: 'fdm', tgWidth: 9.0, tgDrop: 0.86,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 0.85, dTgPerWt: 8.0, hydSens: 0.42,
+      dTSun: 27, solarAlpha: 0.62, wAdh: 'MACE-OFF23 -66 kJ/mol H2O',
+      tierMae: { '1x': '0.0059 (-99.3%)', '2x': '0.0048 (-99.4%)', '3x': '0.0041 (-99.5%)' }, defaultTier: '1x',
+      note: 'Strong Z-weld (68%: 50 vs 34 MPa) & T_g = 80\u00b0C (90% strength retained in sunlight), but MACE-OFF23 shows strong H2O binding (-66 kJ/mol) cutting wet strength.'
     },
     {
       id: 'abs_fdm', name: 'ABS (FDM 3D Print)', category: 'printing', catLabel: '3D Print',
       badgeClass: 'badge-aniso', color: '#d97706', anisotropic: true,
-      rho: 1040, E_gpa: 2.3, nu: 0.35,
+      rho: 1040, E_gpa: 2.30, nu: 0.35,
       sigma0: 44.0, sigma90: 24.0, ratio: 0.55,
-      tCharC: 105, tCharLabel: 'T_g = 105\u00b0C', tMeltC: 230,
+      tCharC: 105, tCharLabel: 'T_g=105\u00b0C \u00b7 High CTE', tMeltC: 230,
       gc0: 3600, gc90: 720, qInv: '2.5e-2',
       axis0Label: 'Along XY Extrusion', axis90Label: 'Across Z-Layers (55%)',
-      textureType: 'fdm', tgWidth: 11, tgDrop: 0.80,
-      note: 'High thermal expansion (\u03b1 = 9.0e-5 K\u207b\u00b9) drives corner warp curl; high T_g = 105\u00b0C for enclosures & under-hood parts.'
+      textureType: 'fdm', tgWidth: 10.0, tgDrop: 0.85,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 0.70, dTgPerWt: 4.0, hydSens: 0.18,
+      dTSun: 27, solarAlpha: 0.62, wAdh: 'High CTE 9.0e-5 /K warp',
+      tierMae: { '1x': '0.0066 (-99.2%)', '2x': '0.0041 (-99.4%)', '3x': '0.0053 (-99.3%)' }, defaultTier: '1x',
+      note: 'High CTE (\u03b1 = 9.0e-5 K\u207b\u00b9) drives corner warp curl; high T_g = 105\u00b0C keeps 95% strength in direct sun (52\u00b0C) for enclosures & under-hood parts.'
     },
     {
-      id: 'pa_cf_fdm', name: 'PA12-CF (Carbon Nylon)', category: 'printing', catLabel: '3D Print',
+      id: 'asa_fdm', name: 'ASA UV-Stable Outdoor (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#cbd5e1', anisotropic: true,
+      rho: 1070, E_gpa: 2.20, nu: 0.36,
+      sigma0: 45.0, sigma90: 27.0, ratio: 0.60,
+      tCharC: 100, tCharLabel: 'T_g=100\u00b0C \u00b7 UV-Stable', tMeltC: 232,
+      gc0: 3400, gc90: 780, qInv: '2.4e-2',
+      axis0Label: 'Along XY Beads', axis90Label: 'Across Z-Layers (60%)',
+      textureType: 'fdm', tgWidth: 10.0, tgDrop: 0.85,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 0.65, dTgPerWt: 4.2, hydSens: 0.16,
+      dTSun: 10, solarAlpha: 0.30, wAdh: 'Low H2O uptake (0.65 wt%)',
+      tierMae: { '1x': '0.0051 (-99.3%)', '2x': '0.0039 (-99.5%)', '3x': '0.0049 (-99.4%)' }, defaultTier: '2x',
+      note: 'Acrylate rubber replaces UV-sensitive butadiene: retains 96% strength in direct sun & low humidity degradation (24\u00b3 FFT-RVE + 2.58 KB FP16 AMLP).'
+    },
+    {
+      id: 'pa12_fdm', name: 'PA12 Nylon Unfilled (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#d6d3c4', anisotropic: true,
+      rho: 1020, E_gpa: 1.85, nu: 0.38,
+      sigma0: 52.0, sigma90: 33.8, ratio: 0.65,
+      tCharC: 48, tCharLabel: 'T_g=48\u00b0C \u00b7 Hygroscopic!', tMeltC: 178,
+      gc0: 6800, gc90: 2600, qInv: '2.8e-2',
+      axis0Label: 'Along XY Beads', axis90Label: 'Across Z-Layers (65%)',
+      textureType: 'fdm', tgWidth: 9.0, tgDrop: 0.80,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 2.2, dTgPerWt: 11.5, hydSens: 0.55,
+      dTSun: 7, solarAlpha: 0.25, wAdh: '2.2 wt% H2O (-25\u00b0C T_g!)',
+      tierMae: { '1x': '0.0042 (-99.5%)', '2x': '0.0041 (-99.5%)', '3x': '0.0046 (-99.4%)' }, defaultTier: '3x',
+      note: 'Amide H-bonding absorbs up to 2.2 wt% H2O, shifting T_g down by ~25\u00b0C and cutting 85% RH Z-strength by 39% (28.9 \u2192 17.6 MPa in 24\u00b3 FFT-RVE).'
+    },
+    {
+      id: 'pa_cf_fdm', name: 'PA12-CF Carbon Nylon (FDM)', category: 'printing', catLabel: '3D Print',
       badgeClass: 'badge-aniso', color: '#334155', anisotropic: true,
-      rho: 1200, E_gpa: 7.5, nu: 0.34,
+      rho: 1200, E_gpa: 7.50, nu: 0.34,
       sigma0: 95.0, sigma90: 35.0, ratio: 0.37,
-      tCharC: 70, tCharLabel: 'T_g = 70\u00b0C', tMeltC: 190,
+      tCharC: 70, tCharLabel: 'T_g=70\u00b0C \u00b7 15 wt% CF', tMeltC: 190,
       gc0: 5200, gc90: 480, qInv: '1.2e-2',
       axis0Label: 'Along CF Beads', axis90Label: 'Z-Delamination (37%)',
-      textureType: 'fdm', tgWidth: 14, tgDrop: 0.58,
-      note: 'Chopped carbon fibers stiffen XY to 7.5 GPa / 95 MPa while Z-layers drop to 35 MPa (37% delamination anisotropy!).'
+      textureType: 'fdm', tgWidth: 12.0, tgDrop: 0.65,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 1.8, dTgPerWt: 10.5, hydSens: 0.58,
+      dTSun: 41, solarAlpha: 0.94, wAdh: '81.8 mJ/m\u00b2 (PA12/Graphene)',
+      tierMae: { '1x': '0.0050 (-99.4%)', '2x': '0.0033 (-99.5%)', '3x': '0.0043 (-99.4%)' }, defaultTier: '1x',
+      note: 'MACE-MPA-0 PA12/Graphene (81.8 mJ/m\u00b2) + 24\u00b3 FFT-RVE: XY fibers hit 7.5 GPa / 95 MPa while Z-layers delaminate at 35 MPa (37%) and black CF heats +41\u00b0C in sun.'
+    },
+    {
+      id: 'pc_fdm', name: 'Polycarbonate PC High-Tg (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#93c5fd', anisotropic: true,
+      rho: 1200, E_gpa: 2.40, nu: 0.37,
+      sigma0: 65.0, sigma90: 36.4, ratio: 0.56,
+      tCharC: 147, tCharLabel: 'T_g=147\u00b0C \u00b7 T_m=267\u00b0C', tMeltC: 267,
+      gc0: 5800, gc90: 1350, qInv: '1.6e-2',
+      axis0Label: 'Along XY Beads', axis90Label: 'Across Z-Layers (56%)',
+      textureType: 'fdm', tgWidth: 11.0, tgDrop: 0.84,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 0.90, dTgPerWt: 9.5, hydSens: 0.68,
+      dTSun: 7, solarAlpha: 0.25, wAdh: 'High-T_g, steam-void sensitive',
+      tierMae: { '1x': '0.0051 (-99.3%)', '2x': '0.0047 (-99.4%)', '3x': '0.0056 (-99.3%)' }, defaultTier: '3x',
+      note: 'Engineering polycarbonate survives 140\u00b0C service & retains 96% in sunlight, but carbonate hydrolysis in wet spools slashes Z-strength (30.1 \u2192 21.5 MPa).'
+    },
+    {
+      id: 'tpu_95a_fdm', name: 'TPU 95A Flexible Elastomer (FDM)', category: 'printing', catLabel: '3D Print',
+      badgeClass: 'badge-aniso', color: '#475569', anisotropic: true, isElastomer: true,
+      rho: 1210, E_gpa: 0.085, nu: 0.46,
+      sigma0: 38.0, sigma90: 32.3, ratio: 0.85,
+      tCharC: -28, tCharLabel: 'T_g=-28\u00b0C \u00b7 T_m=192\u00b0C', tMeltC: 192,
+      gc0: 14000, gc90: 9800, qInv: '6.5e-2',
+      axis0Label: 'Along XY Elastomer', axis90Label: 'Strong Z-Weld (85%)',
+      textureType: 'fdm', tgWidth: 14.0, tgDrop: 0.35,
+      tgColdCrystC: 0, crystBump: 0.0, hygroSat: 1.6, dTgPerWt: 5.0, hydSens: 0.30,
+      dTSun: 41, solarAlpha: 0.94, wAdh: 'MACE-OFF23 \u03bd=0.475 rubber',
+      tierMae: { '1x': '0.0108 (-98.8%)', '2x': '0.0105 (-98.8%)', '3x': '0.0119 (-98.6%)' }, defaultTier: '2x',
+      note: 'MACE-OFF23 elastomer (\u03bd = 0.475, -45.2 kJ/mol H2O) + 24\u00b3 FFT-RVE: highest FDM Z-layer fusion (85% Z/XY) & huge tear toughness (9.8 kJ/m\u00b2 Z).'
     },
 
     // --- WOOD (2) ---
@@ -2561,7 +2773,11 @@ python paper/reproduce_all.py --self-check</pre>
     }
   ];
 
-  const ANISO_PRESETS = ['pla_fdm', 'petg_fdm', 'abs_fdm', 'pa_cf_fdm', 'oak_wood', 'spruce_wood', 'nmc811_cathode'];
+  const ANISO_PRESETS = [
+    'pla_fdm', 'pla_white_tio2_fdm', 'pla_matte_fdm', 'pla_silk_fdm', 'pla_black_cb_fdm',
+    'petg_fdm', 'abs_fdm', 'asa_fdm', 'pa12_fdm', 'pa_cf_fdm', 'pc_fdm', 'tpu_95a_fdm',
+    'oak_wood', 'spruce_wood', 'nmc811_cathode'
+  ];
 
   /* ===================================================================== */
   /* 2. SIX SILOS INTERACTIVE STORY                                        */
@@ -2823,12 +3039,15 @@ python paper/reproduce_all.py --self-check</pre>
   }
 
   /* ===================================================================== */
-  /* 4. LIVE INTERACTIVE ANISOTROPY STRENGTH LAB + 19 MATERIAL CARDS       */
+  /* 4. LIVE INTERACTIVE ANISOTROPY, HUMIDITY & COLOR LAB + 27 CARDS       */
   /* ===================================================================== */
   const labState = {
     matId: 'pla_fdm',
     angleDeg: 0,
     tempC: 22,
+    rhPct: 0,
+    sunlight: false,
+    tier: '2x',
     sweeping: false,
     sweepDir: 1,
     activeCat: 'all'
@@ -2841,52 +3060,99 @@ python paper/reproduce_all.py --self-check</pre>
     return MATERIALS[0];
   }
 
-  // Computes directional strength, modulus, AMLP residual r_y, and fracture toughness
-  // directly from AMLP input #14: u = (n . e_max)^2 = sin^2(theta) and thermal softening.
-  function evalAmlpStrength(mat, angleDeg, tempC) {
+  // Computes directional strength, modulus, AMLP residual r_y, ALUT solid fraction (1 - f_liq),
+  // moisture-shifted T_g(RH), PLA cold crystallization, and color photothermal heating.
+  function evalAmlpStrength(mat, angleDeg, tempC, rhPct, sunlightOn) {
+    const rh = (typeof rhPct === 'number' ? rhPct : 0) / 100.0;
+    const sunOn = Boolean(sunlightOn);
     const rad = (angleDeg * Math.PI) / 180;
-    const u = Math.sin(rad) * Math.sin(rad); // (n . e_max)^2
+    const u = Math.sin(rad) * Math.sin(rad); // AMLP input #14: (n . e_max)^2
 
-    // Thermal softening factor (sharp sigmoid around T_g for polymers; mild thermal slope for wood/metals/ceramics)
+    const dTSun = (sunOn && mat.category === 'printing') ? (mat.dTSun || 10) : 0;
+    const effTempC = tempC + dTSun;
+    const wH2O = (mat.category === 'printing') ? ((mat.hygroSat || 1.0) * Math.pow(rh, 1.35)) : (mat.category === 'wood' ? (rh * 24.0) : 0.0);
+    const tgEffC = (mat.category === 'printing') ? (mat.tCharC - (mat.dTgPerWt || 6.5) * wH2O) : mat.tCharC;
+
     let thermFactor = 1.0;
     let thermModFactor = 1.0;
+    let solidFrac = 1.0;
+    let moistFactor = 1.0;
     let statusText = 'STRONG AXIS \u00b7 SAFE';
-    let statusTone = 'ok'; // ok, warn, danger
+    let statusTone = 'ok';
 
     if (mat.category === 'printing') {
-      const w = mat.tgWidth || 10;
-      const drop = mat.tgDrop || 0.84;
-      const sig = 1 / (1 + Math.exp(-(tempC - mat.tCharC) / (w * 0.55)));
-      thermFactor = 1.0 - drop * sig;
-      thermModFactor = 1.0 - (drop + 0.06) * sig;
-      if (tempC >= mat.tCharC + 8) {
-        statusText = 'ABOVE T_g \u00b7 RUBBERY / WARP';
+      const w = mat.tgWidth || 8.0;
+      const drop = mat.tgDrop || 0.88;
+      if (mat.isElastomer) {
+        // TPU 95A is already above T_g (-28 C) at room temperature
+        const soft = Math.max(0, (effTempC - 20) / Math.max(120, mat.tMeltC - 20));
+        thermFactor = Math.max(0.28, 1.0 - 0.58 * soft);
+        thermModFactor = Math.max(0.25, 1.0 - 0.52 * soft);
+      } else {
+        const sigTg = 1.0 / (1.0 + Math.exp(-(effTempC - tgEffC) / (w * 0.72)));
+        thermFactor = 1.0 - drop * sigTg;
+        thermModFactor = 1.0 - Math.min(0.93, drop + 0.04) * sigTg;
+        // Real PLA cold-crystallization stiffening bump (~95-130 C) before melting!
+        if (mat.crystBump && mat.crystBump > 0 && effTempC > tgEffC + 8) {
+          const zcc = (effTempC - (mat.tgColdCrystC || 105)) / 18.0;
+          const bump = mat.crystBump * Math.exp(-0.5 * zcc * zcc);
+          thermFactor += 0.75 * bump;
+          thermModFactor += bump;
+        }
+      }
+
+      // True ALUT melting solid fraction (1 - f_liq): cleanly melts to 0.0 MPa liquid at T_m!
+      const sigTm = 1.0 / (1.0 + Math.exp(-(effTempC - (mat.tMeltC - 7.0)) / 4.8));
+      solidFrac = Math.max(0.0, 1.0 - sigTm);
+      if (solidFrac < 0.015) solidFrac = 0.0;
+
+      // Moisture plasticization + hydrolytic Z-weld knockdown (Stage 1 MACE-OFF23 + Stage 2 24^3 FFT-RVE)
+      const hydSens = mat.hydSens || 0.35;
+      moistFactor = Math.max(0.45, 1.0 - rh * hydSens * (0.22 + 0.42 * u));
+
+      if (solidFrac < 0.12) {
+        statusText = 'MOLTEN LIQUID \u00b7 MELTED (f_liq \u2192 1)';
         statusTone = 'danger';
-      } else if (tempC >= mat.tCharC - 10) {
+      } else if (solidFrac < 0.85) {
+        statusText = 'MELTING TRANSITION (NEAR T_m)';
+        statusTone = 'danger';
+      } else if (!mat.isElastomer && effTempC >= tgEffC + 6) {
+        statusText = (mat.crystBump > 0 && effTempC >= 92 && effTempC <= 130)
+          ? 'ABOVE T_g \u00b7 COLD-CRYSTAL RUBBERY'
+          : 'ABOVE T_g \u00b7 RUBBERY / WARP';
+        statusTone = 'danger';
+      } else if (!mat.isElastomer && effTempC >= tgEffC - 10) {
         statusText = 'NEAR T_g \u00b7 SOFTENING';
+        statusTone = 'warn';
+      } else if (rh >= 0.65 && hydSens >= 0.40) {
+        statusText = 'HUMID SPOOL \u00b7 MOISTURE KNOCKDOWN';
         statusTone = 'warn';
       }
     } else if (mat.category === 'wood') {
-      const slope = Math.max(0, tempC - 20) / 160;
-      thermFactor = 1.0 - 0.36 * slope;
-      thermModFactor = 1.0 - 0.28 * slope;
-      if (tempC >= 145) {
+      const slope = Math.max(0, effTempC - 20) / 220;
+      const mcSoft = 1.0 - 0.24 * Math.max(0, rh - 0.35);
+      thermFactor = (1.0 - 0.40 * slope) * mcSoft;
+      thermModFactor = (1.0 - 0.32 * slope) * mcSoft;
+      if (effTempC >= 180) {
+        statusText = 'PYROLYSIS / CHARRING RISK';
+        statusTone = 'danger';
+      } else if (effTempC >= 135) {
         statusText = 'THERMAL DEGRADATION';
         statusTone = 'warn';
       }
     } else if (mat.category === 'battery') {
-      const slope = Math.max(0, tempC - 20) / 160;
-      thermFactor = 1.0 - 0.24 * slope;
-      thermModFactor = 1.0 - 0.16 * slope;
-      if (tempC >= 150) {
-        statusText = 'EXOTHERMIC WATCH (>470K)';
+      const slope = Math.max(0, effTempC - 20) / 220;
+      thermFactor = 1.0 - 0.28 * slope;
+      thermModFactor = 1.0 - 0.20 * slope;
+      if (effTempC >= 185) {
+        statusText = 'THERMAL RUNAWAY (>460 K)';
         statusTone = 'danger';
-      } else if (tempC >= 110) {
+      } else if (effTempC >= 120) {
         statusText = 'ELEVATED SEI / STRESS';
         statusTone = 'warn';
       }
     } else if (mat.id === 'water') {
-      if (tempC >= 100) {
+      if (effTempC >= 100) {
         statusText = 'STEAM VAPOR PHASE';
         statusTone = 'warn';
       } else {
@@ -2894,39 +3160,47 @@ python paper/reproduce_all.py --self-check</pre>
         statusTone = 'ok';
       }
     } else {
-      const slope = Math.max(0, tempC - 20) / Math.max(400, mat.tMeltC);
+      const slope = Math.max(0, effTempC - 20) / Math.max(400, mat.tMeltC);
       thermFactor = Math.max(0.65, 1.0 - 0.35 * slope);
       thermModFactor = Math.max(0.75, 1.0 - 0.22 * slope);
     }
 
-    // Smooth Hankinson / AMLP exponential-integrator directional yield curve
-    // Matches exact endpoints sigma0 (u=0) and sigma90 (u=1)
+    // Smooth directional yield curve matching exact endpoints sigma0 (0 deg) and sigma90 (90 deg)
     let dirFactor = 1.0;
     if (mat.sigma0 > 0) {
       const r = mat.sigma90 / mat.sigma0;
       if (mat.category === 'wood') {
-        // Hankinson-like sharp cross-grain cleavage drop encoded by AMLP
         const nExp = 1.85;
         const c = Math.cos(rad), s = Math.sin(rad);
         dirFactor = r / (r * Math.pow(Math.abs(c), nExp) + Math.pow(Math.abs(s), nExp));
       } else {
-        // Smooth (n . e_max)^2 anisotropy curve (FDM Z-layers & NMC811 c-axis)
         dirFactor = 1.0 - (1.0 - r) * Math.pow(u, 0.88);
       }
     }
 
+    // Separate AMLP directional+humidity residual (clamped [-0.75, +3.0] for structural stability)
+    // from ALUT thermal softening & true solid->liquid melting (1 - f_liq) so polymers melt cleanly to 0 MPa!
     const sigmaBackbone = mat.sigmaBackbone || mat.sigma0;
-    const rawSigma = mat.sigma0 * dirFactor * thermFactor;
-    // Exact GLSL shader clamp (common_3d.glsl:716): scaleR = max(1 + clamp(r_y, -0.75, 3.0), 0.25) -> [0.25, 4.0] (16.0x max ratio)
-    const rawScale = sigmaBackbone > 0 ? (rawSigma / sigmaBackbone) : 0;
-    const r_y = sigmaBackbone > 0 ? Math.max(-0.75, Math.min(3.0, rawScale - 1.0)) : 0.0;
-    const scaleR = sigmaBackbone > 0 ? Math.max(1.0 + r_y, 0.25) : 0.0;
-    const sigmaEff = sigmaBackbone * scaleR;
-    const eEff = mat.E_gpa * Math.max(thermModFactor, 0.08) * (mat.category === 'wood' ? (1 - 0.85 * u) : (mat.anisotropic ? (1 - 0.28 * u) : 1.0));
-    const gcEff = mat.gc0 + (mat.gc90 - mat.gc0) * u;
+    let sigmaEff = 0.0;
+    let r_y = 0.0;
+    if (mat.sigma0 > 0 && sigmaBackbone > 0) {
+      if (mat.category === 'printing') {
+        const dirMoistScale = (mat.sigma0 * dirFactor * moistFactor) / sigmaBackbone;
+        r_y = Math.max(-0.75, Math.min(3.0, dirMoistScale - 1.0));
+        const amlpScale = Math.max(1.0 + r_y, 0.25);
+        sigmaEff = sigmaBackbone * amlpScale * thermFactor * solidFrac;
+      } else {
+        const rawScale = (mat.sigma0 * dirFactor * thermFactor) / sigmaBackbone;
+        r_y = Math.max(-0.75, Math.min(3.0, rawScale - 1.0));
+        sigmaEff = sigmaBackbone * Math.max(1.0 + r_y, 0.25) * solidFrac;
+      }
+    }
 
-    // Update failure badge for directional cleavage when room-temp
-    if (statusTone === 'ok' && mat.anisotropic) {
+    const eDir = mat.category === 'wood' ? (1 - 0.85 * u) : (mat.anisotropic ? (1 - 0.28 * u) : 1.0);
+    const eEff = mat.E_gpa * Math.max(thermModFactor, 0.02) * moistFactor * eDir * Math.pow(solidFrac, 1.5);
+    const gcEff = (mat.gc0 + (mat.gc90 - mat.gc0) * u) * moistFactor * solidFrac;
+
+    if (statusTone === 'ok' && mat.anisotropic && solidFrac > 0.85) {
       const pct = mat.sigma0 > 0 ? (sigmaEff / mat.sigma0) : 1;
       if (pct < 0.30) {
         statusText = mat.category === 'wood' ? 'CROSS-GRAIN SPLIT RISK' : 'SEVERE Z-DELAMINATION';
@@ -2944,6 +3218,12 @@ python paper/reproduce_all.py --self-check</pre>
       u: u,
       dirFactor: dirFactor,
       thermFactor: thermFactor,
+      solidFrac: solidFrac,
+      moistFactor: moistFactor,
+      effTempC: effTempC,
+      dTSun: dTSun,
+      wH2O: wH2O,
+      tgEffC: tgEffC,
       r_y: r_y,
       sigma: sigmaEff,
       retentionPct: mat.sigma0 > 0 ? (sigmaEff / mat.sigma0) * 100 : 100,
@@ -2956,20 +3236,66 @@ python paper/reproduce_all.py --self-check</pre>
 
   function renderAnisoLab() {
     const mat = getMaterial(labState.matId);
-    const res = evalAmlpStrength(mat, labState.angleDeg, labState.tempC);
+    const res = evalAmlpStrength(mat, labState.angleDeg, labState.tempC, labState.rhPct, labState.sunlight);
 
-    // Update header & labels
+    // Header & control labels
     document.getElementById('labMatTitle').textContent =
       mat.name + ' \u2014 ' + mat.axis0Label + ' vs. ' + mat.axis90Label;
     document.getElementById('angleVal').textContent =
       labState.angleDeg + '\u00b0 (' + (labState.angleDeg < 20 ? mat.axis0Label : (labState.angleDeg > 70 ? mat.axis90Label : 'Mixed Angle')) + ')';
+    const tempExtra = res.dTSun > 0 ? (' \u2192 ' + Math.round(res.effTempC) + '\u00b0C in sun') : '';
     document.getElementById('tempVal').textContent =
-      labState.tempC + '\u00b0C (' + Math.round(labState.tempC + 273.15) + ' K)';
-    document.getElementById('tempRefMark').textContent = mat.tCharLabel;
+      labState.tempC + '\u00b0C (' + Math.round(labState.tempC + 273.15) + ' K)' + tempExtra;
+    document.getElementById('tempRefMark').textContent =
+      mat.category === 'printing'
+        ? ('T_g(RH)=' + res.tgEffC.toFixed(0) + '\u00b0C \u00b7 T_m=' + mat.tMeltC + '\u00b0C')
+        : mat.tCharLabel;
+
+    // Humidity readout
+    document.getElementById('rhVal').textContent =
+      mat.category === 'printing'
+        ? (labState.rhPct + '% RH (' + res.wH2O.toFixed(2) + ' wt% H2O)')
+        : (mat.category === 'wood' ? (labState.rhPct + '% RH (' + (res.wH2O).toFixed(1) + '% MC)') : (labState.rhPct + '% RH (N/A)'));
+    document.getElementById('rhRefMark').textContent =
+      mat.category === 'printing'
+        ? ('T_g shift: ' + (res.tgEffC - mat.tCharC).toFixed(1) + '\u00b0C')
+        : 'Active for FDM polymers & wood';
+
+    // Sunlight toggle button
+    const sunBtn = document.getElementById('btnSunlight');
+    if (sunBtn) {
+      const sunDelta = mat.category === 'printing' ? (mat.dTSun || 10) : 0;
+      sunBtn.classList.toggle('active', labState.sunlight && sunDelta > 0);
+      sunBtn.setAttribute('aria-pressed', labState.sunlight ? 'true' : 'false');
+      sunBtn.textContent = labState.sunlight && sunDelta > 0
+        ? ('\u2600 Direct Sun (+' + sunDelta + '\u00b0C, \u03b1=' + (mat.solarAlpha || 0.3).toFixed(2) + ')')
+        : ('\u2600 Indoor Shade (+0\u00b0C' + (sunDelta > 0 ? ' \u00b7 Click +' + sunDelta + '\u00b0C' : '') + ')');
+    }
+
+    // FP16 Binary Tier readout
+    const tierInfoMap = {
+      '1x': { bytes: '1,520 B', arch: '16\u00b2', smem: '3.2%', file: 'kinetics_mlp_1x.bin' },
+      '2x': { bytes: '2,576 B', arch: '24\u00b2', smem: '5.4%', file: 'kinetics_mlp_2x.bin' },
+      '3x': { bytes: '3,888 B', arch: '32\u00b2', smem: '8.1%', file: 'kinetics_mlp_3x.bin' }
+    };
+    const tInfo = tierInfoMap[labState.tier] || tierInfoMap['1x'];
+    document.querySelectorAll('#tierChips .tier-chip').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-tier') === labState.tier);
+    });
+    const tierMaeEl = document.getElementById('tierMaeVal');
+    const tierNoteEl = document.getElementById('tierNote');
+    if (mat.tierMae && mat.tierMae[labState.tier]) {
+      tierMaeEl.textContent = 'r_y MAE ' + mat.tierMae[labState.tier];
+      tierNoteEl.textContent = tInfo.smem + ' of 48 KB GPU SMEM \u00b7 ' + (mat.wAdh || '24\u00b3 FFT-RVE distilled');
+    } else {
+      tierMaeEl.textContent = mat.hasBinary === false ? 'Scalar JSON' : '1,520 B ABI v1';
+      tierNoteEl.textContent = tInfo.smem + ' of 48 KB GPU SMEM \u00b7 Auto-dispatched from ABI v1 header';
+    }
+
     document.getElementById('labCardPath').textContent =
       mat.hasBinary === false
-        ? ('cards/' + mat.id + '/card.json scalar profile (17/19 cards carry binary ALUT+AMLP)')
-        : ('cards/' + mat.id + '/kinetics_mlp.bin (1,520 B FP16)');
+        ? ('cards/' + mat.id + '/card.json scalar profile (25/27 cards carry binary ALUT+AMLP)')
+        : ('cards/' + mat.id + '/' + (mat.tierMae ? tInfo.file : 'kinetics_mlp.bin') + ' (' + (mat.tierMae ? tInfo.bytes : '1,520 B') + ' FP16)');
 
     // Regime badge
     const badge = document.getElementById('regimeBadge');
@@ -2990,15 +3316,19 @@ python paper/reproduce_all.py --self-check</pre>
 
     // Telemetry readouts
     document.getElementById('teleSigma').textContent =
-      mat.sigma0 > 0 ? res.sigma.toFixed(1) + ' MPa' : 'Fluid (0 MPa)';
+      mat.sigma0 > 0
+        ? (res.solidFrac < 0.02 ? '0.0 MPa (Molten)' : (res.sigma.toFixed(1) + ' MPa'))
+        : 'Fluid (0 MPa)';
     document.getElementById('teleRetention').textContent =
-      mat.sigma0 > 0 ? res.retentionPct.toFixed(0) + '% of 0\u00b0 room strength (' + mat.sigma0 + ' MPa)' : 'Tait EOS bulk pressure';
+      mat.sigma0 > 0
+        ? (res.retentionPct.toFixed(0) + '% of 0\u00b0 dry room (' + mat.sigma0 + ' MPa) \u00b7 f_sol=' + res.solidFrac.toFixed(2))
+        : 'Tait EOS bulk pressure';
     document.getElementById('teleDot').textContent = res.u.toFixed(3);
     document.getElementById('teleRy').textContent =
       'Yield residual r_y = ' + (res.r_y >= 0 ? '+' : '') + res.r_y.toFixed(3) +
       (mat.sigmaBackbone ? (' (backbone ' + mat.sigmaBackbone + ' MPa)') : '');
     const isFluidK = Boolean(mat.K_gpa && mat.E_gpa === 0);
-    document.getElementById('teleELabel').textContent = isFluidK ? 'Bulk Modulus K' : 'Effective Modulus E(T)';
+    document.getElementById('teleELabel').textContent = isFluidK ? 'Bulk Modulus K' : 'Effective Modulus E(T, RH)';
     document.getElementById('teleE').textContent = isFluidK
       ? (mat.K_gpa.toFixed(2) + ' GPa (E = 0 fluid)')
       : (res.E_gpa >= 1 ? res.E_gpa.toFixed(2) + ' GPa' : (res.E_gpa * 1000).toFixed(0) + ' MPa');
@@ -3007,7 +3337,7 @@ python paper/reproduce_all.py --self-check</pre>
     document.getElementById('teleGc').textContent =
       mat.gc0 > 0 ? (res.Gc >= 1000 ? (res.Gc / 1000).toFixed(2) + ' kJ/m\u00b2' : res.Gc.toFixed(0) + ' J/m\u00b2') : 'Q\u207b\u00b9 = ' + mat.qInv;
     document.getElementById('teleExtra').textContent =
-      'Q\u207b\u00b9 = ' + mat.qInv + ' \u00b7 ' + (mat.anisotropic ? ('0\u00b0: ' + mat.sigma0 + ' vs 90\u00b0: ' + mat.sigma90 + ' MPa') : 'Isotropic solid/fluid');
+      mat.wAdh ? mat.wAdh : ('Q\u207b\u00b9 = ' + mat.qInv + ' \u00b7 ' + (mat.anisotropic ? ('0\u00b0: ' + mat.sigma0 + ' vs 90\u00b0: ' + mat.sigma90 + ' MPa') : 'Isotropic solid/fluid'));
 
     // Sync active preset pills
     document.querySelectorAll('#anisoPills .aniso-pill').forEach(function (p) {
@@ -3091,15 +3421,15 @@ python paper/reproduce_all.py --self-check</pre>
 
     const refMax = Math.max(mat.sigma0, 1);
 
-    // Ghost room-temperature envelope (dashed reference when heated)
-    if (labState.tempC > 30 && mat.sigma0 > 0) {
+    // Ghost dry room-temperature envelope (dashed reference when heated, humid, or in sunlight)
+    if ((labState.tempC > 30 || labState.rhPct > 5 || labState.sunlight) && mat.sigma0 > 0) {
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       for (let deg = 0; deg <= 360; deg += 3) {
-        const eff = evalAmlpStrength(mat, deg, 22);
+        const eff = evalAmlpStrength(mat, deg, 22, 0, false);
         const r = maxR * (eff.sigma / refMax);
         const rad = (deg * Math.PI) / 180;
         const px = cx + Math.cos(rad) * r;
@@ -3111,11 +3441,11 @@ python paper/reproduce_all.py --self-check</pre>
       ctx.restore();
     }
 
-    // Active Temperature Polar Strength Envelope
+    // Active Temperature + Humidity + Sunlight Polar Strength Envelope
     if (mat.sigma0 > 0) {
       ctx.beginPath();
       for (let deg = 0; deg <= 360; deg += 3) {
-        const eff = evalAmlpStrength(mat, deg, labState.tempC);
+        const eff = evalAmlpStrength(mat, deg, labState.tempC, labState.rhPct, labState.sunlight);
         const r = maxR * (eff.sigma / refMax);
         const rad = (deg * Math.PI) / 180;
         const px = cx + Math.cos(rad) * r;
@@ -3185,10 +3515,10 @@ python paper/reproduce_all.py --self-check</pre>
     ctx.font = '700 11px ui-monospace, Consolas, monospace';
     ctx.textAlign = 'right';
     ctx.fillText('\u03b8 = ' + labState.angleDeg + '\u00b0  |  \u03c3 = ' + (mat.sigma0 > 0 ? res.sigma.toFixed(1) + ' MPa' : '0 MPa'), W - 14, 24);
-    if (labState.tempC > 30 && mat.sigma0 > 0) {
+    if ((labState.tempC > 30 || labState.rhPct > 5 || labState.sunlight) && mat.sigma0 > 0) {
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 9.5px ui-monospace, Consolas, monospace';
-      ctx.fillText('Dashed = 22\u00b0C baseline', W - 14, H - 12);
+      ctx.fillText('Dashed = 22\u00b0C dry baseline', W - 14, H - 12);
     }
   }
 
@@ -3226,7 +3556,7 @@ python paper/reproduce_all.py --self-check</pre>
 
     const maxSigma = Math.max(mat.sigma0 * 1.18, 10);
     const maxStrainPct = mat.category === 'ceramics' || mat.category === 'battery' ? 0.6 :
-                         (mat.category === 'wood' ? 2.5 : (mat.category === 'printing' ? 8.0 : 10.0));
+                         (mat.category === 'wood' ? 2.5 : (mat.isElastomer ? 45.0 : (mat.category === 'printing' ? 8.0 : 10.0)));
 
     // Y ticks
     ctx.fillStyle = '#94a3b8';
@@ -3253,16 +3583,40 @@ python paper/reproduce_all.py --self-check</pre>
     ctx.fillText('Stress \u03c3 (MPa)', 0, 0);
     ctx.restore();
 
-    function plotCurve(effObj, strokeCol, dashed, labelTxt) {
+    // Smooth continuous ductility model keyed strictly to each curve's OWN angle & temp
+    // (fixes both the discontinuous 25->31 deg White Oak jump AND keeps the 0 deg dashed baseline fixed!)
+    function plotCurve(effObj, curveAngleDeg, curveTempC, strokeCol, dashed, labelTxt) {
       if (mat.sigma0 <= 0) return;
-      const eMpa = Math.max(effObj.E_gpa * 1000, 120);
+      if (effObj.solidFrac < 0.02 || effObj.sigma < 0.05) {
+        if (!dashed) {
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = '700 12.5px ui-monospace, Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('MOLTEN POLYMER MELT (f_liq = 1.00 \u00b7 \u03c3 = 0.0 MPa)', padL + pw / 2, padT + ph / 2);
+        }
+        return;
+      }
+
+      const eMpa = Math.max(effObj.E_gpa * 1000, 15);
       const epsY = Math.min((effObj.sigma / eMpa) * 100, maxStrainPct * 0.55);
-      // Ductility shrinks drastically along weak Z/cross-grain or brittle cleavage
-      const isBrittle = (mat.category === 'ceramics' || mat.category === 'battery' ||
-        (mat.category === 'wood' && labState.angleDeg > 25) ||
-        (mat.id === 'fe_ti') ||
-        (mat.category === 'printing' && labState.angleDeg > 45 && labState.tempC < mat.tCharC));
-      const epsFail = isBrittle ? Math.min(epsY * 1.18, maxStrainPct * 0.85) : Math.min(epsY * 2.6 + maxStrainPct * 0.28, maxStrainPct * 0.92);
+      const radC = (curveAngleDeg * Math.PI) / 180;
+      const uC = Math.sin(radC) * Math.sin(radC);
+
+      // Continuous brittleness blend in [0, 1] — zero sudden jump!
+      let brittleFrac = 0.0;
+      if (mat.category === 'ceramics' || mat.category === 'battery' || mat.id === 'fe_ti') {
+        brittleFrac = 1.0;
+      } else if (mat.category === 'wood') {
+        // Smooth fiber-to-cleavage transition across u = sin^2(theta): 0 at 0 deg, 0.5 around ~26 deg, 1.0 by ~45 deg
+        brittleFrac = Math.min(1.0, Math.pow(uC / 0.36, 1.35));
+      } else if (mat.category === 'printing' && !mat.isElastomer) {
+        const glassyWeight = 1.0 / (1.0 + Math.exp((curveTempC - effObj.tgEffC) / 6.0));
+        brittleFrac = glassyWeight * Math.min(1.0, Math.pow(uC / 0.55, 1.15));
+      }
+
+      const epsFailBrittle = Math.min(epsY * 1.18, maxStrainPct * 0.85);
+      const epsFailDuctile = Math.min(epsY * 2.5 + maxStrainPct * 0.28, maxStrainPct * 0.92);
+      const epsFail = epsFailDuctile * (1.0 - brittleFrac) + epsFailBrittle * brittleFrac;
 
       ctx.save();
       if (dashed) ctx.setLineDash([5, 4]);
@@ -3271,6 +3625,7 @@ python paper/reproduce_all.py --self-check</pre>
       ctx.beginPath();
       const steps = 60;
       let peakX = padL, peakY = padT + ph;
+      let endSig = effObj.sigma;
       for (let i = 0; i <= steps; i++) {
         const eps = (epsFail * i) / steps;
         let sig = 0;
@@ -3278,12 +3633,11 @@ python paper/reproduce_all.py --self-check</pre>
           sig = (eps / Math.max(epsY, 0.001)) * effObj.sigma;
         } else {
           const post = (eps - epsY) / Math.max(epsFail - epsY, 0.001);
-          if (isBrittle) {
-            sig = effObj.sigma * Math.max(0.02, 1 - Math.pow(post, 0.55) * 0.96);
-          } else {
-            sig = effObj.sigma * (1 + 0.06 * Math.sin(post * Math.PI * 0.6) - 0.22 * post * post);
-          }
+          const sigBrittle = effObj.sigma * Math.max(0.02, 1.0 - Math.pow(post, 0.60) * 0.96);
+          const sigDuctile = effObj.sigma * (1.0 + 0.05 * Math.sin(post * Math.PI * 0.6) - 0.20 * post * post);
+          sig = sigDuctile * (1.0 - brittleFrac) + sigBrittle * brittleFrac;
         }
+        endSig = sig;
         const px = padL + (eps / maxStrainPct) * pw;
         const py = padT + ph - (Math.min(sig, maxSigma) / maxSigma) * ph;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -3295,10 +3649,9 @@ python paper/reproduce_all.py --self-check</pre>
       ctx.restore();
 
       if (!dashed) {
-        // Mark yield / snap point
         const failX = padL + (epsFail / maxStrainPct) * pw;
-        const failY = padT + ph - (isBrittle ? 4 : (effObj.sigma * 0.84 / maxSigma) * ph);
-        ctx.fillStyle = isBrittle ? '#f87171' : '#34d399';
+        const failY = padT + ph - (Math.min(endSig, maxSigma) / maxSigma) * ph;
+        ctx.fillStyle = brittleFrac > 0.65 ? '#f87171' : (brittleFrac > 0.25 ? '#fbbf24' : '#34d399');
         ctx.beginPath(); ctx.arc(peakX, peakY, 5, 0, Math.PI * 2); ctx.fill();
 
         ctx.fillStyle = '#ffffff';
@@ -3308,7 +3661,6 @@ python paper/reproduce_all.py --self-check</pre>
         const tagY = Math.max(peakY - 8, padT + 18);
         ctx.fillText(labelTxt, tagX, tagY);
 
-        // Fracture marker X
         ctx.strokeStyle = '#f87171';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -3316,19 +3668,21 @@ python paper/reproduce_all.py --self-check</pre>
         ctx.moveTo(failX + 5, failY - 5); ctx.lineTo(failX - 5, failY + 5);
         ctx.stroke();
 
-        ctx.fillStyle = isBrittle ? '#fca5a5' : '#6ee7b7';
+        const modeTxt = brittleFrac > 0.65 ? 'BRITTLE SNAP / DELAMINATION' :
+                        (brittleFrac > 0.25 ? 'MIXED SHEAR / QUASI-BRITTLE' : 'DUCTILE YIELD / PLASTIC FLOW');
+        ctx.fillStyle = brittleFrac > 0.65 ? '#fca5a5' : (brittleFrac > 0.25 ? '#fde68a' : '#6ee7b7');
         ctx.font = '700 10px ui-monospace, Consolas, monospace';
         ctx.textAlign = 'right';
-        ctx.fillText(isBrittle ? 'BRITTLE SNAP / DELAMINATION' : 'DUCTILE YIELD / PLASTIC FLOW', W - 20, 24);
+        ctx.fillText(modeTxt, W - 20, 24);
       }
     }
 
-    // Reference 0-deg room curve (dashed)
-    const ref0 = evalAmlpStrength(mat, 0, 22);
+    // Reference 0-deg dry room curve (dashed) — ALWAYS anchored to 0 deg, 22 C, 0% RH!
+    const ref0 = evalAmlpStrength(mat, 0, 22, 0, false);
     if (mat.sigma0 > 0) {
-      plotCurve(ref0, 'rgba(148,163,184,0.45)', true, '');
+      plotCurve(ref0, 0, 22, 'rgba(148,163,184,0.45)', true, '');
       const col = res.statusTone === 'danger' ? '#f87171' : (res.statusTone === 'warn' ? '#fbbf24' : '#34d399');
-      plotCurve(res, col, false, res.sigma.toFixed(1) + ' MPa @ ' + labState.angleDeg + '\u00b0');
+      plotCurve(res, labState.angleDeg, res.effTempC, col, false, res.sigma.toFixed(1) + ' MPa @ ' + labState.angleDeg + '\u00b0');
     } else {
       ctx.fillStyle = '#93c5fd';
       ctx.font = '700 13px ui-monospace, Consolas, monospace';
@@ -3418,9 +3772,12 @@ python paper/reproduce_all.py --self-check</pre>
       });
     });
 
-    // Sliders
+    // Sliders & new Humidity / Sunlight / FP16 Tier controls
     const angleSlider = document.getElementById('angleSlider');
     const tempSlider = document.getElementById('tempSlider');
+    const rhSlider = document.getElementById('rhSlider');
+    const sunBtn = document.getElementById('btnSunlight');
+
     angleSlider.addEventListener('input', function () {
       labState.sweeping = false;
       document.getElementById('btnSweepAngle').textContent = '\u25b6 Auto-Sweep 0\u00b0 \u2192 90\u00b0';
@@ -3430,6 +3787,24 @@ python paper/reproduce_all.py --self-check</pre>
     tempSlider.addEventListener('input', function () {
       labState.tempC = parseInt(tempSlider.value, 10);
       renderAnisoLab();
+    });
+    if (rhSlider) {
+      rhSlider.addEventListener('input', function () {
+        labState.rhPct = parseInt(rhSlider.value, 10);
+        renderAnisoLab();
+      });
+    }
+    if (sunBtn) {
+      sunBtn.addEventListener('click', function () {
+        labState.sunlight = !labState.sunlight;
+        renderAnisoLab();
+      });
+    }
+    document.querySelectorAll('#tierChips .tier-chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        labState.tier = btn.getAttribute('data-tier') || '2x';
+        renderAnisoLab();
+      });
     });
 
     // Auto-sweep button

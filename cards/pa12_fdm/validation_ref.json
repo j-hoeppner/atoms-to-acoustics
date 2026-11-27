@@ -1,0 +1,35 @@
+{
+  "abi_version": 1,
+  "card_id": "pa12_fdm",
+  "reference_composition_wt_pct": 0.0,
+  "gates": {
+    "thermodynamics_sanity": {
+      "T_g_K": 321.0,
+      "T_m_K": 451.0,
+      "T_tol_K": 5.0,
+      "L_fusion_J_kg": 62000.0,
+      "c_p_293K_J_kgK": 1700.0,
+      "H_T_strictly_monotonic": true,
+      "T_inv_roundtrip_max_err_K": 5.0,
+      "phase_sum_tol": 0.02
+    },
+    "elastic_waves_3d": {
+      "c0_bar_m_s": 1346.75,
+      "cp_uniaxial_m_s": 1842.62,
+      "cs_shear_m_s": 810.65,
+      "specific_acoustic_c0_over_rho": 1.3203,
+      "wave_speed_rel_tol": 0.015,
+      "momentum_drift_max": 0.001,
+      "energy_drift_max": 0.02
+    },
+    "anisotropic_fdm_layer_3d": {
+      "sigma_XY_Pa": 52000000.0,
+      "sigma_Z_Pa": 33800000.0,
+      "z_to_xy_ratio": 0.65,
+      "Gc_XY_J_m2": 6800.0,
+      "Gc_Z_J_m2": 2600.0,
+      "T_g_softening_K": 321.0,
+      "rel_tol": 0.12
+    }
+  }
+}

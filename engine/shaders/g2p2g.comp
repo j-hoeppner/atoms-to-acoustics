@@ -60,16 +60,21 @@ shared uint sMaxTMassBits;
 shared uint sMaxKVolBits;
 #endif
 
-// Cooperative SMEM cache for 16 -> 16 -> 16 -> 8 FP16 kinetics MLP (1.52 KB)
-shared uint sMlpWords[AMLP_TOTAL_WORDS];
+// Cooperative SMEM cache for variable-width FP16 kinetics MLP (1.52 KB [16x16], 2.58 KB [24x24], 3.89 KB [32x32], up to 6.00 KB [32x32x32])
+shared uint sMlpWords[AMLP_MAX_WORDS];
 shared uint sMlpActive;
+shared uint sMlpWordCount;
 
-// Evaluate cached FP16 SMEM residual MLP (16 -> 16 -> 16 -> 8)
+// Evaluate cached FP16 SMEM residual MLP (reads hidden_dim & num_hidden directly from AMLP v1 header)
 void evalKineticsMlpSmem(float xIn[16], out float yOut[8]) {
     for (int o = 0; o < 8; ++o) yOut[o] = 0.0;
     if (sMlpActive == 0u) return;
 
+    uint hDim     = sMlpWords[3];
+    uint nHid     = sMlpWords[4];
     uint mlpFlags = sMlpWords[6];
+    uint halfH    = hDim >> 1u;
+
     float h0[16];
     for (int i = 0; i < 16; ++i) {
         float mean  = uintBitsToFloat(sMlpWords[AMLP_HEADER_WORDS + uint(i)]);
@@ -78,46 +83,49 @@ void evalKineticsMlpSmem(float xIn[16], out float yOut[8]) {
     }
 
     uint wBase = AMLP_WEIGHT_OFFSET;
-    uint bBase = wBase + 128u;
-    float h1[16];
-    for (int row = 0; row < 16; ++row) {
-        uint rowOff = wBase + uint(row) * 8u;
+    uint bBase = wBase + hDim * 8u;
+    float cur[AMLP_MAX_HIDDEN];
+    float nxt[AMLP_MAX_HIDDEN];
+    for (uint row = 0u; row < hDim; ++row) {
+        uint rowOff = wBase + row * 8u;
         float acc = 0.0;
         for (int k = 0; k < 8; ++k) {
             vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + uint(k)]);
             acc += w2.x * h0[2 * k] + w2.y * h0[2 * k + 1];
         }
-        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + uint(row >> 1)]);
-        float bias = ((row & 1) == 0) ? b2.x : b2.y;
-        h1[row] = mlpActivate(acc + bias, mlpFlags);
+        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + (row >> 1u)]);
+        float bias = ((row & 1u) == 0u) ? b2.x : b2.y;
+        cur[row] = mlpActivate(acc + bias, mlpFlags);
     }
 
-    wBase = bBase + 8u;
-    bBase = wBase + 128u;
-    float h2[16];
-    for (int row = 0; row < 16; ++row) {
-        uint rowOff = wBase + uint(row) * 8u;
-        float acc = 0.0;
-        for (int k = 0; k < 8; ++k) {
-            vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + uint(k)]);
-            acc += w2.x * h1[2 * k] + w2.y * h1[2 * k + 1];
+    for (uint hl = 1u; hl < nHid; ++hl) {
+        wBase = bBase + halfH;
+        bBase = wBase + hDim * halfH;
+        for (uint row = 0u; row < hDim; ++row) {
+            uint rowOff = wBase + row * halfH;
+            float acc = 0.0;
+            for (uint k = 0u; k < halfH; ++k) {
+                vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + k]);
+                acc += w2.x * cur[2u * k] + w2.y * cur[2u * k + 1u];
+            }
+            vec2 b2 = unpackHalf2x16(sMlpWords[bBase + (row >> 1u)]);
+            float bias = ((row & 1u) == 0u) ? b2.x : b2.y;
+            nxt[row] = mlpActivate(acc + bias, mlpFlags);
         }
-        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + uint(row >> 1)]);
-        float bias = ((row & 1) == 0) ? b2.x : b2.y;
-        h2[row] = mlpActivate(acc + bias, mlpFlags);
+        for (uint r = 0u; r < hDim; ++r) cur[r] = nxt[r];
     }
 
-    wBase = bBase + 8u;
-    bBase = wBase + 64u;
-    for (int row = 0; row < 8; ++row) {
-        uint rowOff = wBase + uint(row) * 8u;
+    wBase = bBase + halfH;
+    bBase = wBase + 8u * halfH;
+    for (uint row = 0u; row < 8u; ++row) {
+        uint rowOff = wBase + row * halfH;
         float acc = 0.0;
-        for (int k = 0; k < 8; ++k) {
-            vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + uint(k)]);
-            acc += w2.x * h2[2 * k] + w2.y * h2[2 * k + 1];
+        for (uint k = 0u; k < halfH; ++k) {
+            vec2 w2 = unpackHalf2x16(sMlpWords[rowOff + k]);
+            acc += w2.x * cur[2u * k] + w2.y * cur[2u * k + 1u];
         }
-        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + uint(row >> 1)]);
-        float bias = ((row & 1) == 0) ? b2.x : b2.y;
+        vec2 b2 = unpackHalf2x16(sMlpWords[bBase + (row >> 1u)]);
+        float bias = ((row & 1u) == 0u) ? b2.x : b2.y;
         yOut[row] = acc + bias;
     }
 }
@@ -242,22 +250,39 @@ void main() {
     bool trackPeak    = (U.counts.w & FLAG_TRACK_PEAK_STRESS) != 0u;
     bool useThermoLut = (U.counts.w & FLAG_USE_THERMO_LUT) != 0u;
 
-    // Cooperatively load material's FP16 kinetics MLP into SMEM once per workgroup
-    if (lid == 0u) sMlpActive = 0u;
+    // Cooperatively load material's variable-width FP16 kinetics MLP into SMEM once per workgroup
+    if (lid == 0u) {
+        sMlpActive = 0u;
+        sMlpWordCount = 0u;
+    }
     barrier();
     if (kineticsOn && !skipP2G) {
         uint firstPIdx = sortIndices[run.runStart];
         MaterialGpu3D firstM = mats[matOf(px_m[firstPIdx].w)];
         bool hasMlp = (firstM.meta.w & CARD_FLAG_HAS_MLP) != 0u;
         uint mlpOff = firstM.meta.z;
-        if (hasMlp && mlpWords.length() >= mlpOff + AMLP_TOTAL_WORDS) {
-            for (uint w = lid; w < AMLP_TOTAL_WORDS; w += WG_PARTICLES) {
-                sMlpWords[w] = mlpWords[mlpOff + w];
+        if (hasMlp && mlpWords.length() >= mlpOff + AMLP_HEADER_WORDS) {
+            if (lid == 0u) {
+                uint magic = mlpWords[mlpOff + 0u];
+                uint hDim  = mlpWords[mlpOff + 3u];
+                uint nHid  = mlpWords[mlpOff + 4u];
+                uint flags = mlpWords[mlpOff + 6u];
+                bool okHdr = (magic == AMLP_MAGIC)
+                          && ((flags & AMLP_FLAG_RESIDUAL_ENABLED) != 0u)
+                          && (hDim > 0u) && (hDim <= AMLP_MAX_HIDDEN) && ((hDim & 1u) == 0u)
+                          && (nHid > 0u) && (nHid <= 3u);
+                if (okHdr) {
+                    uint wc = amlpWordCount(hDim, nHid);
+                    if (wc <= AMLP_MAX_WORDS && mlpWords.length() >= mlpOff + wc) {
+                        sMlpWordCount = wc;
+                        sMlpActive = 1u;
+                    }
+                }
             }
             barrier();
-            if (lid == 0u) {
-                bool valid = (sMlpWords[0] == AMLP_MAGIC) && ((sMlpWords[6] & AMLP_FLAG_RESIDUAL_ENABLED) != 0u);
-                sMlpActive = valid ? 1u : 0u;
+            uint wc = sMlpWordCount;
+            for (uint w = lid; w < wc; w += WG_PARTICLES) {
+                sMlpWords[w] = mlpWords[mlpOff + w];
             }
         }
     }

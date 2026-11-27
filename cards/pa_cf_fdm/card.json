@@ -19,7 +19,20 @@
     "notebook": "baker/card_pack.py",
     "generated_utc": "2026-11-26T20:46:34Z",
     "reference_composition_wt_pct": 15.0,
-    "composition_unit": "wt_pct_CF"
+    "composition_unit": "wt_pct_CF",
+    "abinitio_atomistics": "MACE-OFF23 [MIT] + MACE-MPA-0 [MIT] (colab_polymer_abinitio_a100.json)",
+    "fft_rve_homogenization": "24^3 Periodic 3D Spectral-FFT FDM Bead-Weld Micro-RVE (JAX Apache-2.0)",
+    "amlp_tiers_bytes": {
+      "1x": 1520,
+      "2x": 2576,
+      "3x": 3888,
+      "active_default": 1520
+    },
+    "amlp_yield_mae_by_tier": {
+      "1x_1520B": 0.005,
+      "2x_2576B": 0.0033,
+      "3x_3888B": 0.0043
+    }
   },
   "validity": {
     "t_min_K": 200.0,
@@ -32,7 +45,10 @@
   "files": {
     "thermo_lut": "thermo_lut.bin",
     "kinetics_mlp": "kinetics_mlp.bin",
-    "validation_ref": "validation_ref.json"
+    "validation_ref": "validation_ref.json",
+    "kinetics_mlp_1x": "kinetics_mlp_1x.bin",
+    "kinetics_mlp_2x": "kinetics_mlp_2x.bin",
+    "kinetics_mlp_3x": "kinetics_mlp_3x.bin"
   },
   "reference_state": {
     "T_ref_K": 293.15,
@@ -114,5 +130,17 @@
       "D5": 0.8
     },
     "internal_friction_Q_inv_solid": 0.012
+  },
+  "environment": {
+    "color_key": "black_carbon",
+    "solar_absorptance_alpha": 0.95,
+    "direct_sunlight_dT_K": 41.1,
+    "direct_sunlight_T_C": 66.1,
+    "sunlight_xy_retention": 0.447,
+    "hygro_sat_wt_pct": 1.8,
+    "dTg_per_wt_pct_H2O_K": 10.5,
+    "fft_rve_dry_XY_MPa": 77.35,
+    "fft_rve_dry_Z_MPa": 56.83,
+    "fft_rve_wet85_Z_MPa": 47.66
   }
 }

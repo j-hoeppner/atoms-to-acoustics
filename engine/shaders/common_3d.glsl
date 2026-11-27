@@ -91,12 +91,14 @@
 #define ALUT_FLAG_H_IN_KJ_KG        1u  // Layer 0 .r stored in kJ/kg (multiply by 1000.0 for J/kg)
 #define ALUT_FLAG_H_EXCESS_293K     2u  // Layer 0 .r is h_excess = h(T,x) - h(293.15 K, x)
 
-// Kinetics MLP binary ABI constants ("AMLP", version 1, 16 -> 16 -> 16 -> 8)
+// Kinetics MLP binary ABI constants ("AMLP", version 1: supports 16 -> H -> ... -> 8, H in {16, 24, 32}, num_hidden in [1..3])
 #define AMLP_MAGIC                  0x504C4D41u
 #define AMLP_HEADER_WORDS           8u
 #define AMLP_NORM_WORDS             32u
 #define AMLP_WEIGHT_OFFSET          40u
 #define AMLP_TOTAL_WORDS            380u
+#define AMLP_MAX_HIDDEN             32u
+#define AMLP_MAX_WORDS              1500u
 #define AMLP_FLAG_RESIDUAL_ENABLED  1u
 #define AMLP_FLAG_ACT_SILU          2u  // 0 = tanh, 1 = SiLU
 
@@ -782,15 +784,32 @@ float softplus(float x) {
     return log(1.0 + exp(x));
 }
 
-// Evaluate portable FP16 residual MLP (16 -> 16 -> 16 -> 8) from AMLP binary payload
+// Compute exact word length of an AMLP v1 payload from header (hDim even <= 32, nHid in [1..3])
+uint amlpWordCount(uint hDim, uint nHid) {
+    uint halfH = hDim >> 1u;
+    uint w = AMLP_WEIGHT_OFFSET;
+    w += hDim * 8u + halfH;                             // Layer 0: 16 -> hDim
+    if (nHid > 1u) {
+        w += (nHid - 1u) * (hDim * halfH + halfH);      // Hidden layers: hDim -> hDim
+    }
+    w += 8u * halfH + 4u;                               // Output layer: hDim -> 8
+    return w;
+}
+
+// Evaluate portable FP16 residual MLP (16 -> H^nHid -> 8, H in {16, 24, 32}) from AMLP binary payload
 // using unpackHalf2x16 (zero 16-bit storage extensions required).
 // Returns true if residual MLP was active and outputs populated; false for zero-residual stub.
 bool evalKineticsMlp(uint wordOffset, float xIn[16], out float yOut[8]) {
     for (int o = 0; o < 8; ++o) yOut[o] = 0.0;
-    if (mlpWords.length() < wordOffset + AMLP_TOTAL_WORDS) return false;
+    if (mlpWords.length() < wordOffset + AMLP_WEIGHT_OFFSET) return false;
     uint magic = mlpWords[wordOffset + 0u];
+    uint hDim  = mlpWords[wordOffset + 3u];
+    uint nHid  = mlpWords[wordOffset + 4u];
     uint flags = mlpWords[wordOffset + 6u];
     if (magic != AMLP_MAGIC || (flags & AMLP_FLAG_RESIDUAL_ENABLED) == 0u) return false;
+    if (hDim == 0u || hDim > AMLP_MAX_HIDDEN || (hDim & 1u) != 0u || nHid == 0u || nHid > 3u) return false;
+    uint totalWords = amlpWordCount(hDim, nHid);
+    if (mlpWords.length() < wordOffset + totalWords) return false;
 
     // Normalize 16 inputs using header mean/scale (clamped to [-8, 8] per baker/schema.md §3.2)
     float h0[16];
@@ -800,50 +819,54 @@ bool evalKineticsMlp(uint wordOffset, float xIn[16], out float yOut[8]) {
         h0[i] = (abs(scale) > 1e-12) ? clamp((xIn[i] - mean) / scale, -8.0, 8.0) : 0.0;
     }
 
-    // Layer 0: 16 -> 16 (W0: 128 uints, b0: 8 uints)
+    // Layer 0: 16 -> hDim
+    uint halfH = hDim >> 1u;
     uint wBase = wordOffset + AMLP_WEIGHT_OFFSET;
-    uint bBase = wBase + 128u;
-    float h1[16];
-    for (int row = 0; row < 16; ++row) {
-        uint rowOff = wBase + uint(row) * 8u;
+    uint bBase = wBase + hDim * 8u;
+    float cur[AMLP_MAX_HIDDEN];
+    float nxt[AMLP_MAX_HIDDEN];
+    for (uint row = 0u; row < hDim; ++row) {
+        uint rowOff = wBase + row * 8u;
         float acc = 0.0;
         for (int k = 0; k < 8; ++k) {
             vec2 w2 = unpackHalf2x16(mlpWords[rowOff + uint(k)]);
             acc += w2.x * h0[2 * k] + w2.y * h0[2 * k + 1];
         }
-        vec2 b2 = unpackHalf2x16(mlpWords[bBase + uint(row >> 1)]);
-        float bias = ((row & 1) == 0) ? b2.x : b2.y;
-        h1[row] = mlpActivate(acc + bias, flags);
+        vec2 b2 = unpackHalf2x16(mlpWords[bBase + (row >> 1u)]);
+        float bias = ((row & 1u) == 0u) ? b2.x : b2.y;
+        cur[row] = mlpActivate(acc + bias, flags);
     }
 
-    // Layer 1: 16 -> 16 (W1: 128 uints, b1: 8 uints)
-    wBase = bBase + 8u;
-    bBase = wBase + 128u;
-    float h2[16];
-    for (int row = 0; row < 16; ++row) {
-        uint rowOff = wBase + uint(row) * 8u;
-        float acc = 0.0;
-        for (int k = 0; k < 8; ++k) {
-            vec2 w2 = unpackHalf2x16(mlpWords[rowOff + uint(k)]);
-            acc += w2.x * h1[2 * k] + w2.y * h1[2 * k + 1];
+    // Additional hidden layers: hDim -> hDim
+    for (uint hl = 1u; hl < nHid; ++hl) {
+        wBase = bBase + halfH;
+        bBase = wBase + hDim * halfH;
+        for (uint row = 0u; row < hDim; ++row) {
+            uint rowOff = wBase + row * halfH;
+            float acc = 0.0;
+            for (uint k = 0u; k < halfH; ++k) {
+                vec2 w2 = unpackHalf2x16(mlpWords[rowOff + k]);
+                acc += w2.x * cur[2u * k] + w2.y * cur[2u * k + 1u];
+            }
+            vec2 b2 = unpackHalf2x16(mlpWords[bBase + (row >> 1u)]);
+            float bias = ((row & 1u) == 0u) ? b2.x : b2.y;
+            nxt[row] = mlpActivate(acc + bias, flags);
         }
-        vec2 b2 = unpackHalf2x16(mlpWords[bBase + uint(row >> 1)]);
-        float bias = ((row & 1) == 0) ? b2.x : b2.y;
-        h2[row] = mlpActivate(acc + bias, flags);
+        for (uint r = 0u; r < hDim; ++r) cur[r] = nxt[r];
     }
 
-    // Layer 2: 16 -> 8 (W2: 64 uints, b2: 4 uints)
-    wBase = bBase + 8u;
-    bBase = wBase + 64u;
-    for (int row = 0; row < 8; ++row) {
-        uint rowOff = wBase + uint(row) * 8u;
+    // Output layer: hDim -> 8
+    wBase = bBase + halfH;
+    bBase = wBase + 8u * halfH;
+    for (uint row = 0u; row < 8u; ++row) {
+        uint rowOff = wBase + row * halfH;
         float acc = 0.0;
-        for (int k = 0; k < 8; ++k) {
-            vec2 w2 = unpackHalf2x16(mlpWords[rowOff + uint(k)]);
-            acc += w2.x * h2[2 * k] + w2.y * h2[2 * k + 1];
+        for (uint k = 0u; k < halfH; ++k) {
+            vec2 w2 = unpackHalf2x16(mlpWords[rowOff + k]);
+            acc += w2.x * cur[2u * k] + w2.y * cur[2u * k + 1u];
         }
-        vec2 b2 = unpackHalf2x16(mlpWords[bBase + uint(row >> 1)]);
-        float bias = ((row & 1) == 0) ? b2.x : b2.y;
+        vec2 b2 = unpackHalf2x16(mlpWords[bBase + (row >> 1u)]);
+        float bias = ((row & 1u) == 0u) ? b2.x : b2.y;
         yOut[row] = acc + bias;
     }
     return true;

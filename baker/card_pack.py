@@ -3177,6 +3177,7 @@ def _make_fdm_polymer_card(
     x_ref: float,
     x_unit: str,
     x_is_cf: bool = False,
+    is_elastomer: bool = False,
     height: int = 8,
     width: int = 256,
     hidden_dim: int = 16,
@@ -3233,17 +3234,24 @@ def _make_fdm_polymer_card(
 
         # Sharp modulus drop across T_g (glassy -> rubbery plateau), then -> 0 on melt
         e_ref_x = e0_gpa * max(0.55, 1.0 + 0.030 * (x_val - x_ref)) if x_is_cf else e0_gpa
-        t_sub = max(0.0, min(1.0, (T - T_REF_K) / max(15.0, t_g - T_REF_K)))
-        e_glass = e_ref_x * (1.0 - 0.14 * t_sub)
-        e_rub = e_ref_x * (0.18 if x_is_cf else 0.08)
-        e_solid = max(0.04, e_glass * (1.0 - w_tg) + e_rub * w_tg)
+        if is_elastomer:
+            # Elastomer (e.g. TPU 95A, T_g < 293 K): e0_gpa is room-T rubbery modulus; stiffens below T_g!
+            e_glass = e_ref_x * 12.0
+            e_rub = e_ref_x * max(0.45, 1.0 - 0.35 * max(0.0, (T - T_REF_K) / max(40.0, t_sol - T_REF_K)))
+            e_solid = max(0.015, e_glass * (1.0 - w_tg) + e_rub * w_tg)
+            nu_solid = min(0.485, 0.36 + (nu0 - 0.36) * w_tg)
+            k_ref_x = k_wmK
+            k_solid = max(0.08, k_ref_x * (1.0 + 0.12 * (1.0 - w_tg)))
+        else:
+            t_sub = max(0.0, min(1.0, (T - T_REF_K) / max(15.0, t_g - T_REF_K)))
+            e_glass = e_ref_x * (1.0 - 0.14 * t_sub)
+            e_rub = e_ref_x * (0.18 if x_is_cf else 0.08)
+            e_solid = max(0.04, e_glass * (1.0 - w_tg) + e_rub * w_tg)
+            nu_solid = min(0.47, nu0 + (0.45 - nu0) * w_tg)
+            k_ref_x = k_wmK * max(0.55, 1.0 + 0.025 * (x_val - x_ref)) if x_is_cf else k_wmK
+            k_solid = max(0.08, k_ref_x * (1.0 - 0.10 * w_tg))
         e_gpa = e_solid * (f_solid ** 1.5)
-
-        nu_solid = min(0.47, nu0 + (0.45 - nu0) * w_tg)
         nu = f_solid * nu_solid + f_liq * 0.495
-
-        k_ref_x = k_wmK * max(0.55, 1.0 + 0.025 * (x_val - x_ref)) if x_is_cf else k_wmK
-        k_solid = max(0.08, k_ref_x * (1.0 - 0.10 * w_tg))
         k_liq = max(0.08, k_ref_x * 0.78)
         k_val = f_solid * k_solid + f_liq * k_liq
 
@@ -3711,6 +3719,158 @@ def generate_pa_cf_fdm(out_dir: Path, width: int = 256, height: int = 16, hidden
         x_is_cf=True, width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
     )
     write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_pla_white_tio2_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 24, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="pla_white_tio2_fdm",
+        name="FDM PLA White (4 wt% TiO2 Rutile Pigment, Solar-Reflective)",
+        symbol="PLA-W",
+        color=[0.95, 0.96, 0.97],
+        rho0=1290.0, e0_gpa=3.82, nu0=0.35, t_g=334.0, t_m=448.0,
+        alpha_1_K=6.3e-5, k_wmK=0.145, cp_293=1740.0, l_fusion=44000.0,
+        sigma_xy_mpa=55.5, sigma_z_mpa=27.8, gc_xy=1950.0, gc_z=310.0,
+        elongation=0.038, hardening_mpa=130.0, q_inv=1.7e-2,
+        t_max=600.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_pla_matte_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 24, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="pla_matte_fdm",
+        name="FDM PLA Matte (12 wt% CaCO3 Calcite Mineral Filler)",
+        symbol="PLA-M",
+        color=[0.66, 0.62, 0.56],
+        rho0=1340.0, e0_gpa=3.95, nu0=0.34, t_g=333.0, t_m=446.0,
+        alpha_1_K=5.9e-5, k_wmK=0.16, cp_293=1650.0, l_fusion=41000.0,
+        sigma_xy_mpa=46.0, sigma_z_mpa=18.4, gc_xy=1480.0, gc_z=210.0,
+        elongation=0.028, hardening_mpa=110.0, q_inv=2.1e-2,
+        t_max=600.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_pla_silk_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 32, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="pla_silk_fdm",
+        name="FDM PLA Silk (Elastomer Core-Shell Gloss Blend, Low Z-Weld)",
+        symbol="PLA-S",
+        color=[0.84, 0.72, 0.42],
+        rho0=1220.0, e0_gpa=3.05, nu0=0.37, t_g=330.0, t_m=445.0,
+        alpha_1_K=7.4e-5, k_wmK=0.125, cp_293=1820.0, l_fusion=42000.0,
+        sigma_xy_mpa=48.0, sigma_z_mpa=17.4, gc_xy=1750.0, gc_z=195.0,
+        elongation=0.055, hardening_mpa=95.0, q_inv=2.4e-2,
+        t_max=600.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_pla_black_cb_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 32, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="pla_black_cb_fdm",
+        name="FDM PLA Jet Black (2 wt% Carbon Black, High Solar Absorption)",
+        symbol="PLA-B",
+        color=[0.12, 0.13, 0.15],
+        rho0=1255.0, e0_gpa=3.70, nu0=0.35, t_g=334.5, t_m=449.0,
+        alpha_1_K=6.5e-5, k_wmK=0.15, cp_293=1780.0, l_fusion=45000.0,
+        sigma_xy_mpa=57.0, sigma_z_mpa=29.6, gc_xy=2150.0, gc_z=345.0,
+        elongation=0.042, hardening_mpa=125.0, q_inv=1.7e-2,
+        t_max=600.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_asa_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 24, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="asa_fdm",
+        name="FDM ASA (UV-Stable Outdoor Acrylonitrile-Styrene-Acrylate)",
+        symbol="ASA-FDM",
+        color=[0.90, 0.91, 0.93],
+        rho0=1070.0, e0_gpa=2.20, nu0=0.36, t_g=373.0, t_m=505.0,
+        alpha_1_K=8.4e-5, k_wmK=0.18, cp_293=1420.0, l_fusion=36000.0,
+        sigma_xy_mpa=45.0, sigma_z_mpa=27.0, gc_xy=3400.0, gc_z=780.0,
+        elongation=0.09, hardening_mpa=135.0, q_inv=2.4e-2,
+        t_max=650.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_pa12_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 32, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="pa12_fdm",
+        name="FDM PA12 Nylon Unfilled (Hygroscopic Polyamide-12)",
+        symbol="PA12",
+        color=[0.84, 0.82, 0.76],
+        rho0=1020.0, e0_gpa=1.85, nu0=0.38, t_g=321.0, t_m=451.0,
+        alpha_1_K=10.0e-5, k_wmK=0.24, cp_293=1700.0, l_fusion=62000.0,
+        sigma_xy_mpa=52.0, sigma_z_mpa=33.8, gc_xy=6800.0, gc_z=2600.0,
+        elongation=0.22, hardening_mpa=160.0, q_inv=2.8e-2,
+        t_max=620.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_pc_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 32, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="pc_fdm",
+        name="FDM Polycarbonate PC (High-Tg 147C Engineering Thermoplastic)",
+        symbol="PC-FDM",
+        color=[0.78, 0.87, 0.94],
+        rho0=1200.0, e0_gpa=2.40, nu0=0.37, t_g=420.0, t_m=540.0,
+        alpha_1_K=6.6e-5, k_wmK=0.20, cp_293=1250.0, l_fusion=48000.0,
+        sigma_xy_mpa=65.0, sigma_z_mpa=36.4, gc_xy=5800.0, gc_z=1350.0,
+        elongation=0.11, hardening_mpa=190.0, q_inv=1.6e-2,
+        t_max=680.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_tpu_95a_fdm(out_dir: Path, width: int = 256, height: int = 8, hidden_dim: int = 24, train_mlp: bool = False) -> None:
+    card, lut, mlp, vref = _make_fdm_polymer_card(
+        card_id="tpu_95a_fdm",
+        name="FDM TPU 95A (Flexible Elastomer, Strong Z-Weld)",
+        symbol="TPU-95A",
+        color=[0.20, 0.22, 0.26],
+        rho0=1210.0, e0_gpa=0.085, nu0=0.46, t_g=245.0, t_m=465.0,
+        alpha_1_K=14.0e-5, k_wmK=0.19, cp_293=1600.0, l_fusion=32000.0,
+        sigma_xy_mpa=38.0, sigma_z_mpa=32.3, gc_xy=14000.0, gc_z=9800.0,
+        elongation=0.45, hardening_mpa=25.0, q_inv=6.5e-2,
+        t_max=600.0, x_min=0.0, x_max=1.0, x_ref=0.0, x_unit="relative_humidity_frac",
+        is_elastomer=True, width=width, height=height, hidden_dim=hidden_dim, train_mlp=train_mlp,
+    )
+    write_card_bundle(out_dir, card, lut, mlp, vref)
+
+
+def generate_polymer_suite(
+    out_root: Path,
+    width: int = 256,
+    train_mlp: bool = False,
+) -> Dict[str, Path]:
+    """Generate the 8 extended 3D-printing polymer derivative cards (v1.2.0)."""
+    targets = {
+        "pla_white_tio2_fdm": lambda d: generate_pla_white_tio2_fdm(d, width=width, train_mlp=train_mlp),
+        "pla_matte_fdm":      lambda d: generate_pla_matte_fdm(d, width=width, train_mlp=train_mlp),
+        "pla_silk_fdm":       lambda d: generate_pla_silk_fdm(d, width=width, train_mlp=train_mlp),
+        "pla_black_cb_fdm":   lambda d: generate_pla_black_cb_fdm(d, width=width, train_mlp=train_mlp),
+        "asa_fdm":            lambda d: generate_asa_fdm(d, width=width, train_mlp=train_mlp),
+        "pa12_fdm":           lambda d: generate_pa12_fdm(d, width=width, train_mlp=train_mlp),
+        "pc_fdm":             lambda d: generate_pc_fdm(d, width=width, train_mlp=train_mlp),
+        "tpu_95a_fdm":        lambda d: generate_tpu_95a_fdm(d, width=width, train_mlp=train_mlp),
+    }
+    created: Dict[str, Path] = {}
+    for card_id, fn in targets.items():
+        card_dir = out_root / card_id
+        fn(card_dir)
+        created[card_id] = card_dir
+    return created
 
 
 def generate_oak_wood(out_dir: Path, width: int = 256, height: int = 16, hidden_dim: int = 16, train_mlp: bool = True) -> None:
@@ -4658,6 +4818,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         action="store_true",
         help="Generate all 11 Phase-9 diverse cards (FDM polymers, woods, ceramics, glass, stainless 304, NMC811)",
     )
+    parser.add_argument(
+        "--generate-polymer-suite",
+        action="store_true",
+        help="Generate the 8 extended 3D-printing polymer derivative cards (PLA White/Matte/Silk/Black, ASA, PA12, PC, TPU 95A)",
+    )
     parser.add_argument("--no-train-mlp", action="store_true", help="Skip MLP training (zero-stub) for fast LUT-only smoke tests")
     parser.add_argument("--generate-copper-ofhc", action="store_true", help="Generate copper_ofhc card bundle")
     parser.add_argument("--generate-aluminium-6061", action="store_true", help="Generate aluminium_6061 card bundle")
@@ -4687,6 +4852,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             hidden_dim=args.hidden_dim,
             train_mlp=not args.no_train_mlp,
         )
+        for card_id, card_dir in created.items():
+            _report(card_id, card_dir)
+        return 0
+
+    if args.generate_polymer_suite:
+        created = generate_polymer_suite(args.out_root, width=args.width, train_mlp=False)
         for card_id, card_dir in created.items():
             _report(card_id, card_dir)
         return 0

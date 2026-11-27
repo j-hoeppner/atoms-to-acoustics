@@ -1,0 +1,146 @@
+{
+  "abi_version": 1,
+  "id": "pla_matte_fdm",
+  "name": "FDM PLA Matte (12 wt% CaCO3 Calcite Mineral Filler)",
+  "symbol": "PLA-M",
+  "kind": "solid",
+  "alloy_family": "FDM-Polymer",
+  "tier": 1,
+  "color": [
+    0.66,
+    0.62,
+    0.56
+  ],
+  "provenance": {
+    "baker_version": "1.2.0",
+    "generator": "baker/card_pack.py --generate-all-diverse",
+    "tdb_source": "FDM additive-manufacturing thermomechanical literature calibration (PLA-M)",
+    "umlip_model": "fp16_qat_anisotropic_fdm_mlp",
+    "notebook": "baker/card_pack.py",
+    "generated_utc": "2026-11-27T10:21:09Z",
+    "reference_composition_wt_pct": 0.0,
+    "composition_unit": "relative_humidity_frac",
+    "abinitio_atomistics": "MACE-OFF23 [MIT] + MACE-MPA-0 [MIT] (colab_polymer_abinitio_a100.json)",
+    "fft_rve_homogenization": "24^3 Periodic 3D Spectral-FFT FDM Bead-Weld Micro-RVE (JAX Apache-2.0)",
+    "amlp_tiers_bytes": {
+      "1x": 1520,
+      "2x": 2576,
+      "3x": 3888,
+      "active_default": 2576
+    },
+    "amlp_yield_mae_by_tier": {
+      "1x_1520B": 0.0046,
+      "2x_2576B": 0.0038,
+      "3x_3888B": 0.0043
+    }
+  },
+  "validity": {
+    "t_min_K": 200.0,
+    "t_max_K": 600.0,
+    "x_min_wt_pct": 0.0,
+    "x_max_wt_pct": 1.0,
+    "p_max_GPa": 2.0,
+    "eps_dot_max_s": 10000.0
+  },
+  "files": {
+    "thermo_lut": "thermo_lut.bin",
+    "kinetics_mlp": "kinetics_mlp.bin",
+    "validation_ref": "validation_ref.json",
+    "kinetics_mlp_1x": "kinetics_mlp_1x.bin",
+    "kinetics_mlp_2x": "kinetics_mlp_2x.bin",
+    "kinetics_mlp_3x": "kinetics_mlp_3x.bin"
+  },
+  "reference_state": {
+    "T_ref_K": 293.15,
+    "x_ref_wt_pct": 0.0,
+    "rho0_kg_m3": 1340.0,
+    "E_Pa": 3950000000.0,
+    "nu": 0.34,
+    "K_Pa": 4114583333.3,
+    "G_Pa": 1473880597.0,
+    "c_p_J_kgK": 1650.0,
+    "k_W_mK": 0.16,
+    "alpha_th_1_K": 5.9e-05,
+    "T_g_K": 333.0,
+    "T_solidus_K": 434.0,
+    "T_liquidus_K": 458.0,
+    "L_fusion_J_kg": 41000.0
+  },
+  "thermal": {
+    "conductivity_W_mK": 0.16,
+    "specific_heat_J_kgK": 1650.0,
+    "expansion_1_K": 5.9e-05,
+    "glass_transition_K": 333.0,
+    "melting_point_K": 446.0,
+    "latent_heat_fusion_J_kg": 41000.0
+  },
+  "elasticity_eos": {
+    "model": "hencky_viscoelastic_tait",
+    "tait_B_Pa": 1028645833.3,
+    "tait_n": 4.0,
+    "rho_liq_ref_kg_m3": 1152.4,
+    "eta_liq_Pa_s": 120.0
+  },
+  "anisotropy": {
+    "axis_semantics": "fdm_build_normal_Z",
+    "mlp_input_index": 14,
+    "sigma_XY_Pa": 46000000.0,
+    "sigma_Z_Pa": 18400000.0,
+    "z_to_xy_strength_ratio": 0.4,
+    "Gc_XY_J_m2": 1480.0,
+    "Gc_Z_J_m2": 210.0
+  },
+  "magnetism_ihj": {
+    "T_curie_K": 0.0,
+    "beta_bohr": 0.0,
+    "p_structure_bcc": 0.4,
+    "p_structure_fcc": 0.28
+  },
+  "plasticity": {
+    "model": "fdm_anisotropic_j2_amlp",
+    "yield_strength_Pa": 46000000.0,
+    "yield_XY_Pa": 46000000.0,
+    "yield_Z_Pa": 18400000.0,
+    "hardening_H_Pa": 110000000.0,
+    "ultimate_strength_Pa": 49220000.0,
+    "elongation_at_break": 0.028,
+    "taylor_quinney_chi": 0.65
+  },
+  "phase_kinetics": {
+    "T_g_K": 333.0,
+    "T_m_K": 446.0,
+    "bain_eigenstrain_vol_frac": 0.0,
+    "K_TRIP_1_Pa": 0.0,
+    "phase_slot_map": {
+      "f_liq": "molten_polymer",
+      "f_aust_eq": "rubbery_above_Tg",
+      "f_ferr_pearl_eq": "glassy_solid",
+      "f_cem_intermet_eq": "semi_crystalline_lamellae"
+    }
+  },
+  "fracture_acoustics": {
+    "Gc_J_m2": 210.0,
+    "Gc_XY_J_m2": 1480.0,
+    "Gc_Z_J_m2": 210.0,
+    "jc_damage": {
+      "D1": 0.02,
+      "D2": 0.25,
+      "D3": -1.8,
+      "D4": 0.01,
+      "D5": 0.8
+    },
+    "internal_friction_Q_inv_solid": 0.021
+  },
+  "environment": {
+    "color_key": "matte_caco3",
+    "solar_absorptance_alpha": 0.64,
+    "direct_sunlight_dT_K": 28.3,
+    "direct_sunlight_T_C": 53.3,
+    "sunlight_xy_retention": 0.612,
+    "hygro_sat_wt_pct": 1.4,
+    "dTg_per_wt_pct_H2O_K": 7.0,
+    "fft_rve_dry_XY_MPa": 35.5,
+    "fft_rve_dry_Z_MPa": 26.08,
+    "fft_rve_wet85_Z_MPa": 20.13
+  }
+}
