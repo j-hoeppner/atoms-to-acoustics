@@ -33,6 +33,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import math
 import operator
@@ -1821,10 +1822,13 @@ def train_alloy_mlp(
     n_val: int = 256,
     seed: int = 42,
     backend: str = "auto",
+    dataset_npz: Optional[Path] = None,
 ) -> Tuple[cp.KineticsMlp, TrainingReport]:
     """
     Train a real FP16-QAT 16 -> H -> H -> 8 residual Neural-ODE MLP for `alloy_id`,
     round-trip through exact binary AMLP v1 packing, and compute ablation metrics.
+    When `dataset_npz` is supplied, trains & validates directly on external GPU
+    CPFEM + ab-initio uMLIP trajectories (X_train, Y_train, X_val, Y_val).
     """
     t0 = time.perf_counter()
     spec = get_alloy_spec(alloy_id)
@@ -1845,8 +1849,28 @@ def train_alloy_mlp(
         raise ValueError(f"Unknown backend: {backend!r}")
 
     seed_offset = {cid: idx * 1000 for idx, cid in enumerate(ALL_TRAINABLE_CARD_IDS)}[alloy_id]
-    x_train_raw, y_train = generate_physics_dataset(spec, n_train, seed + seed_offset + 1)
-    x_val_raw, y_val = generate_physics_dataset(spec, n_val, seed + seed_offset + 999)
+    if dataset_npz is not None:
+        if dataset_npz.name.endswith(".json.gz") or dataset_npz.suffix == ".json":
+            opener = gzip.open if dataset_npz.name.endswith(".json.gz") else open
+            with opener(dataset_npz, "rt", encoding="utf-8") as fh:
+                data = json.load(fh)
+            x_train_raw = [[float(v) for v in row] for row in data["X_train"]]
+            y_train = [tuple(float(v) for v in row) for row in data["Y_train"]]
+            x_val_raw = [[float(v) for v in row] for row in data["X_val"]]
+            y_val = [tuple(float(v) for v in row) for row in data["Y_val"]]
+        else:
+            if not HAS_NUMPY:
+                raise RuntimeError("NumPy is required to load .npz datasets (use .json.gz for pure stdlib)")
+            data = np.load(dataset_npz)
+            x_train_raw = data["X_train"].astype(np.float64).tolist()
+            y_train = [tuple(float(v) for v in row) for row in data["Y_train"].astype(np.float64)]
+            x_val_raw = data["X_val"].astype(np.float64).tolist()
+            y_val = [tuple(float(v) for v in row) for row in data["Y_val"].astype(np.float64)]
+        n_train = len(x_train_raw)
+        n_val = len(x_val_raw)
+    else:
+        x_train_raw, y_train = generate_physics_dataset(spec, n_train, seed + seed_offset + 1)
+        x_val_raw, y_val = generate_physics_dataset(spec, n_val, seed + seed_offset + 999)
 
     x_train_norm = [normalize_input(r, spec.input_mean, spec.input_scale) for r in x_train_raw]
 
@@ -1950,6 +1974,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--n-val", type=int, default=256, help="Validation sample count")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed")
     parser.add_argument("--backend", choices=["auto", "stdlib", "numpy", "torch"], default="auto")
+    parser.add_argument(
+        "--dataset-dir",
+        type=Path,
+        default=None,
+        help="Optional directory of external GPU CPFEM/ab-initio <alloy>_cpfem_abinitio.npz datasets",
+    )
     parser.add_argument("--json-report", type=Path, default=None, help="Optional JSON metrics export")
     args = parser.parse_args(argv)
 
@@ -1968,6 +1998,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     for alloy_id in alloys:
         assert alloy_id is not None
+        ds_npz = None
+        if args.dataset_dir is not None:
+            for ext in ("_cpfem_abinitio.npz", "_cpfem_abinitio.json.gz", "_cpfem_abinitio.json"):
+                cand = args.dataset_dir / f"{alloy_id}{ext}"
+                if cand.exists() and (not ext.endswith(".npz") or HAS_NUMPY):
+                    ds_npz = cand
+                    break
         mlp, rep = train_alloy_mlp(
             alloy_id=alloy_id,
             hidden_dim=args.hidden_dim,
@@ -1976,6 +2013,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             n_val=args.n_val,
             seed=args.seed,
             backend=args.backend,
+            dataset_npz=ds_npz,
         )
         out_path = (
             args.out

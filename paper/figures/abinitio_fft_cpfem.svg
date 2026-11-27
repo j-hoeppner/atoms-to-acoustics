@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 680" width="980" height="680" role="img" aria-label="Ab-Initio MACE-MPA-0 and Full-Field 3D Voronoi Spectral-FFT CPFEM to 1.52 KB FP16 AMLP">
+  <title>Ab-Initio MACE-MPA-0 and Full-Field 3D Voronoi Spectral-FFT CPFEM to 1.52 KB FP16 AMLP</title>
+  <defs><style><![CDATA[
+    .bg { fill: #ffffff; }
+    .panel { fill: #fbfcfd; stroke: #d8dee6; stroke-width: 1; }
+    .title { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 15px; font-weight: 700; fill: #1a2433; }
+    .sub { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 11px; fill: #4a5568; }
+    .plbl { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 11px; font-weight: 700; fill: #1e293b; }
+    .albl { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 10px; font-weight: 600; fill: #334155; }
+    .tick { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 9.5px; fill: #475569; }
+    .val { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 9px; font-weight: 700; fill: #1e293b; }
+    .leg { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; font-size: 9.5px; fill: #334155; }
+    .grid { stroke: #e2e8f0; stroke-width: 0.9; stroke-dasharray: 3,3; }
+    .axis { stroke: #475569; stroke-width: 1.2; }
+  ]]></style></defs>
+  <rect class="bg" x="0" y="0" width="980" height="680" />
+  <text x="490.00" y="24.00" class="title" text-anchor="middle">Live Ab-Initio (MACE-MPA-0) + Full-Field 3D Spectral-FFT CPFEM -&gt; 1.52 KB FP16 Material Cards</text>
+  <text x="490.00" y="40.00" class="sub" text-anchor="middle">NVIDIA A100-40GB: CI-NEB Diffusion, Exact GSFE, NPT MD, 16^3/24^3 Voronoi FFT-CPFEM (eq_res &lt;= 5e-4), and 42/42 RTX 3070 Ti Verification</text>
+  <rect class="panel" x="18" y="54" width="466" height="294" rx="6" />
+  <text x="32.00" y="74.00" class="plbl" text-anchor="start">(a) Live MACE-MPA-0 GSFE: B2 FeTi [001] vs. [111] APB Locking</text>
+  <line x1="72.00" y1="304.00" x2="466.00" y2="304.00" class="grid" />
+  <text x="65.00" y="307.50" class="tick" text-anchor="end">0.0</text>
+  <line x1="72.00" y1="248.32" x2="466.00" y2="248.32" class="grid" />
+  <text x="65.00" y="251.82" class="tick" text-anchor="end">0.5</text>
+  <line x1="72.00" y1="192.65" x2="466.00" y2="192.65" class="grid" />
+  <text x="65.00" y="196.15" class="tick" text-anchor="end">1.0</text>
+  <line x1="72.00" y1="136.97" x2="466.00" y2="136.97" class="grid" />
+  <text x="65.00" y="140.47" class="tick" text-anchor="end">1.5</text>
+  <line x1="72.00" y1="98.00" x2="72.00" y2="304.00" class="grid" />
+  <text x="72.00" y="318.00" class="tick" text-anchor="middle">0.00</text>
+  <line x1="170.50" y1="98.00" x2="170.50" y2="304.00" class="grid" />
+  <text x="170.50" y="318.00" class="tick" text-anchor="middle">0.25</text>
+  <line x1="269.00" y1="98.00" x2="269.00" y2="304.00" class="grid" />
+  <text x="269.00" y="318.00" class="tick" text-anchor="middle">0.50</text>
+  <line x1="367.50" y1="98.00" x2="367.50" y2="304.00" class="grid" />
+  <text x="367.50" y="318.00" class="tick" text-anchor="middle">0.75</text>
+  <line x1="466.00" y1="98.00" x2="466.00" y2="304.00" class="grid" />
+  <text x="466.00" y="318.00" class="tick" text-anchor="middle">1.00</text>
+  <line x1="72.00" y1="98.00" x2="72.00" y2="304.00" class="axis" />
+  <line x1="72.00" y1="304.00" x2="466.00" y2="304.00" class="axis" />
+  <text x="33.00" y="201.00" class="albl" text-anchor="middle" transform="rotate(-90.0 33.00 201.00)">GSFE gamma(u) [J/m^2]</text>
+  <text x="269.00" y="334.00" class="albl" text-anchor="middle">Normalized Burgers Displacement u / b</text>
+  <polyline points="72.00,304.00 111.40,282.39 150.80,228.02 190.20,168.94 229.60,136.08 269.00,126.54 308.40,136.08 347.80,168.94 387.20,228.02 426.60,282.39 466.00,304.00" fill="none" stroke="#2b7a5b" stroke-width="2.20" />
+  <circle cx="72.00" cy="304.00" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="111.40" cy="282.39" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="150.80" cy="228.02" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="190.20" cy="168.94" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="229.60" cy="136.08" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="269.00" cy="126.54" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="308.40" cy="136.08" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="347.80" cy="168.94" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="387.20" cy="228.02" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="426.60" cy="282.39" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="466.00" cy="304.00" r="3.00" fill="#2b7a5b" stroke="#ffffff" stroke-width="1.10" />
+  <polyline points="72.00,304.00 111.40,283.02 150.80,238.69 190.20,197.07 229.60,164.58 269.00,143.52 308.40,138.61 347.80,147.82 387.20,165.47 426.60,183.67 466.00,191.60" fill="none" stroke="#dc2626" stroke-width="2.20" stroke-dasharray="5,3" />
+  <circle cx="72.00" cy="304.00" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="111.40" cy="283.02" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="150.80" cy="238.69" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="190.20" cy="197.07" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="229.60" cy="164.58" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="269.00" cy="143.52" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="308.40" cy="138.61" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="347.80" cy="147.82" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="387.20" cy="165.47" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="426.60" cy="183.67" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="466.00" cy="191.60" r="3.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <polyline points="72.00,304.00 111.40,297.45 150.80,288.40 190.20,287.35 229.60,294.74 269.00,300.83 308.40,290.54 347.80,265.08 387.20,239.43 426.60,222.51 466.00,216.68" fill="none" stroke="#c86d1f" stroke-width="2.20" />
+  <circle cx="72.00" cy="304.00" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="111.40" cy="297.45" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="150.80" cy="288.40" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="190.20" cy="287.35" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="229.60" cy="294.74" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="269.00" cy="300.83" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="308.40" cy="290.54" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="347.80" cy="265.08" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="387.20" cy="239.43" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="426.60" cy="222.51" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <circle cx="466.00" cy="216.68" r="3.00" fill="#c86d1f" stroke="#ffffff" stroke-width="1.10" />
+  <rect x="334.00" y="181.54" width="126.00" height="17.00" fill="#fef2f2" stroke="#dc2626" stroke-width="0.80" rx="4.00" />
+  <text x="397.00" y="193.54" class="val" text-anchor="middle" fill="#991b1b">APB = 1.009 J/m^2</text>
+  <line x1="78.00" y1="90.00" x2="94.00" y2="90.00" stroke="#2b7a5b" stroke-width="2.20" />
+  <text x="98.00" y="93.50" class="leg" text-anchor="start">B2 [001]</text>
+  <line x1="152.00" y1="90.00" x2="168.00" y2="90.00" stroke="#dc2626" stroke-width="2.20" stroke-dasharray="4,2" />
+  <text x="172.00" y="93.50" class="leg" text-anchor="start">B2 [111] APB</text>
+  <line x1="248.00" y1="90.00" x2="264.00" y2="90.00" stroke="#c86d1f" stroke-width="2.20" />
+  <text x="268.00" y="93.50" class="leg" text-anchor="start">Cu [112]</text>
+  <rect class="panel" x="496" y="54" width="466" height="294" rx="6" />
+  <text x="510.00" y="74.00" class="plbl" text-anchor="start">(b) Ab-Initio CI-NEB Self-Diffusion Q_diff = E_v^f + E_m [eV]</text>
+  <line x1="550.00" y1="304.00" x2="944.00" y2="304.00" class="grid" />
+  <text x="543.00" y="307.50" class="tick" text-anchor="end">0</text>
+  <line x1="550.00" y1="273.54" x2="944.00" y2="273.54" class="grid" />
+  <text x="543.00" y="277.04" class="tick" text-anchor="end">1</text>
+  <line x1="550.00" y1="243.08" x2="944.00" y2="243.08" class="grid" />
+  <text x="543.00" y="246.58" class="tick" text-anchor="end">2</text>
+  <line x1="550.00" y1="212.62" x2="944.00" y2="212.62" class="grid" />
+  <text x="543.00" y="216.12" class="tick" text-anchor="end">3</text>
+  <line x1="550.00" y1="182.15" x2="944.00" y2="182.15" class="grid" />
+  <text x="543.00" y="185.65" class="tick" text-anchor="end">4</text>
+  <line x1="550.00" y1="151.69" x2="944.00" y2="151.69" class="grid" />
+  <text x="543.00" y="155.19" class="tick" text-anchor="end">5</text>
+  <line x1="550.00" y1="121.23" x2="944.00" y2="121.23" class="grid" />
+  <text x="543.00" y="124.73" class="tick" text-anchor="end">6</text>
+  <line x1="550.00" y1="106.00" x2="550.00" y2="304.00" class="axis" />
+  <line x1="550.00" y1="304.00" x2="944.00" y2="304.00" class="axis" />
+  <text x="511.00" y="205.00" class="albl" text-anchor="middle" transform="rotate(-90.0 511.00 205.00)">Activation Energy [eV]</text>
+  <rect x="554.00" y="85.00" width="10.00" height="10.00" fill="#1f4e79" rx="1.50" />
+  <text x="568.00" y="93.50" class="leg" text-anchor="start">Vacancy Formation E_v^f</text>
+  <rect x="710.00" y="85.00" width="10.00" height="10.00" fill="#60a5fa" rx="1.50" />
+  <text x="724.00" y="93.50" class="leg" text-anchor="start">CI-NEB Migration E_m</text>
+  <circle cx="852.00" cy="90.00" r="4.00" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <text x="860.00" y="93.50" class="leg" text-anchor="start">Exp. Q_diff</text>
+  <rect x="578.25" y="283.48" width="42.00" height="20.52" fill="#1f4e79" rx="1.50" />
+  <rect x="578.25" y="265.11" width="42.00" height="18.37" fill="#60a5fa" rx="1.50" />
+  <circle cx="599.25" cy="265.01" r="4.20" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <text x="624.25" y="268.01" class="tick" text-anchor="start" fill="#b91c1c">exp 1.28</text>
+  <text x="599.25" y="256.01" class="val" text-anchor="middle">1.28 eV</text>
+  <text x="599.25" y="319.00" class="albl" text-anchor="middle">Al (FCC)</text>
+  <text x="599.25" y="332.00" class="tick" text-anchor="middle">(0.67+0.60)</text>
+  <rect x="676.75" y="271.17" width="42.00" height="32.83" fill="#1f4e79" rx="1.50" />
+  <rect x="676.75" y="248.99" width="42.00" height="22.18" fill="#60a5fa" rx="1.50" />
+  <circle cx="697.75" cy="243.99" r="4.20" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <text x="722.75" y="246.99" class="tick" text-anchor="start" fill="#b91c1c">exp 1.97</text>
+  <text x="697.75" y="234.99" class="val" text-anchor="middle">1.81 eV</text>
+  <text x="697.75" y="319.00" class="albl" text-anchor="middle">Cu (FCC)</text>
+  <text x="697.75" y="332.00" class="tick" text-anchor="middle">(1.08+0.73)</text>
+  <rect x="775.25" y="236.69" width="42.00" height="67.31" fill="#1f4e79" rx="1.50" />
+  <rect x="775.25" y="200.43" width="42.00" height="36.26" fill="#60a5fa" rx="1.50" />
+  <circle cx="796.25" cy="214.14" r="4.20" fill="#dc2626" stroke="#ffffff" stroke-width="1.10" />
+  <text x="821.25" y="217.14" class="tick" text-anchor="start" fill="#b91c1c">exp 2.95</text>
+  <text x="796.25" y="191.43" class="val" text-anchor="middle">3.40 eV</text>
+  <text x="796.25" y="319.00" class="albl" text-anchor="middle">Fe (BCC)</text>
+  <text x="796.25" y="332.00" class="tick" text-anchor="middle">(2.21+1.19)</text>
+  <rect x="873.75" y="252.38" width="42.00" height="51.62" fill="#1f4e79" rx="1.50" />
+  <rect x="873.75" y="133.62" width="42.00" height="118.76" fill="#60a5fa" rx="1.50" />
+  <text x="894.75" y="127.62" class="val" text-anchor="middle">5.59 eV</text>
+  <text x="894.75" y="319.00" class="albl" text-anchor="middle">FeTi (B2)</text>
+  <text x="894.75" y="332.00" class="tick" text-anchor="middle">(1.69+3.90)</text>
+  <rect class="panel" x="18" y="362" width="466" height="302" rx="6" />
+  <text x="32.00" y="382.00" class="plbl" text-anchor="start">(c) Full-Field 3D Voronoi Spectral-FFT CPFEM (16^3 &amp; 24^3 RVE, A100)</text>
+  <line x1="72.00" y1="620.00" x2="466.00" y2="620.00" class="grid" />
+  <text x="65.00" y="623.50" class="tick" text-anchor="end">0</text>
+  <line x1="72.00" y1="575.00" x2="466.00" y2="575.00" class="grid" />
+  <text x="65.00" y="578.50" class="tick" text-anchor="end">300</text>
+  <line x1="72.00" y1="530.00" x2="466.00" y2="530.00" class="grid" />
+  <text x="65.00" y="533.50" class="tick" text-anchor="end">600</text>
+  <line x1="72.00" y1="485.00" x2="466.00" y2="485.00" class="grid" />
+  <text x="65.00" y="488.50" class="tick" text-anchor="end">900</text>
+  <line x1="72.00" y1="440.00" x2="466.00" y2="440.00" class="grid" />
+  <text x="65.00" y="443.50" class="tick" text-anchor="end">1200</text>
+  <line x1="72.00" y1="410.00" x2="72.00" y2="620.00" class="grid" />
+  <text x="72.00" y="634.00" class="tick" text-anchor="middle">0%</text>
+  <line x1="168.10" y1="410.00" x2="168.10" y2="620.00" class="grid" />
+  <text x="168.10" y="634.00" class="tick" text-anchor="middle">2%</text>
+  <line x1="264.20" y1="410.00" x2="264.20" y2="620.00" class="grid" />
+  <text x="264.20" y="634.00" class="tick" text-anchor="middle">4%</text>
+  <line x1="360.29" y1="410.00" x2="360.29" y2="620.00" class="grid" />
+  <text x="360.29" y="634.00" class="tick" text-anchor="middle">6%</text>
+  <line x1="456.39" y1="410.00" x2="456.39" y2="620.00" class="grid" />
+  <text x="456.39" y="634.00" class="tick" text-anchor="middle">8%</text>
+  <line x1="72.00" y1="410.00" x2="72.00" y2="620.00" class="axis" />
+  <line x1="72.00" y1="620.00" x2="466.00" y2="620.00" class="axis" />
+  <text x="33.00" y="515.00" class="albl" text-anchor="middle" transform="rotate(-90.0 33.00 515.00)">Macroscopic Stress sigma_vM [MPa]</text>
+  <text x="269.00" y="650.00" class="albl" text-anchor="middle">Applied Macroscopic Strain (%)</text>
+  <polyline points="96.02,442.15 120.05,484.83 144.07,462.19 168.10,454.90 192.12,451.05 216.15,445.89 240.17,441.79 264.20,436.70 288.22,441.11 312.24,435.91 336.27,432.68 360.29,434.48 384.32,433.29 408.34,430.14 432.37,426.96 456.39,427.37" fill="none" stroke="#2b7a5b" stroke-width="2.10" />
+  <polyline points="96.02,562.29 120.05,552.97 144.07,547.60 168.10,545.95 192.12,544.59 216.15,543.99 240.17,543.07 264.20,543.26 288.22,542.64 312.24,542.21 336.27,541.81 360.29,541.74 384.32,541.99 408.34,541.35 432.37,540.81 456.39,540.71" fill="none" stroke="#1f4e79" stroke-width="2.10" />
+  <polyline points="96.02,566.50 120.05,576.59 144.07,566.46 168.10,566.44 192.12,564.22 216.15,564.06 240.17,563.06 264.20,562.80 288.22,562.20 312.24,561.68 336.27,560.65 360.29,559.09 384.32,559.31 408.34,559.26 432.37,558.77 456.39,558.09" fill="none" stroke="#dc2626" stroke-width="2.10" stroke-dasharray="5,3" />
+  <polyline points="96.02,596.97 120.05,594.00 144.07,591.64 168.10,588.69 192.12,585.61 216.15,582.47 240.17,580.79 264.20,576.60 288.22,573.86 312.24,571.33 336.27,569.34 360.29,565.97 384.32,564.54 408.34,562.70 432.37,561.04 456.39,559.28" fill="none" stroke="#7c3aed" stroke-width="2.10" />
+  <polyline points="96.02,586.26 120.05,590.44 144.07,588.47 168.10,587.16 192.12,585.95 216.15,585.27 240.17,585.01 264.20,583.55 288.22,582.61 312.24,581.49 336.27,581.00 360.29,579.56 384.32,579.52 408.34,579.08 432.37,578.19 456.39,577.62" fill="none" stroke="#c86d1f" stroke-width="2.10" />
+  <rect x="78.00" y="476.75" width="382.00" height="56.00" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.90" rx="4.00" fill-opacity="0.95" />
+  <line x1="85.00" y1="489.75" x2="99.00" y2="489.75" stroke="#2b7a5b" stroke-width="2.20" />
+  <text x="103.00" y="492.75" class="tick" text-anchor="start" fill="#2b7a5b">FeTi Comp 16^3 (1284 MPa, 0%)</text>
+  <line x1="279.00" y1="489.75" x2="293.00" y2="489.75" stroke="#1f4e79" stroke-width="2.20" />
+  <text x="297.00" y="492.75" class="tick" text-anchor="start" fill="#1f4e79">Fe-C 24^3 (64 gr., 529 MPa)</text>
+  <line x1="85.00" y1="506.75" x2="99.00" y2="506.75" stroke="#dc2626" stroke-width="2.20" stroke-dasharray="5,3" />
+  <text x="103.00" y="509.75" class="tick" text-anchor="start" fill="#dc2626">FeTi Tens 16^3 (413 MPa, 100%)</text>
+  <line x1="279.00" y1="506.75" x2="293.00" y2="506.75" stroke="#7c3aed" stroke-width="2.20" />
+  <text x="297.00" y="509.75" class="tick" text-anchor="start" fill="#7c3aed">304 SS TRIP 16^3 (405 MPa)</text>
+  <line x1="85.00" y1="523.75" x2="99.00" y2="523.75" stroke="#c86d1f" stroke-width="2.20" />
+  <text x="103.00" y="526.75" class="tick" text-anchor="start" fill="#c86d1f">Cu-Sn Bronze 16^3 (282 MPa)</text>
+  <rect x="78.00" y="414.00" width="214.00" height="16.00" fill="#e6f4ea" stroke="#2b7a5b" stroke-width="0.80" rx="4.00" />
+  <text x="185.00" y="425.00" class="val" text-anchor="middle" fill="#1b5e43">eq_res = 2.3e-5..5.1e-4 | K99 = 1.8-2.2x</text>
+  <rect class="panel" x="496" y="362" width="466" height="302" rx="6" />
+  <text x="510.00" y="382.00" class="plbl" text-anchor="start">(d) 1.52 KB FP16 AMLP: 5-Card CPFEM/Ab-Initio Error Reduction</text>
+  <line x1="550.00" y1="598.00" x2="944.00" y2="598.00" class="grid" />
+  <text x="543.00" y="601.50" class="tick" text-anchor="end">0.0</text>
+  <line x1="550.00" y1="539.29" x2="944.00" y2="539.29" class="grid" />
+  <text x="543.00" y="542.79" class="tick" text-anchor="end">0.2</text>
+  <line x1="550.00" y1="480.58" x2="944.00" y2="480.58" class="grid" />
+  <text x="543.00" y="484.08" class="tick" text-anchor="end">0.4</text>
+  <line x1="550.00" y1="421.87" x2="944.00" y2="421.87" class="grid" />
+  <text x="543.00" y="425.37" class="tick" text-anchor="end">0.6</text>
+  <line x1="550.00" y1="416.00" x2="550.00" y2="598.00" class="axis" />
+  <line x1="550.00" y1="598.00" x2="944.00" y2="598.00" class="axis" />
+  <text x="511.00" y="507.00" class="albl" text-anchor="middle" transform="rotate(-90.0 511.00 507.00)">Held-Out Yield r_y MAE</text>
+  <rect x="554.00" y="393.00" width="10.00" height="10.00" fill="#cbd5e1" rx="1.50" />
+  <text x="568.00" y="401.50" class="leg" text-anchor="start">Analytic Backbone</text>
+  <rect x="684.00" y="393.00" width="10.00" height="10.00" fill="#1f4e79" rx="1.50" />
+  <text x="698.00" y="401.50" class="leg" text-anchor="start">+1.52 KB FP16 AMLP (100% OOD Safe)</text>
+  <rect x="565.40" y="444.90" width="22.00" height="153.10" fill="#cbd5e1" stroke="#64748b" stroke-width="0.60" rx="2.00" />
+  <rect x="591.40" y="586.38" width="22.00" height="11.62" fill="#1f4e79" rx="2.00" />
+  <text x="602.40" y="582.38" class="val" text-anchor="middle" fill="#1f4e79">0.040</text>
+  <text x="589.40" y="439.90" class="val" text-anchor="middle" fill="#1b5e43">-88.2%</text>
+  <text x="589.40" y="613.00" class="albl" text-anchor="middle">Fe-C</text>
+  <rect x="644.20" y="454.66" width="22.00" height="143.34" fill="#cbd5e1" stroke="#64748b" stroke-width="0.60" rx="2.00" />
+  <rect x="670.20" y="587.11" width="22.00" height="10.89" fill="#c86d1f" rx="2.00" />
+  <text x="681.20" y="583.11" class="val" text-anchor="middle" fill="#c86d1f">0.037</text>
+  <text x="668.20" y="449.66" class="val" text-anchor="middle" fill="#1b5e43">-94.8%</text>
+  <text x="668.20" y="613.00" class="albl" text-anchor="middle">Cu-Sn</text>
+  <rect x="723.00" y="443.10" width="22.00" height="154.90" fill="#cbd5e1" stroke="#64748b" stroke-width="0.60" rx="2.00" />
+  <rect x="749.00" y="585.52" width="22.00" height="12.48" fill="#2b7a5b" rx="2.00" />
+  <text x="760.00" y="581.52" class="val" text-anchor="middle" fill="#2b7a5b">0.043</text>
+  <text x="747.00" y="438.10" class="val" text-anchor="middle" fill="#1b5e43">-94.2%</text>
+  <text x="747.00" y="613.00" class="albl" text-anchor="middle">Fe-Ti</text>
+  <rect x="801.80" y="451.18" width="22.00" height="146.82" fill="#cbd5e1" stroke="#64748b" stroke-width="0.60" rx="2.00" />
+  <rect x="827.80" y="590.44" width="22.00" height="7.56" fill="#7c3aed" rx="2.00" />
+  <text x="838.80" y="586.44" class="val" text-anchor="middle" fill="#7c3aed">0.026</text>
+  <text x="825.80" y="446.18" class="val" text-anchor="middle" fill="#1b5e43">-97.0%</text>
+  <text x="825.80" y="613.00" class="albl" text-anchor="middle">304 SS</text>
+  <rect x="880.60" y="457.98" width="22.00" height="140.02" fill="#cbd5e1" stroke="#64748b" stroke-width="0.60" rx="2.00" />
+  <rect x="906.60" y="590.89" width="22.00" height="7.11" fill="#0284c7" rx="2.00" />
+  <text x="917.60" y="586.89" class="val" text-anchor="middle" fill="#0284c7">0.024</text>
+  <text x="904.60" y="452.98" class="val" text-anchor="middle" fill="#1b5e43">-98.0%</text>
+  <text x="904.60" y="613.00" class="albl" text-anchor="middle">NMC811</text>
+  <rect x="550.00" y="622.00" width="394.00" height="32.00" fill="#eff6ff" stroke="#2563eb" stroke-width="0.90" rx="5.00" />
+  <text x="747.00" y="635.00" class="val" text-anchor="middle" fill="#1e3a8a">Unseen Non-Proportional Full-Field FFT-CPFEM Paths (Hot Forge -&gt; Quench -&gt; Cold Shear):</text>
+  <text x="747.00" y="648.00" class="val" text-anchor="middle" fill="#1d4ed8">Fe-C r=0.9994 (1.80% shape err) | Cu-Sn r=0.9947 (3.02%) | 7.2M-9.1M x Speedup</text>
+</svg>

@@ -1,4 +1,4 @@
-\begin{thebibliography}{29}
+\begin{thebibliography}{30}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -113,6 +113,14 @@ Nick McGreivy and Ammar Hakim.
   learning for fluid-related partial differential equations.
 \newblock \emph{Nature Machine Intelligence}, 6:\penalty0 1256--1269, 2024.
 \newblock \doi{10.1038/s42256-024-00897-5}.
+
+\bibitem[Moulinec and Suquet(1998)]{moulinec1998fft}
+Herv\'e Moulinec and Pierre Suquet.
+\newblock A numerical method for computing the overall response of nonlinear
+  composites with complex microstructure.
+\newblock \emph{Computer Methods in Applied Mechanics and Engineering},
+  157\penalty0 (1--2):\penalty0 69--94, 1998.
+\newblock \doi{10.1016/S0045-7825(97)00218-1}.
 
 \bibitem[Otis and Liu(2017)]{otis2017pycalphad}
 Richard Otis and Zi-Kui Liu.

@@ -1467,7 +1467,7 @@
       </div>
       <div class="metric-box" role="listitem">
         <div class="metric-val gold">1.52 KB</div>
-        <div class="metric-label"><strong>FP16 Neural-ODE</strong> (<code>AMLP</code>, 1,520 B) inside GPU shared cache cutting kinetics error by 77.0%–92.6%</div>
+        <div class="metric-label"><strong>FP16 Neural-ODE</strong> (<code>AMLP</code>, 1,520 B) distilled from A100 ab-initio + FFT-CPFEM cutting error 88.3%–98.0% (7.2M–9.1M&times; faster)</div>
       </div>
       <div class="metric-box" role="listitem">
         <div class="metric-val cobalt">84.6&times;–144.6&times;</div>
@@ -2349,7 +2349,7 @@ python paper/reproduce_all.py --self-check</pre>
       gc0: 45000, gc90: 45000, qInv: '4.0e-4',
       axis0Label: 'Isotropic Polycrystal', axis90Label: 'Transverse',
       textureType: 'metal',
-      note: '0\u20131.5 wt% C steel with magnetic IHJ heat capacity, Bain martensite sori (+4.1% vol), and Jominy CCT kinetics.'
+      note: '0\u20131.5 wt% C steel distilled from A100 16\u00b3/24\u00b3 Voronoi FFT-CPFEM (\u221288.3% MAE, unseen path r = 0.9994), IHJ magnetism, Bain sori (+4.46 mm), and Jominy CCT.'
     },
     {
       id: 'cu_sn_bronze', name: 'Cu\u2013Sn Bell Bronze', category: 'metals', catLabel: 'Metal',
@@ -2360,7 +2360,7 @@ python paper/reproduce_all.py --self-check</pre>
       gc0: 2500, gc90: 2500, qInv: '1.5e-4',
       axis0Label: 'Cast Bell Bronze', axis90Label: 'Transverse',
       textureType: 'metal',
-      note: '0\u201328 wt% Sn bronze; ductile \u03b1 (10% Sn) to resonant Perrin bell (20% Sn) to brittle \u03b4-Cu41Sn11 (25% Sn).'
+      note: '0\u201328 wt% Sn bronze distilled from A100 MACE-MPA-0 + FFT-CPFEM (\u221294.8% MAE, unseen path r = 0.9947); ductile \u03b1 (10% Sn) to Perrin bell (20% Sn) to brittle \u03b4 (25% Sn).'
     },
     {
       id: 'fe_ti', name: 'Fe\u2013Ti (.tdb-Free Tier-2)', category: 'metals', catLabel: 'Metal',
@@ -2371,7 +2371,7 @@ python paper/reproduce_all.py --self-check</pre>
       gc0: 85, gc90: 18, qInv: '3.0e-4',
       axis0Label: 'Ordered B2 FeTi', axis90Label: 'C14 Laves Cleavage',
       textureType: 'metal',
-      note: 'Compiled without any .tdb file via Tier-2 CSP + uMLIP + QHA; ordered B2 FeTi + brittle C14 Fe2Ti Laves (G_c = 18 J/m\u00b2).'
+      note: 'A100 .tdb-free MACE-MPA-0 GSFE (B2 [111] APB = 1.009 J/m\u00b2), CI-NEB (5.59 eV), NPT-MD (C11 = 324.4 GPa), & 24\u00b3 FFT-CPFEM (3.02\u00d7 comp/tens asym, \u221294.2% MAE).'
     },
     {
       id: 'stainless_304', name: '304 Stainless Steel', category: 'metals', catLabel: 'Metal',
@@ -2382,7 +2382,7 @@ python paper/reproduce_all.py --self-check</pre>
       gc0: 120000, gc90: 120000, qInv: '4.0e-4',
       axis0Label: 'Austenitic 304', axis90Label: 'Work-Hardening (580 MPa)',
       textureType: 'metal',
-      note: 'Everyday kitchen & industrial austenitic steel; work-hardens 215 \u2192 580 MPa with crisp acoustic ring (Q\u207b\u00b9 = 4e-4).'
+      note: 'Austenitic 304 distilled from A100 16\u00b3 FFT-CPFEM TRIP trajectories (\u221297.0% MAE); work-hardens 215 \u2192 580 MPa with crisp acoustic ring (Q\u207b\u00b9 = 4e-4).'
     },
     {
       id: 'copper_ofhc', name: 'OFHC Copper (C10100)', category: 'metals', catLabel: 'Metal',
@@ -2533,7 +2533,7 @@ python paper/reproduce_all.py --self-check</pre>
       gc0: 12, gc90: 12, qInv: '1.5e-3',
       axis0Label: 'Basal Plane (a-b)', axis90Label: 'c-Axis Cleavage (58%)',
       textureType: 'battery', tgWidth: 22, tgDrop: 0.35,
-      note: 'Li_x Ni0.8 Mn0.1 Co0.1 O2: x_alloy = SoC [0.2\u20131.0], 180 MPa basal vs 104.4 MPa c-axis (58% retained), \u0394V/V \u2248 \u22124.5%, G_c = 12 J/m\u00b2.'
+      note: 'Li_x Ni0.8 Mn0.1 Co0.1 O2 distilled from A100 LiNiO2 ab-initio cleavage ((001)/(100) ratio 0.811, \u0394V/V = \u22126.19%, \u221298.0% MAE); 180 MPa basal vs 104.4 MPa c-axis.'
     },
 
     // --- WATER & CHARCOAL (2) ---
@@ -2571,15 +2571,15 @@ python paper/reproduce_all.py --self-check</pre>
       heading: 'Silo 1: Quantum Crystals & .tdb-Free Atomistics',
       summary: 'Interatomic forces at the \u00c5ngstr\u00f6m scale determine crystal stiffness (C11, C12, C44), thermal expansion, and whether an alloy bends like steel or cleaves like brittle intermetallic Laves.',
       old: 'Confined to 500-atom DFT supercomputer runs or $50,000+ proprietary CALPHAD .tdb licenses. Outputs never leave Python notebooks.',
-      now: 'Offline Google Colab Bakers (Apache-2.0 Orb-v3 / MIT MACE-MPA-0 + Phonopy-QHA + Rice\u2013Thomson) compile both classic alloys and undocumented .tdb-free systems like Fe\u2013Ti.',
-      handoff: 'Handoff \u2192 Emits verified SI elastic tensors, phonon C_p(T), and cleavage G_c into ABI v1 baker/card_pack.py.'
+      now: 'Live A100 MACE-MPA-0 (MIT: exact GSFE, 7-image CI-NEB diffusion, 16-run NPT-MD, Phonopy-QHA) + 16\u00b3/24\u00b3 3D Voronoi spectral-FFT JAX-CPFEM (Apache-2.0) compile both classic alloys and .tdb-free systems like Fe\u2013Ti.',
+      handoff: 'Handoff \u2192 Emits verified C_ij, APB/GSFE cleavage barriers, Q_diff, and full-field polycrystal flow curves straight into ABI v1 baker/train_kinetics_mlp.py.'
     },
     {
       heading: 'Silo 2: The 1.52 KB Binary Material Card ABI (ALUT + AMLP)',
-      summary: 'A versioned, self-contained directory decouples offline quantum/thermodynamic science from real-time GPU execution — working identically for steel, PLA, white oak, porcelain, and NMC811 cathodes.',
+      summary: 'A versioned, self-contained directory decouples offline quantum/thermodynamic/CPFEM science from real-time GPU execution — working identically for steel, PLA, white oak, porcelain, and NMC811 cathodes.',
       old: 'Hard-coded C++ material switches, slow Newton iterations for H \u2194 T inversion, and brittle explicit Euler kinetics that blow up under time-lapse.',
       now: 'Pre-inverted RGBA16F ALUT gives O(1) hardware H \u2194 T lookup; 1,520 B FP16-QAT AMLP runs inside GPU shared memory with an unconditionally stable exact exponential integrator.',
-      handoff: 'Handoff \u2192 Cuts alloy kinetics MAE by 77.0%\u201392.6% while running 1.37 \u00b5s FASTER on Fe\u2013C steel than analytic shaders.'
+      handoff: 'Handoff \u2192 Cuts 5-card ab-initio/CPFEM MAE by 88.3%\u201398.0%, tracks unseen non-proportional FFT-CPFEM paths at r = 0.9994 (7.2M\u20139.1M\u00d7 speedup), and runs 1.37 \u00b5s FASTER on Fe\u2013C steel.'
     },
     {
       heading: 'Silo 3: True 211 GPa 3D GPU Continuum Physics',

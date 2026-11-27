@@ -826,7 +826,7 @@
       </div>
       <div class="stat-card">
         <div class="stat-num gold">1,520 bytes</div>
-        <div class="stat-label">Tiny FP16 neural network cutting alloy kinetics error by 77.0%–92.6% inside GPU cache</div>
+        <div class="stat-label">FP16 Neural-ODE distilled from A100 ab-initio + FFT-CPFEM: −88.3% to −98.0% error (7.2M–9.1M&times; faster)</div>
       </div>
       <div class="stat-card">
         <div class="stat-num teal">42 / 42</div>
@@ -1093,14 +1093,14 @@
           <div>
             <div class="meter-box">
               <div class="meter-row"><span>Network Payload Size (AMLP v1)</span><span class="val">1,520 bytes (FP16)</span></div>
-              <div class="meter-row"><span>Fe–C Steel Error Reduction</span><span class="val" style="color:var(--teal);">-77.0% MAE</span></div>
-              <div class="meter-row"><span>Cu–Sn Bronze Error Reduction</span><span class="val" style="color:var(--teal);">-92.6% MAE</span></div>
-              <div class="meter-row"><span>Fe–Ti (.tdb-Free) Reduction</span><span class="val" style="color:var(--teal);">-88.9% MAE</span></div>
+              <div class="meter-row"><span>A100 FFT-CPFEM Distillation (5 Cards)</span><span class="val" style="color:var(--teal);">-88.3% to -98.0% MAE</span></div>
+              <div class="meter-row"><span>Unseen Non-Proportional Path (Fe–C / Cu–Sn)</span><span class="val" style="color:var(--cobalt);">r = 0.9994 / 0.9947 (1.8%–3.0% shape)</span></div>
+              <div class="meter-row"><span>Speedup vs. A100 16&sup3;/24&sup3; FFT-CPFEM</span><span class="val" style="color:var(--copper-dark);">7.2M&times;–9.1M&times; per point</span></div>
               <div class="meter-row"><span>Fe–C Live GPU Cost (16,384 pts)</span><span class="val" style="color:var(--copper-dark);">-1.37 &mu;s FASTER!</span></div>
               <div class="meter-row"><span>Cu–Sn / Fe–Ti GPU Cost</span><span class="val">+0.70 / +0.60 ns per particle</span></div>
             </div>
             <div class="callout-meaning">
-              <b>Why steel actually runs FASTER with AI turned ON:</b> Our entire <code>16&rarr;16&rarr;16&rarr;8</code> neural network is only <strong>1,520 bytes</strong>, so it lives right inside the GPU's ultra-fast shared cache. On carbon steel, tiny FP16 multiply-adds replace slow <code>exp/pow/log</code> math and texture lookups—cutting error by <strong>77%</strong> while shaving <strong>1.37&nbsp;&mu;s</strong> off every substep!
+              <b>Why steel actually runs FASTER with AI turned ON:</b> Our entire <code>16&rarr;16&rarr;16&rarr;8</code> neural network is only <strong>1,520 bytes</strong>, so it lives right inside the GPU's ultra-fast shared cache. Distilled live from A100 <strong>MACE-MPA-0</strong> atomistics (GSFE, 7-image CI-NEB, NPT-MD) and <strong>16&sup3;/24&sup3; 3D Voronoi spectral-FFT JAX-CPFEM</strong> across 5 cards (<code>fe_c</code> &minus;88.3%, <code>cu_sn_bronze</code> &minus;94.8%, <code>fe_ti</code> &minus;94.2%, <code>stainless_304</code> &minus;97.0%, <code>nmc811_cathode</code> &minus;98.0%), it tracks unseen hot-forge&rarr;quench&rarr;cold-shear FFT-CPFEM trajectories at <strong>r = 0.9994</strong> while shaving <strong>1.37&nbsp;&mu;s</strong> off every steel substep!
             </div>
           </div>
         </div>
@@ -1429,22 +1429,22 @@
       badge: "10⁻¹⁰ m · Quantum Atoms",
       eyebrow: "Scale 1 of 5 · Ångströms (0.1 nm)",
       title: "Atoms Decide Stiffness & Brittleness",
-      desc: "Universal machine-learned interatomic potentials (Orb-v3, MACE, UMA) relax 3D crystal lattices to measure how atoms resist stretching and shear. Even for alloys with zero public thermodynamic databases, this predicts real elasticity and brittle cleavage.",
+      desc: "Live A100 MACE-MPA-0 (MIT) atomistics compute exact GSFE slip barriers, 7-image CI-NEB vacancy diffusion, Phonopy-QHA heat capacity, and 16-run NPT barostat MD thermal softening. Even for .tdb-free alloys like B2 FeTi, this proves APB slip starvation and brittle cleavage from first principles.",
       facts: [
-        "B2 FeTi elastic tensor: C₁₁ = 325 GPa, C₁₂ = 121 GPa, C₄₄ = 69 GPa → E = 212 GPa",
-        "Rice–Thomson criterion flags brittle C14 Fe₂Ti Laves (G_c = 18 J/m², only 3 slip systems)",
-        "Compiled offline into ABI-locked Material Cards (zero quantum cost at runtime)"
+        "B2 FeTi GSFE: easy [001] returns to 0 vs. [111] APB = 1.009 J/m² (proving <5 von Mises slip systems)",
+        "CI-NEB Q_diff: Al 1.28 eV (0.2% vs. exp.), Cu 1.81 eV, Fe 3.40 eV, FeTi B2 5.59 eV; NPT-MD C₁₁ = 324.4 GPa",
+        "LiNiO₂ cathode cleavage: basal (001) 1.471 vs. prismatic (100) 1.814 J/m² (ratio 0.811) + −6.19% ΔV/V"
       ]
     },
     {
       badge: "10⁻⁴ m · Metal Crystal Grains",
       eyebrow: "Scale 2 of 5 · Micrometers (10–100 µm)",
-      title: "Microstructure Encodes Every Heat & Hammer Blow",
-      desc: "Real metal is a mosaic of microscopic crystal grains. Heating, forging, and quenching transform soft austenite into hard martensite or layered pearlite—tracked on every particle by a 1,520-byte FP16 neural network and hardware-filtered RGBA16F thermodynamic texture.",
+      title: "Full-Field 3D Voronoi FFT-CPFEM → 1.52 KB FP16 Cards",
+      desc: "Real metal is a mosaic of 3D crystal grains. On A100, our Moulinec–Suquet 16³/24³ Voronoi spectral-FFT JAX-CPFEM resolves grain-boundary hotspots (K₉₉ = 1.8–2.2×) and distills 5 alloys directly into 1,520-byte FP16 Neural-ODEs inside GPU shared memory.",
       facts: [
-        "4 hot forging blows refine austenite grains via DRX from 55.2 µm down to 8.9 µm",
-        "Exact exponential integrator z ← z∞ + (z − z∞)e^(−Δt/τ) never blows up even at 500× time-lapse",
-        "Live GPU Jominy quench: f_M = 0.952 at water-quenched face vs. f_P = 0.999 at slow far end"
+        "24³ (64-grain) FFT-CPFEM: Fe–C 529 MPa; B2 FeTi 3.02× comp/tens asymmetry (0% vs. 100% {110} cleavage)",
+        "5-card distillation cuts error −88.3% to −98.0%; unseen non-proportional path r = 0.9994 (7.2M–9.1M× speedup)",
+        "Live RTX 3070 Ti Jominy quench: f_M = 0.962 face vs. f_P = 1.000 far end; blade sori +4.461 mm"
       ]
     },
     {

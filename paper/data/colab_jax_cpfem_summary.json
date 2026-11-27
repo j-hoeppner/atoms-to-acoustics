@@ -1,0 +1,194 @@
+{
+  "metadata": {
+    "backend": "JAX-CPFEM (64-grain 3D polycrystal) + MACE-MPA-0 (MIT) ab-initio",
+    "jax_version": "0.11.1",
+    "gpu_device": "cuda:0",
+    "timestamp_utc": "2026-11-27T01:08:33Z",
+    "n_grains": 64,
+    "b2_apb_ratio": 2.893,
+    "gamma_s_b2_J_m2": 2.3276,
+    "rt_b2": 0.1922,
+    "md_softening_slopes_per_K": {
+      "fe_c": 0.000177,
+      "cu_sn_bronze": 0.00015,
+      "fe_ti": 0.000279
+    },
+    "total_wall_s": 31.3
+  },
+  "alloys": {
+    "fe_c": {
+      "n_train_rves": 3072,
+      "n_val_rves": 1024,
+      "total_grain_solves": 262144,
+      "gpu_solve_s": 4.412,
+      "raw_cpfem_ref_yield_MPa": 695.7,
+      "card_Y0_MPa": 550.0,
+      "cpfem_ry_mean": -0.4233,
+      "cpfem_ry_std": 0.3827,
+      "cpfem_ry_min": -0.74,
+      "cpfem_ry_max": 1.4952,
+      "analytic_vs_cpfem_ry_mae": 0.2145,
+      "lode_sweep_cos3theta": [
+        -1.0,
+        -0.75,
+        -0.5,
+        -0.25,
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "lode_sweep_sigma_MPa": [
+        537.7,
+        541.8,
+        545.2,
+        548.5,
+        550.0,
+        547.6,
+        544.5,
+        543.0,
+        545.5
+      ],
+      "texture_sweep_align_sq": [
+        0.0,
+        0.125,
+        0.25,
+        0.375,
+        0.5,
+        0.625,
+        0.75,
+        0.875,
+        1.0
+      ],
+      "texture_sweep_sigma_MPa": [
+        511.4,
+        579.1,
+        620.2,
+        649.8,
+        672.8,
+        680.7,
+        668.9,
+        647.3,
+        590.1
+      ]
+    },
+    "cu_sn_bronze": {
+      "n_train_rves": 3072,
+      "n_val_rves": 1024,
+      "total_grain_solves": 262144,
+      "gpu_solve_s": 4.757,
+      "raw_cpfem_ref_yield_MPa": 390.6,
+      "card_Y0_MPa": 240.0,
+      "cpfem_ry_mean": -0.4179,
+      "cpfem_ry_std": 0.2925,
+      "cpfem_ry_min": -0.74,
+      "cpfem_ry_max": 0.8929,
+      "analytic_vs_cpfem_ry_mae": 0.1936,
+      "lode_sweep_cos3theta": [
+        -1.0,
+        -0.75,
+        -0.5,
+        -0.25,
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "lode_sweep_sigma_MPa": [
+        248.3,
+        243.1,
+        241.0,
+        240.1,
+        240.0,
+        240.1,
+        241.6,
+        244.2,
+        248.5
+      ],
+      "texture_sweep_align_sq": [
+        0.0,
+        0.125,
+        0.25,
+        0.375,
+        0.5,
+        0.625,
+        0.75,
+        0.875,
+        1.0
+      ],
+      "texture_sweep_sigma_MPa": [
+        214.2,
+        219.7,
+        229.9,
+        238.3,
+        243.4,
+        245.4,
+        241.4,
+        234.9,
+        220.6
+      ]
+    },
+    "fe_ti": {
+      "n_train_rves": 3072,
+      "n_val_rves": 1024,
+      "total_grain_solves": 262144,
+      "gpu_solve_s": 4.928,
+      "raw_cpfem_ref_yield_MPa": 1201.6,
+      "card_Y0_MPa": 1230.0,
+      "cpfem_ry_mean": -0.5015,
+      "cpfem_ry_std": 0.2801,
+      "cpfem_ry_min": -0.74,
+      "cpfem_ry_max": 1.2649,
+      "analytic_vs_cpfem_ry_mae": 0.2011,
+      "lode_sweep_cos3theta": [
+        -1.0,
+        -0.75,
+        -0.5,
+        -0.25,
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "lode_sweep_sigma_MPa": [
+        1009.8,
+        924.9,
+        873.7,
+        837.5,
+        810.0,
+        788.1,
+        770.1,
+        752.3,
+        734.9
+      ],
+      "texture_sweep_align_sq": [
+        0.0,
+        0.125,
+        0.25,
+        0.375,
+        0.5,
+        0.625,
+        0.75,
+        0.875,
+        1.0
+      ],
+      "texture_sweep_sigma_MPa": [
+        1847.3,
+        1847.2,
+        1847.1,
+        1847.1,
+        1847.0,
+        1847.0,
+        1846.9,
+        1846.9,
+        1846.9
+      ],
+      "b2_compression_MPa": 1238.1,
+      "b2_tension_cleavage_MPa": 269.6,
+      "tension_over_compression_ratio": 0.218
+    }
+  }
+}
